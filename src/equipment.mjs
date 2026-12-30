@@ -314,15 +314,19 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  }
  const v=(...xyz)=>new T.Vector3(...xyz)
  return {
+  mounts:()=>slots.filter(s=>held[s.key]&&s.zone!=='shin').map(s=>({
+   key:s.key,id:load[s.key],mesh:held[s.key],
+   label:catalogue.find(row=>row[0]===s.zone)[1]+(s.side?' '+s.side:'')
+  })),
   effects:()=>({speed:count('speed'),damp:count('damp'),jump:count('jump'),left:!!load.armL,right:!!load.armR}),
   active:()=>Object.keys(load).length>0,
-  update(pose,ghost,recoil,air,running){
+  update(pose,ghost,recoil,air,running,flashes){
    const set=armour()
    for(const {zone,key,side} of slots){
     const n=held[key];if(!n)continue
     const s=side==='R'?-1:1,b=side==='R'?1:0,q=new T.Quaternion()
     n.material.uniforms.ghost.value=ghost
-    n.material.uniforms.pulse.value=zone==='shin'?(n.name==='jump'?air:n.name==='speed'?running:recoil):Math.max(0,recoil)
+    n.material.uniforms.pulse.value=zone==='shin'?(n.name==='jump'?air:n.name==='speed'?running:recoil):flashes?flashes[key]||0:Math.max(0,recoil)
     if(zone==='cap')attach(n,'Head',v(0,set[0]===2?1.135:set[0]?1.045:.956,.05),q,1,1,pose)
     if(zone==='temple')attach(n,'Head',v(s*(set[1+b]?.822:.682),.462,.146),q,.88,s,pose)
     if(zone==='core')attach(n,'Spine',v(0,.628,set[4]?.496:.352),q,1,1,pose)

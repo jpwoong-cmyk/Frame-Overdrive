@@ -1,0 +1,163 @@
+// Timing in seconds and distances in game units. Each physical mount has its own timer.
+export const profiles={
+ rockets:{name:'Mini rocket',period:.94,speed:22,kick:.48,kind:'rocket',count:2,arc:1.55},
+ rotary:{name:'Mini guns',period:.075,speed:83,kick:.12,kind:'tracer'},
+ laser:{name:'Laser',period:.09,kick:.05,kind:'beam'},
+ scatter:{name:'Shotgun',period:.73,speed:60,kick:.52,kind:'spread',count:8,spread:.115},
+ ion:{name:'Plasma gun',period:.36,speed:32,kick:.26,kind:'orb',size:.16},
+ auto:{name:'Machine gun',period:.125,speed:70,kick:.19,kind:'tracer'},
+ salvo:{name:'Rocket launcher',period:1.65,speed:21,kick:.32,kind:'rocket',count:6,arc:2.55},
+ tube:{name:'Bazooka',period:1.48,speed:30,kick:1,kind:'shell'},
+ rattle:{name:'Machine gun',period:.085,speed:78,kick:.16,kind:'tracer'},
+ pulse:{name:'Plasma',period:.49,speed:27,kick:.4,kind:'orb',size:.24},
+ twin:{name:'Shotgun',period:.94,speed:56,kick:.74,kind:'spread',count:12,spread:.165},
+ reactor:{name:'Plasma',period:1.16,speed:20,kick:.73,kind:'orb',size:.46},
+ impact:{name:'Burst impact',period:1.28,speed:34,kick:.86,kind:'wave'}
+}
+export const muzzle=(id,i=0)=>{
+ switch(id){
+  case 'rockets':case 'rotary':return [i%2?.366:-.366,0,id==='rotary'?.496:.37]
+  case 'salvo':return [((i%3)-1)*.123,i%2?.06:-.06,.43]
+  case 'tube':return [0,0,.53]
+  case 'laser':return [0,0,.417]
+  case 'scatter':case 'twin':return [0,(i%2?.064:-.064)+(id==='twin'?.018:0),.35]
+  case 'auto':return [0,0,.37]
+  case 'rattle':return [0,.018,.51]
+  case 'ion':case 'pulse':return [0,id==='pulse'?.018:0,.37]
+  case 'reactor':case 'impact':return [0,0,.24]
+  default:throw Error('Unknown mount '+id)
+ }
+}
+export function magazines(mounts){
+ return mounts.filter(m=>profiles[m.id]).map(m=>({...m,spec:profiles[m.id],ready:0,sequence:0,queued:0}))
+}
+export function trigger(mounts,time,pressed,selected,emit){
+ for(const m of mounts){
+  if(selected&&selected!==m.key){m.queued=0;continue}
+  if(!m.queued&&(!pressed||time<m.ready))continue
+  if(!m.queued){
+   m.ready=time+m.spec.period
+   m.queued=m.id==='salvo'?6:1
+   m.next=time
+  }
+  if(time<m.next)continue
+  m.next=time+.085
+  m.queued--
+  emit(m,m.sequence++)
+ }
+}
+
+// Sweep between successive positions so a fast shot cannot skip a target at low frame rates.
+export function firstHit(from,to,targets,padding=0){
+ const step=to.clone().sub(from),length=step.length()
+ if(!length)return null
+ step.divideScalar(length)
+ let nearest=null
+ for(const target of targets){
+  const offset=target.position.clone().sub(from),along=offset.dot(step)
+  const radius=target.radius+padding
+  const chord=radius*radius-offset.lengthSq()+along*along
+  if(chord<0||along+Math.sqrt(chord)<0)continue
+  const distance=Math.max(0,along-Math.sqrt(chord))
+  if(distance<=length&&(!nearest||distance<nearest.distance)){
+   nearest={distance,target,point:from.clone().addScaledVector(step,distance)}
+  }
+ }
+ return nearest
+}
+export function pathPoint(shot,t){
+ const pos=shot.from.clone().lerp(shot.to,t)
+ const bend=4*t*(1-t)
+ pos.y+=shot.arc*bend
+ pos.addScaledVector(shot.side,bend*shot.curve)
+ return pos
+}
+
+// Player movement is measured on the floor. The skeleton supplies vertical motion.
+export function drive(state,delta,wish,sprint,jump,speed,limit){
+ if(jump&&state.jump===null)state.jump=0
+ if(state.jump!==null){
+  state.jump+=delta/1.08
+  if(state.jump>=1)state.jump=null
+ }
+ const throttle=Math.min(1,wish.length())
+ const pace=sprint?7.25*(1+.12*speed):3.3
+ const velocity=state.velocity
+ velocity.lerp(wish.clone().normalize().multiplyScalar(throttle*pace),1-Math.exp(-delta*(state.jump===null?16:7)))
+ if(velocity.lengthSq()<.0004)velocity.setScalar(0)
+ const before=state.position.clone()
+ state.position.addScaledVector(velocity,delta)
+ for(const axis of ['x','z']){
+  if(Math.abs(state.position[axis])>limit){
+   state.position[axis]=Math.sign(state.position[axis])*limit
+   velocity[axis]=0
+  }
+ }
+ const travel=before.distanceTo(state.position)
+ const gait=travel>delta*4?'run':travel>delta*.12?'walk':'idle'
+ state.gait=(state.gait+travel/(gait==='run'?3.04:1.46))%1
+ return {mode:state.jump===null?gait:'jump',phase:state.jump??(gait==='idle'?state.time%2.2/2.2:state.gait)}
+}
+
+// Use the mount matrix after posing, including left/right mirroring and armour offsets.
+export function launch(mount,sequence,aim,spawn){
+ const {id,mesh,spec}=mount
+ const pellets=spec.kind==='spread'
+ const count=pellets||id==='rockets'?spec.count:1
+ const up=aim.clone().set(0,1,0)
+ for(let i=0;i<count;i++){
+  const barrel=count>1?i:sequence
+  const from=aim.clone().set(...muzzle(id,barrel)).applyMatrix4(mesh.matrixWorld)
+  const to=aim.clone()
+  const forward=to.clone().sub(from).normalize()
+  const side=forward.clone().cross(up).normalize()
+  if(pellets&&i){
+   const a=i*2.4+sequence*.53
+   const r=Math.sqrt(i/(count-1))*spec.spread*from.distanceTo(to)
+   to.addScaledVector(side,r*Math.cos(a)).addScaledVector(up,r*Math.sin(a))
+  }
+  if(spec.kind==='tracer'&&sequence%4!==0){
+   to.addScaledVector(side,Math.sin(sequence*1.461)*.36).addScaledVector(up,Math.cos(sequence*3.71)*.3)
+  }
+  const arc=spec.arc||0
+  const curve=arc?(barrel%2?-1:1)*(id==='rockets'?.85:.34+.38*(sequence%3)):0
+  const duration=spec.kind==='beam'?0:Math.max(.04,from.distanceTo(to)/spec.speed)
+  spawn({from,to,side,arc,curve,duration,spec,id,elapsed:0,point:from.clone()})
+ }
+}
+
+export function stepShots(shots,delta,targets,onMove,onEnd){
+ for(let i=shots.length-1;i>=0;i--){
+  const s=shots[i]
+  s.elapsed+=delta
+  const t=s.duration?Math.min(1,s.elapsed/s.duration):1
+  const point=pathPoint(s,t)
+  const touch=firstHit(s.point,point,targets,s.spec.size||0)
+  onMove(s,touch?.point||point,t)
+  s.point.copy(touch?.point||point)
+  if(touch||t>=1){
+   onEnd(s,touch?.target)
+   shots.splice(i,1)
+  }
+ }
+}
+export function livePose(state,mounts,selected,effects,posePlayer,move,fire,delta){
+ const enabled=mounts.filter(m=>!selected||m.key===selected)
+ const active=enabled.map(m=>m.key)
+ const events=[]
+ trigger(mounts,state.time,fire,selected,(m,i)=>events.push([m,i]))
+ for(const k in state.flashes)state.flashes[k]*=Math.exp(-delta*12)
+ state.recoil*=Math.exp(-delta*13)
+ for(const [m] of events){
+  state.recoil=Math.max(state.recoil,m.spec.kick)
+  state.flashes[m.key]=1
+  state.braceUntil=state.time+.24
+ }
+ // Keep raised arms steady during sustained fire, even between shots.
+ const braced=state.time<state.braceUntil||(fire&&enabled.length)
+ const arms={...effects,left:active.includes('armL'),right:active.includes('armR')}
+ const aimArm=arms.left||arms.right
+ state.brace=braced&&aimArm?1:Math.max(0,state.brace-delta*5)
+ const height=posePlayer(move.mode,move.phase,arms,state)
+ return {height,events}
+}

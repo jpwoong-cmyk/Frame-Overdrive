@@ -18,11 +18,11 @@ export const modes={
 export function clipPace(mode,gear={}){
  return mode==='run'||mode==='runFire'?1+.12*(gear.speed||0):1
 }
-export function solve(mode,t,gear={}){
+export function solve(mode,t,gear={},live){
  const jumping=mode==='jump'
  const jumpPhase=clamp((t-.24)/.48,0,1)
  const air=jumping?4*jumpPhase*(1-jumpPhase):0
- const altitude=air*.59*(1+.3*(gear.jump||0))
+ const altitude=air*(live?2.25:.59)*(1+.3*(gear.jump||0))
  const compress=jumping?(.26*smooth(t,.025,.165)*(1-smooth(t,.165,.24))+.225*smooth(t,.72,.79)*(1-smooth(t,.79,1))):0
  const aimSide=gear.left&&!gear.right?1:-1
  const matrices={},p={}
@@ -37,13 +37,13 @@ export function solve(mode,t,gear={}){
  const beat=tau*cycle,breath=sin(t*tau),stance=run?.34:.61
  const firing=mode==='fire'||mode==='runFire'
  const trigger=mode==='runFire'?(t*2)%1:t
- const brace=mode==='aim'?smooth(t,0,.29)*(1-smooth(t,.73,1)):
-  mode==='fire'?smooth(t,0,.25)*(1-smooth(t,.69,1)):mode==='runFire'?1:0
+ const brace=live?.brace??(mode==='aim'?smooth(t,0,.29)*(1-smooth(t,.73,1)):
+  mode==='fire'?smooth(t,0,.25)*(1-smooth(t,.69,1)):mode==='runFire'?1:0)
  const dt=trigger-.33
- const recoil=(1-.25*(gear.damp||0))* (firing&&dt>=0?smooth(dt,0,.046)*Math.exp(-12*Math.max(0,dt-.046))*cos(18*(dt-.046))*(1-smooth(dt,.4,.53)):0)
+ const recoil=(1-.25*(gear.damp||0))* (live?.recoil??(firing&&dt>=0?smooth(dt,0,.046)*Math.exp(-12*Math.max(0,dt-.046))*cos(18*(dt-.046))*(1-smooth(dt,.4,.53)):0))
  const swingWave=cos(beat+.14)
  const height=run?1.234-.114*cos(2*beat-1.99):walk?1.319-.031*cos(2*beat-.55):1.358+.014*breath-.051*brace+altitude-compress-.092*air
- const hips=new V(moving?(run?.048:.091)*sin(beat+.31):.015*breath,height,.006-.043*recoil)
+ const hips=new V(moving?(run?.048:.091)*sin(beat+.31):.015*breath,height,.006-.043*recoil*(live&&moving?0:1))
  const hipYaw=moving?-(run?.15:.105)*swingWave:-aimSide*brace*.086
  put('Hips',hips,rotate(0,hipYaw,moving?.038*sin(beat-.68):0))
  const lean=run?.36+.033*sin(beat*2):walk?.112+.017*sin(beat*2):.026+.016*breath
@@ -89,6 +89,11 @@ export function solve(mode,t,gear={}){
   if(brace){
    aDir.lerp(shot?new V(side*.18,-.187-.44*recoil,.965-.208*recoil):new V(.2*side,-.937,-.23),brace).normalize()
    fDir.lerp(shot?new V(-side*.124,.073+.29*recoil,.991):new V(-side*.45,.32,.83),brace).normalize()
+  }
+  if(live?.pitch&&shot&&brace){
+   const axis=new V(1,0,0)
+   aDir.applyAxisAngle(axis,live.pitch*brace*.68)
+   fDir.applyAxisAngle(axis,live.pitch*brace)
   }
   const elbow=shoulder.clone().addScaledVector(aDir,rest[fore].distanceTo(rest[upper]))
   const wrist=elbow.clone().addScaledVector(fDir,rest[hand].distanceTo(rest[fore]))

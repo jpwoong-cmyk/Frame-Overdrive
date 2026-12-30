@@ -1,5 +1,6 @@
+import {createArena} from './arena.mjs'
 import {storage} from './equipment.mjs'
-let shelf
+let shelf,arena
 import * as T from 'three'
 const $=id=>document.getElementById(id), canvas=$('view')
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -18,6 +19,11 @@ let renderer
 function draw(){
  if(!ready||frame)return
  frame=requestAnimationFrame(now=>{
+  if(arena?.active()){
+   frame=0
+   arena.render(now,width,height);draw()
+   return
+  }
   moveRobot(now)
   frame=0
   const jumpView=clip==='jump'&&!statue
@@ -272,10 +278,10 @@ function controls(){
   return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]:[...a,0]
  }
  canvas.oncontextmenu=e=>e.preventDefault()
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e))}
+ canvas.onpointerdown=e=>{if(arena?.active())return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e))}
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
  canvas.onpointermove=e=>{
-  if(!pointers.has(e.pointerId))return
+  if(arena?.active()||!pointers.has(e.pointerId))return
   const [x,y,d]=measure();pointers.set(e.pointerId,point(e))
   const [u,v,f]=measure()
   if(pointers.size>1||e.shiftKey||e.buttons===2){
@@ -287,9 +293,10 @@ function controls(){
  }
  canvas.addEventListener('wheel',e=>{
   e.preventDefault()
+  if(arena?.active())return
   setZoom(zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-200,200)*.0018),width/2-e.clientX,e.clientY-height/2+offset*height/span)
  },{passive:false})
- canvas.ondblclick=()=>reset()
+ canvas.ondblclick=()=>{if(!arena?.active())reset()}
  $('left').onclick=()=>{yaw-=30;draw()};$('right').onclick=()=>{yaw+=30;draw()}
  $('plus').onclick=()=>setZoom(zoom*1.2);$('minus').onclick=()=>setZoom(zoom/1.2)
  $('home').onclick=()=>reset()
@@ -302,6 +309,7 @@ function controls(){
   $('expand').innerHTML=icon(open?paths.expand:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5')
  }
  window.addEventListener('keydown',e=>{
+  if(arena?.active())return
   if(["INPUT","SELECT"].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return
   switch(e.key){
    case 'ArrowRight':yaw+=10;break
@@ -400,6 +408,20 @@ function moveRobot(now){
  shelf.update(matrices,joints.visible?.56:0,statue?0:recoil,statue?0:air,sprint&&!statue?.7:0)
  syncScrubber()
 }
+function posePlayer(mode,t,effects,live){
+ const {matrices,p,recoil,air}=solve(mode,t,effects,live)
+ names.forEach((name,i)=>transforms[i].copy(matrices[name]))
+ joints.visible=false
+ floor.visible=false
+ for(const part of pieces)part.material.uniforms.ghost.value=0
+ for(const [index,key] of ['Foot.R','Foot.L'].entries()){
+  const foot=p[key],pad=shadows[1+index]
+  pad.position.x=foot.x;pad.position.z=foot.z+.055
+  pad.material.uniforms.a.value=.78*Math.exp(-5*Math.max(0,foot.y-.307))
+ }
+ shelf.update(matrices,0,recoil,air,mode==='run'?.7:0,live.flashes)
+ return p.Hips.y
+}
 function syncScrubber(){
  const f=Math.floor(.00001+phase*modes[clip].frames)
  $('timecode').textContent=String(f).padStart(3,'0')+' / '+String(modes[clip].frames).padStart(3,'0')
@@ -464,6 +486,7 @@ function motionControls(){
   const s=e.target.closest('button');if(s)apply(Array(13).fill(+s.dataset.kit))
  }
  window.addEventListener('keydown',e=>{
+  if(arena?.active())return
   if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if(e.key.toLowerCase()==='b')$('bones').click()
@@ -482,6 +505,7 @@ async function boot(){
  shelf=storage({renderer,body,rest,draw,armour:()=>outfit,trial:key=>{setTab(true);changeClip(key)}})
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  ready=true;size();controls();motionControls()
+ arena=createArena({body,rig,renderer,shelf,posePlayer,draw,size,resume:()=>{lastTick=0}})
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
 }

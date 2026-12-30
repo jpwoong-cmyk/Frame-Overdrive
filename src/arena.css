@@ -1,0 +1,97 @@
+#enter{position:absolute;top:26px;right:80px;height:42px;padding:0 15px;background:#222a34;color:white;gap:10px}
+#enter span{font-size:19px}
+main.range{display:block}
+.range #panel,.range header,.range footer,.range #expand,.range #enter{display:none}
+.range #studio{width:100%;height:100%}
+.range #view{cursor:crosshair}
+#arena{position:absolute;inset:0;pointer-events:none;user-select:none;touch-action:none;--gap:clamp(14px,2.4vw,32px);--ink:#18222ef2}
+#arena button,#drivePad,#guns{pointer-events:auto;touch-action:none}
+#arena button{height:40px;padding:0 15px;font-size:14px}
+#rangeBar,#station,#score,#keyGuide,#unarmed{position:absolute;background:#fffffff5;box-shadow:0 3px 16px #1724321a;border:1px solid #dee2e6;border-radius:9px;display:flex;align-items:center}
+#rangeBar{left:var(--gap);top:var(--gap);padding:3px}
+#score{right:var(--gap);top:var(--gap);gap:10px;padding:0 17px;height:48px}
+#score small,#gunZone{font-weight:bold;letter-spacing:.13em;color:#535f70;font-size:10px;text-transform:uppercase}
+#hitCount{font-size:23px;font-variant-numeric:tabular-nums}
+#hitCount.hit{color:var(--red)}
+#station{left:var(--gap);bottom:66px;overflow:hidden}
+#station button{font-size:26px;height:67px;border-radius:0}
+#picker{display:flex;flex-direction:column;gap:4px;padding:0 6px;min-width:202px}
+#guns{color:#19212b;border:0;background:transparent;font-size:16px;font-weight:700;max-width:216px;margin-left:-4px}
+#reload{height:3px;position:absolute;bottom:0;left:0;right:0;background:var(--red);transform-origin:left}
+#arena #mouseAim,#arena #shoot,#arena #leap{position:absolute;bottom:66px;right:var(--gap);border-radius:9px;height:55px;background:var(--ink);color:white;min-width:88px}
+#arena #shoot{background:#c8361b;font-size:19px}
+#arena #leap{right:calc(var(--gap) + 96px)}
+#arena #mouseAim{right:calc(var(--gap) + 192px)}
+#arena button:active,#arena button.held,#arena #shoot.held{background:#fb6639;color:white}
+#keyGuide{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#34404d;padding:9px 16px}
+#unarmed{top:calc(var(--gap) + 58px);left:50%;transform:translateX(-50%);white-space:nowrap;padding-left:14px;font-size:13px}
+#arena #equipNow{color:#b22613;font-size:13px}
+#reticle{position:absolute;left:50%;top:44%;width:43px;height:43px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 0 1px #25374999,inset 0 0 0 1px #25374999;display:grid;place-items:center}
+#reticle:before{content:'';width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 3px #192331}
+#reticle.locked{border-color:#ff4727;width:52px;height:52px}
+#reticle.hit{border-color:#ffc641}
+#drivePad{display:none}
+@media(max-width:835px),(max-height:550px){
+ #enter{top:14px;right:57px;height:36px;font-size:12px;padding:0 10px;gap:5px}
+ #keyGuide{display:none}
+}
+@media(max-width:365px){#enter{top:55px;right:14px}}
+@media(pointer:coarse),(max-width:835px),(max-height:550px){
+ #arena{--gap:12px}
+ #rangeBar{padding:1px}
+ #rangeBar button,#arena #restart{height:34px;padding:0 9px;font-size:12px}
+ #score{height:38px;padding:0 9px;gap:5px}
+ #hitCount{font-size:17px}
+ #station{bottom:12px;left:50%;transform:translateX(-50%)}
+ #station button{height:53px;min-width:38px;padding:0}
+ #picker{min-width:150px}
+ #guns{max-width:170px;font-size:14px}
+ #drivePad{display:grid;place-items:center;position:absolute;left:18px;bottom:88px;width:112px;height:112px;background:#2937453b;border:2px solid #ffffffa3;border-radius:50%}
+ #driveThumb{width:42%;height:42%;border-radius:50%;background:var(--ink);border:1px solid #fff8}
+ #arena #shoot,#arena #leap,#arena #mouseAim{border-radius:50%;min-width:0;width:64px;height:64px;right:16px;bottom:86px;padding:0}
+ #arena #leap{right:87px;width:54px;height:54px;bottom:109px;font-size:13px}
+ #arena #mouseAim{width:53px;height:53px;bottom:160px;font-size:12px}
+ #keyGuide{display:none}
+ #unarmed{top:58px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #drivePad{bottom:15px;width:93px;height:93px}
+ #arena #shoot{bottom:15px}
+ #arena #leap{bottom:31px}
+ #arena #mouseAim{bottom:89px}
+ #station{bottom:8px}
+}
+.range #studio{background:#091125}
+#arena{font-family:Arial,Helvetica,sans-serif;color:#eaf8ff;--ink:#0a152ce8;--neon:#62f4ff}
+#rangeBar,#station,#score,#keyGuide,#unarmed{background:var(--ink);border:1px solid #5478a8a6;box-shadow:0 5px 20px #03081759;border-radius:6px}
+#score small,#gunZone{color:var(--neon)}
+#hitCount.hit{color:#ff6385}
+#guns{color:white;color-scheme:dark}
+#guns option{background:#111d31}
+#arena #shoot,#arena #leap,#arena #mouseAim{border:1px solid #557fa6}
+#arena #shoot{background:#ff4165;color:#20091a;border-color:#ff97b0}
+#arena #equipNow{color:var(--neon)}
+#keyGuide{color:#c2cfee}
+#reticle,#reticle.locked{top:50%;width:29px;height:29px;border:1px solid #77f9ff;box-shadow:0 0 8px #31deff77;transform:translate(-50%,-50%);color:#a2faff}
+#reticle:after{content:'';position:absolute;width:3px;height:3px;background:currentColor;box-shadow:-18px 0,18px 0,0 -18px,0 18px}
+#reticle.locked{border-color:#fff;color:white}
+#reticle.hit{transform:translate(-50%,-50%) rotate(45deg);border-color:#ffdc77;color:#ffda82}
+#driveThumb{border-color:var(--neon)}
+#drivePad{border-color:#8ee5ff88;background:#08182c9e}
+@media(pointer:coarse){#arena #mouseAim{display:none}}
+.range #view:focus{outline:none}
+@media(min-width:836px) and (pointer:fine){
+ #station{bottom:58px}
+ #arena #mouseAim,#arena #leap,#arena #shoot{bottom:58px}
+}
+@media(min-width:836px) and (max-width:1110px){
+ #station button{padding:0 10px}
+ #picker{min-width:154px}
+ #guns{max-width:168px;font-size:14px}
+}
+@media(max-width:835px) and (pointer:fine){
+ #arena #mouseAim{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #arena #mouseAim{bottom:88px}
+}

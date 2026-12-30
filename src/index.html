@@ -11,6 +11,27 @@
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
   <header><div class="eyebrow"><i></i>FRAME OVERDRIVE</div><h1>STEEL-02</h1><small id="status"></small></header>
   <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
+<button id="enter" aria-label="Enter test arena">Test arena <span>→</span></button>
+<section id="arena" aria-label="Test arena" hidden>
+ <div id="rangeBar">
+  <button id="exitRange">← Garage</button>
+  <button id="resupply">Storage</button>
+  <button id="restart" title="Reset arena (R)">Reset</button>
+ </div>
+ <div id="score"><small>HITS</small><strong id="hitCount">0</strong></div>
+ <div id="reticle" aria-hidden="true"></div>
+ <div id="station">
+  <button id="prevGun" aria-label="Previous weapon">‹</button>
+  <div id="picker"><label for="guns" id="gunZone">Weapon</label><select id="guns" aria-label="Selected weapon"></select><div id="reload"></div></div>
+  <button id="nextGun" aria-label="Next weapon">›</button>
+ </div>
+ <button id="mouseAim" title="Toggle mouse look (M)">Mouse aim</button>
+ <button id="leap">Jump</button>
+ <button id="shoot">Fire</button>
+ <div id="drivePad"><div id="driveThumb"></div></div>
+ <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Storage</button></div>
+ <div id="keyGuide">WASD move　 Shift run　 Space jump　 Drag to aim　 M mouse aim　 Q / E weapon　 0 all　 F fire</div>
+</section>
   <div id="error" hidden></div>
   <footer>
    <div id="tools">
