@@ -1,0 +1,321 @@
+import * as T from 'three'
+const $=id=>document.getElementById(id), canvas=$('view')
+const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
+const paths={home:'M4 10a8 8 0 1 1 2 8M4 4v6h6',left:'M10 6 4 12l6 6M5 12h15',right:'m14 6 6 6-6 6M4 12h15',minus:'M5 12h14',plus:'M5 12h14M12 5v14',expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'}
+for(const [id,d] of Object.entries(paths)) $(id).innerHTML=icon(d)
+const clamp=T.MathUtils.clamp,rad=T.MathUtils.degToRad
+const groups=[['Head',['Helmet cap','Temples','Jaw']],['Upper body',['Torso','Shoulders','Forearms']],['Lower body',['Knees','Feet']]]
+const paired=[2,6,8,10,12],checks=[],bars=[],counts=[],pieces=[],library=[]
+const buttons=[...document.querySelectorAll('[data-a]')]
+let zoom=1,yaw=-21,pitch=6,panX=0,panY=0,focus=null,frame=0,ready=false
+let width,height,span,offset
+const scene=new T.Scene(),rig=new T.Group(),body=new T.Group(),camera=new T.OrthographicCamera(-2,2,2,-2,.1,100)
+camera.position.z=15
+scene.add(rig);rig.add(body);body.position.y=-1.74
+let renderer
+function draw(){
+ if(!ready||frame)return
+ frame=requestAnimationFrame(()=>{
+  frame=0
+  const h=span/zoom,w=h*width/height
+  Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
+  camera.updateProjectionMatrix()
+  rig.rotation.set(rad(pitch),rad(yaw),0,'XYZ')
+  rig.position.set(panX,panY+offset/zoom,0)
+  if(focus){
+   const v=focus.clone().applyEuler(rig.rotation)
+   rig.position.x-=v.x;rig.position.y-=v.y
+  }
+  renderer.render(scene,camera)
+  $('scale').value=Math.round(zoom*100)+'%'
+  $('minus').disabled=zoom<=.55;$('plus').disabled=zoom>=4
+  for(const el of buttons)el.setAttribute('aria-pressed',Math.abs(Math.sin(rad(yaw-Number(el.dataset.a))/2))<.002)
+ })
+}
+function size(){
+ width=canvas.clientWidth;height=canvas.clientHeight
+ if(!width||!height)return
+ renderer.setSize(width,height,false)
+ const top=width<590?Math.min(59,height*.125):Math.min(68,height*.08)
+ const bottom=height-document.querySelector('footer').getBoundingClientRect().top+10
+ span=Math.max(4.04*height/(height-top-bottom),3.62*height/width)
+ offset=(bottom-top)*span/(2*height)
+ draw()
+}
+const vertexShader=`
+ attribute float finish;
+ varying vec3 normalV;
+ varying vec3 pos;
+ varying float surface;
+ void main(){
+ normalV=normalMatrix*normal;pos=(modelViewMatrix*vec4(position,1.)).xyz;
+ surface=finish;gl_Position=projectionMatrix*vec4(pos,1.);
+ }`
+const fragmentShader=`
+ varying vec3 normalV;
+ varying vec3 pos;
+ varying float surface;
+ uniform float accent;
+ float softbox(vec3 r,vec3 d,float spread){
+ return pow(max(0.,dot(normalize(d),r)),spread);
+ }
+ void main(){
+ vec3 n=normalize(normalV);
+ if(!gl_FrontFacing)n=-n;
+ vec3 r=reflect(vec3(0.,0.,-1.),n);
+ float edge=pow(1.-max(0.,n.z),3.);
+ float key=dot(n,normalize(vec3(-.55,.85,.62)));
+ float shade=.53+.18*key+.08*n.y+.12*smoothstep(-.22,-.19,key)+.07*smoothstep(.63,.66,key);
+ float steel=shade+.09*smoothstep(-.2,.28,r.y)-.102*smoothstep(.38,.48,r.y);
+ float reflection=.54*softbox(r,vec3(-.75,1.,-.35),10.)+.42*softbox(r,vec3(.96,.44,.1),17.)
+ +.49*softbox(r,vec3(-.46,.74,.54),38.)+.19*softbox(r,vec3(.22,-.9,.09),8.)
+ +.39*softbox(r,vec3(.1,.2,-1.),8.);
+ float s=floor(surface+.5);
+ vec3 c=vec3(.95,.986,1.045)*(.90*steel+.69*reflection+.14*edge);
+ if(s==2.)c=vec3(.97,1.,1.04)*(steel*1.04+.76*reflection+.13*edge);
+ if(s==3.)c=vec3(.86,.95,1.06)*(steel*.67+reflection*.77+.25*edge);
+ if(s==4.||s==10.)c=vec3(.83,.94,1.08)*(.36*steel+.64*reflection+.29*edge);
+ if(s==5.||s==9.)c=vec3(.83,.92,1.04)*(.245*shade+.43*reflection+.17*edge);
+ if(s==6.)c=vec3(.035,.064,.103)+vec3(.24,.27,.30)*reflection+.12*edge;
+ if(s==7.)c=vec3(.94,1.,1.);
+ if(s==8.)c=vec3(.57,.88,1.);
+ if(s>=11.){
+   vec3 paint=s==11.?vec3(.99,.11,.075):s==13.?vec3(.046,.295,.962):s==15.?vec3(.54,.065,.068):vec3(.045,.123,.33);
+   c=paint*(.04+steel*1.05)+vec3(.56)*reflection+.23*edge;
+   if(s==12.||s==14.)c=(s==12.?vec3(1.,.945,.791):vec3(.88,.955,1.))*(.53+.55*shade+.24*reflection+.06*edge);
+ }
+ if(s<5.||s>=11.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
+ c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
+ gl_FragColor=vec4(c,1.);
+ }`
+async function load(){
+ // Each block stores a shared mesh for one Blender collection.
+ const bytes=Uint8Array.from(atob('STEELDATA'),x=>x.charCodeAt(0))
+ const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ let start=0
+ for(let i=0;i<40;i++){
+  const reader=new DataView(data,start),nv=reader.getUint32(0,true),ni=reader.getUint32(4,true)
+  start+=8
+  const packed=new Int16Array(data,start,nv*7)
+  start+=nv*14
+  let p=new Float32Array(nv*3),n=new Float32Array(nv*3),m=new Float32Array(nv)
+  for(let v=0;v<nv;v++){
+   for(let k=0;k<3;k++){p[v*3+k]=packed[v*7+k]/8000;n[v*3+k]=packed[v*7+k+3]/32760}
+   m[v]=packed[v*7+6]
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(p,3))
+  g.setAttribute('normal',new T.BufferAttribute(n,3))
+  g.setAttribute('finish',new T.BufferAttribute(m,1))
+  g.setIndex(new T.BufferAttribute(new Uint32Array(data.slice(start,start+ni*4)),1));start+=ni*4
+  g.computeBoundingBox();library.push(g)
+  if(i>13)continue
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{accent:{value:0}}})
+  const obj=new T.Mesh(g,mat)
+  pieces.push(obj);body.add(obj)
+ }
+}
+function shadow(x,z,w,d,opacity){
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.ShaderMaterial({
+  vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 v;uniform float a;void main(){gl_FragColor=vec4(.08,.115,.16,a*pow(max(0.,1.-length((v-.5)*2.)),2.));}',
+  transparent:true,depthWrite:false,uniforms:{a:{value:opacity}}
+ }))
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.003,z);body.add(mesh)
+}
+function thumbnail(target,id){
+ const obj=pieces[id].clone(),box=obj.geometry.boundingBox
+ const tmp=new T.Scene(),pivot=new T.Group()
+ obj.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-1)
+ tmp.add(pivot);pivot.add(obj)
+ pivot.rotation.set(.21,-.62,0)
+ const extent=new T.Box3().setFromObject(pivot,true).getSize(new T.Vector3())
+ const r=Math.max(extent.x,extent.y)*.59
+ const cam=new T.OrthographicCamera(-r,r,r,-r,.01,8);cam.position.z=4
+ renderer.render(tmp,cam)
+ target.width=target.height=112
+ target.getContext('2d').drawImage(canvas,0,0,112,112)
+}
+function setZoom(next,x=0,y=0){
+ const old=zoom
+ zoom=clamp(next,.55,4)
+ panX+=x*span/height*(1/zoom-1/old)
+ panY+=y*span/height*(1/zoom-1/old)
+ constrain()
+}
+function constrain(){
+ const k=1.75+span/zoom*.22
+ panX=clamp(panX,-k,k);panY=clamp(panY,-k,k);draw()
+}
+function reset(angle=-21){
+ focus=null;yaw=angle;pitch=6;zoom=1;panX=panY=0;draw()
+}
+function inspect(ids){
+ reset(0)
+ const box=pieces[ids[0]].geometry.boundingBox.clone()
+ for(const id of ids)box.union(pieces[id].geometry.boundingBox)
+ focus=box.getCenter(new T.Vector3()).add(body.position)
+ const ext=box.getSize(new T.Vector3())
+ zoom=clamp(Math.min(2.8,3.15/ext.y,span*width/height*.75/ext.x),1,3)
+ if(ids[0]===2)yaw=-46
+ if(ids[0]===12)pitch=18
+ draw()
+}
+const variants=['Bare','Steel','Racing','Cobalt'],palette=['#d6dce1','#8897a8','#de3327','#195bd0']
+const thumbs=[],rows=[],history=[]
+let outfit=Array(13).fill(1),last=outfit.slice()
+const key='steel02.garage.v2'
+const valid=x=>Array.isArray(x)&&x.length===13&&x.every(i=>[0,1,2,3].includes(i))
+try{
+ const data=JSON.parse(localStorage.getItem(key))
+ if(valid(data?.outfit)&&valid(data?.last)){outfit=data.outfit;last=data.last}
+}catch{}
+function apply(next){
+ if(next.every((v,i)=>v===outfit[i]))return
+ history.push([outfit,last.slice()])
+ if(history.length>50)history.shift()
+ outfit=next
+ outfit.forEach((v,i)=>{if(v)last[i]=v})
+ refresh()
+}
+function refresh(){
+ let total=0
+ for(let i=1;i<=13;i++){
+  const v=outfit[i-1],select=checks[i]
+  pieces[i].geometry=library[i+13*Math.max(0,v-1)]
+  pieces[i].visible=!!v
+  select.value=String(v)
+  select.parentElement.style.setProperty('--dye',palette[v])
+  bars[i].style.background=palette[v]
+  if(v)total++
+ }
+ for(const {label,ids} of counts)label.textContent=ids.filter(x=>pieces[x].visible).length+' / '+ids.length
+ for(const {ids,thumb} of rows){
+  const ctx=thumb.getContext('2d')
+  ctx.clearRect(0,0,112,112)
+  const unique=[...new Set(ids.map(id=>outfit[id-1]))]
+  unique.forEach((v,k)=>{
+   ctx.globalAlpha=v?1:.28
+   const w=unique.length===1?112:73
+   ctx.drawImage(thumbs[ids[0]+13*Math.max(0,v-1)],k*39,k*16+(112-w)*.25,w,w)
+  })
+ }
+ $('count').innerHTML='<strong>'+total+'</strong> / 13'
+ $('equip').disabled=total===13;$('clear').disabled=total===0
+ $('undo').disabled=!history.length
+ for(const el of document.querySelectorAll('[data-set]'))el.setAttribute('aria-pressed',outfit.every(v=>v===Number(el.dataset.set)))
+ try{localStorage.setItem(key,JSON.stringify({outfit,last}))}catch{}
+ draw()
+}
+function panel(){
+ let index=1
+ for(const [title,names] of groups){
+  const h=document.createElement('h3'),all=[]
+  h.textContent=title;const label=document.createElement('small');h.append(label)
+  $('list').append(h);counts.push({label,ids:all})
+  for(const name of names){
+   const ids=paired.includes(index)?[index,index+1]:[index],row=document.createElement('div')
+   all.push(...ids);index+=ids.length
+   row.className='row'
+   const inspectBtn=document.createElement('button'),thumb=document.createElement('canvas')
+   inspectBtn.className='inspect';inspectBtn.title='Inspect '+name.toLowerCase()
+   inspectBtn.setAttribute('aria-label',inspectBtn.title)
+   inspectBtn.append(thumb,name);thumb.width=thumb.height=112
+   rows.push({thumb,ids})
+   for(let kit=0;kit<3;kit++){
+    const idx=ids[0]+13*kit
+    const tmp=document.createElement('canvas')
+    pieces[ids[0]].geometry=library[idx]
+    thumbnail(tmp,ids[0]);thumbs[idx]=tmp
+   }
+   inspectBtn.onclick=()=>inspect(ids)
+   inspectBtn.onpointerenter=e=>{if(e.pointerType==='mouse'){ids.forEach(i=>pieces[i].material.uniforms.accent.value=.6);draw()}}
+   inspectBtn.onpointerleave=()=>{ids.forEach(i=>pieces[i].material.uniforms.accent.value=0);draw()}
+   row.append(inspectBtn)
+   for(const id of ids){
+    const el=document.createElement('select'),side=ids.length===1?'':(ids[0]===id?'L':'R')
+    const box=document.createElement('label')
+    box.className='choice'+(!side?' single':'')
+    const label=(side==='L'?'Left ':side==='R'?'Right ':'')+name.toLowerCase()
+    el.setAttribute('aria-label',label)
+    box.innerHTML=(side?'<b>'+side+'</b>':'')+'<em></em>'
+    for(const j of [1,2,3,0])el.add(new Option(variants[j],j))
+    el.onchange=()=>apply(outfit.map((v,i)=>i===id-1?Number(el.value):v))
+    checks[id]=el;box.append(el);row.append(box)
+    bars[id]=document.createElement('div');$('meter').append(bars[id])
+   }
+   $('list').append(row)
+  }
+ }
+ for(const el of document.querySelectorAll('[data-set]'))el.onclick=()=>apply(Array(13).fill(Number(el.dataset.set)))
+ $('clear').onclick=()=>apply(Array(13).fill(0))
+ $('equip').onclick=()=>apply(last.slice())
+ $('undo').onclick=()=>{if(history.length){[outfit,last]=history.pop();refresh()}}
+ refresh()
+}
+function controls(){
+ const pointers=new Map()
+ const point=e=>[e.clientX,e.clientY]
+ function measure(){
+  const [a,b]=pointers.values()
+  return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]:[...a,0]
+ }
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e))}
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+ canvas.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return
+  const [x,y,d]=measure();pointers.set(e.pointerId,point(e))
+  const [u,v,f]=measure()
+  if(pointers.size>1||e.shiftKey||e.buttons===2){
+   if(d>0&&f>0)setZoom(zoom*f/d,width/2-x,y-height/2+offset*height/span)
+   panX+=(u-x)*span/height/zoom;panY-=(v-y)*span/height/zoom;constrain()
+  }else{
+   yaw+=(u-x)*.48;pitch=clamp(pitch+(v-y)*.36,-73,78);draw()
+  }
+ }
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault()
+  setZoom(zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-200,200)*.0018),width/2-e.clientX,e.clientY-height/2+offset*height/span)
+ },{passive:false})
+ canvas.ondblclick=()=>reset()
+ $('left').onclick=()=>{yaw-=30;draw()};$('right').onclick=()=>{yaw+=30;draw()}
+ $('plus').onclick=()=>setZoom(zoom*1.2);$('minus').onclick=()=>setZoom(zoom/1.2)
+ $('home').onclick=()=>reset()
+ buttons.forEach(el=>el.onclick=()=>reset(Number(el.dataset.a)))
+ $('expand').onclick=()=>{
+  const open=!document.querySelector('main').classList.toggle('wide')
+  $('expand').setAttribute('aria-expanded',open)
+  $('expand').title=(open?'Hide':'Show')+' armour panel'
+  $('expand').setAttribute('aria-label',$('expand').title)
+  $('expand').innerHTML=icon(open?paths.expand:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5')
+ }
+ window.addEventListener('keydown',e=>{
+  if(e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return
+  switch(e.key){
+   case 'ArrowRight':yaw+=10;break
+   case 'ArrowLeft':yaw-=10;break
+   case 'ArrowDown':pitch=clamp(pitch+8,-73,78);break
+   case 'ArrowUp':pitch=clamp(pitch-8,-73,78);break
+   case '=':case '+':setZoom(zoom*1.2);break
+   case '-':setZoom(zoom/1.2);break
+   case 'Home':case '0':reset();break
+   case 'Escape':if(document.querySelector('main').classList.contains('wide'))$('expand').click();else reset();break
+   default:return
+  }
+  e.preventDefault();draw()
+ })
+}
+async function boot(){
+ renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+ renderer.setSize(112,112,false)
+ await load()
+ shadow(0,0,6.6,5,.34)
+ for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
+ panel()
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ ready=true;size();controls()
+ new ResizeObserver(size).observe(canvas)
+ canvas.addEventListener('webglcontextrestored',draw)
+}
+boot().catch(e=>{console.error(e);$('error').hidden=false;$('error').textContent='The 3D viewer could not start. Open this file in a current browser with WebGL 2 and hardware acceleration enabled.'})

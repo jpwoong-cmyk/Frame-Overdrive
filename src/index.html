@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STEEL-02 · Assembly garage</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+ <section id="studio" aria-label="Robot inspection">
+  <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
+  <header><div class="eyebrow"><i></i>GARAGE</div><h1>STEEL-02</h1></header>
+  <button id="expand" class="square" aria-label="Hide armour panel" title="Hide armour panel" aria-expanded="true" aria-controls="panel"></button>
+  <div id="error" hidden></div>
+  <footer>
+   <div id="tools">
+    <button id="left" title="Rotate left" aria-label="Rotate left"></button>
+    <div class="angles"><button data-a="0">Front</button><button data-a="90">Side</button><button data-a="180">Back</button></div>
+    <button id="right" title="Rotate right" aria-label="Rotate right"></button>
+    <span></span>
+    <button id="minus" aria-label="Zoom out" title="Zoom out"></button><output id="scale">100%</output><button id="plus" aria-label="Zoom in" title="Zoom in"></button>
+    <span></span><button id="home" aria-label="Reset view" title="Reset view"></button>
+   </div>
+   <div class="hint" id="mouse">Drag to rotate <b>·</b> Scroll to zoom <b>·</b> Shift + drag to pan</div>
+   <div class="hint" id="touch">Drag to rotate <b>·</b> Pinch to zoom <b>·</b> Two fingers to pan</div>
+  </footer>
+ </section>
+ <aside id="panel">
+  <div class="summary">
+   <div class="title"><h2>Armour</h2><div id="count" aria-live="polite"></div></div>
+   <div id="meter" aria-hidden="true"></div>
+   <div class="presets" role="group" aria-label="Equip a full set">
+    <button data-set="1"><em style="--dye:#8897a8"></em>Steel</button>
+    <button data-set="2"><em style="--dye:#de3327"></em>Racing</button>
+    <button data-set="3"><em style="--dye:#195bd0"></em>Cobalt</button>
+   </div>
+   <div class="actions"><button id="undo">Undo</button><button id="equip">Equip all</button><button id="clear">Remove all</button></div>
+  </div>
+  <div id="list"></div>
+  <div class="note">Select a name to inspect. L / R follow the robot.</div>
+ </aside>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
