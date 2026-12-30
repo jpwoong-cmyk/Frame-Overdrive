@@ -1,3 +1,4 @@
+import {createRange} from './range.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), canvas=$('view')
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -12,11 +13,12 @@ let width,height,span,offset
 const scene=new T.Scene(),rig=new T.Group(),body=new T.Group(),camera=new T.OrthographicCamera(-2,2,2,-2,.1,100)
 camera.position.z=15
 scene.add(rig);rig.add(body);body.position.y=-1.74
-let renderer
+let renderer,range
 function draw(){
- if(!ready||frame)return
+ if(!ready||frame||range?.active)return
  frame=requestAnimationFrame(()=>{
   frame=0
+  if(range?.active)return
   const h=span/zoom,w=h*width/height
   Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
   camera.updateProjectionMatrix()
@@ -261,7 +263,7 @@ function controls(){
   return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]:[...a,0]
  }
  canvas.oncontextmenu=e=>e.preventDefault()
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e))}
+ canvas.onpointerdown=e=>{if(range?.active)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e))}
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
  canvas.onpointermove=e=>{
   if(!pointers.has(e.pointerId))return
@@ -275,10 +277,11 @@ function controls(){
   }
  }
  canvas.addEventListener('wheel',e=>{
+  if(range?.active)return
   e.preventDefault()
   setZoom(zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-200,200)*.0018),width/2-e.clientX,e.clientY-height/2+offset*height/span)
  },{passive:false})
- canvas.ondblclick=()=>reset()
+ canvas.ondblclick=()=>{if(!range?.active)reset()}
  $('left').onclick=()=>{yaw-=30;draw()};$('right').onclick=()=>{yaw+=30;draw()}
  $('plus').onclick=()=>setZoom(zoom*1.2);$('minus').onclick=()=>setZoom(zoom/1.2)
  $('home').onclick=()=>reset()
@@ -291,6 +294,7 @@ function controls(){
   $('expand').innerHTML=icon(open?paths.expand:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5')
  }
  window.addEventListener('keydown',e=>{
+  if(range?.active)return
   if(e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return
   switch(e.key){
    case 'ArrowRight':yaw+=10;break
@@ -315,6 +319,8 @@ async function boot(){
  panel()
  renderer.setPixelRatio(Math.min(2,devicePixelRatio))
  ready=true;size();controls()
+ range=createRange({renderer,canvas,pieces,size})
+ $('enterRange').disabled=false
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
 }

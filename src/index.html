@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>STEEL-02 · Assembly garage</title>
+<title>Frame Overdrive · STEEL-02</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -10,6 +10,7 @@
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
   <header><div class="eyebrow"><i></i>GARAGE</div><h1>STEEL-02</h1></header>
+  <button id="enterRange" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>Firing range</button>
   <button id="expand" class="square" aria-label="Hide armour panel" title="Hide armour panel" aria-expanded="true" aria-controls="panel"></button>
   <div id="error" hidden></div>
   <footer>
@@ -24,6 +25,18 @@
    <div class="hint" id="mouse">Drag to rotate <b>·</b> Scroll to zoom <b>·</b> Shift + drag to pan</div>
    <div class="hint" id="touch">Drag to rotate <b>·</b> Pinch to zoom <b>·</b> Two fingers to pan</div>
   </footer>
+  <div id="rangeHud">
+   <button id="backGarage">← Garage</button>
+   <div id="telemetry"><span>HITS <b id="hits">0</b></span><span>DAMAGE <b id="damage">0</b></span><button id="resetRange" aria-label="Reset range" title="Reset range">↺</button></div>
+   <div id="rangeBottom">
+    <div id="selected"></div>
+    <div id="triggers">
+     <button id="boost">Boost <kbd>W</kbd></button>
+     <button id="jump">Jump <kbd>J</kbd></button>
+     <button id="fire">Fire <kbd>Space</kbd></button>
+    </div>
+   </div>
+  </div>
  </section>
  <aside id="panel">
   <div class="summary">
@@ -38,6 +51,18 @@
   </div>
   <div id="list"></div>
   <div class="note">Select a name to inspect. L / R follow the robot.</div>
+ </aside>
+ <aside id="armory" aria-label="Weapon loadout">
+  <div class="rangeTitle"><div class="eyebrow"><i></i>STEEL-02 &nbsp; / &nbsp; FIRING RANGE</div><h2>Loadout</h2></div>
+  <div id="mounts">
+   <div class="mountIntro">Select a mount to test it. Hold Fire to repeat.</div>
+   <div id="weapons"></div>
+   <h3>Forelegs <small>Passive</small></h3>
+   <div id="legs"></div>
+   <div id="stats"></div>
+   <button id="factory">Restore default loadout</button>
+  </div>
+  <button id="volley" aria-pressed="false">Fire all equipped weapons <kbd>0</kbd></button>
  </aside>
 </main>
 <script>/*SCRIPT*/</script>
