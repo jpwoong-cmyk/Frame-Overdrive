@@ -27,3 +27,11 @@ The build combines the template, styles, JavaScript and compressed meshes in `sr
 ## Model assets
 
 `src/steel.gz` contains the black frame and original Steel set. `src/extra.gz` contains Racing and Cobalt. The optional Blender exporter in `src/export.py` regenerates both files from the separately maintained Blender project.
+
+## Motion study
+
+Use the Motion tab to preview idle, walk, sprint, aim, recoil and sprint with recoil. Press B for the skeleton overlay or 1–6 to change clips. Pause and drag the timeline to inspect individual poses. Movement loops in place. Firing is an animation test without projectiles or damage.
+
+Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
+
+The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` from `src/` to check the joint mapping, clip seams, limb lengths and sole clearance. Use a recent Node.js version with JSON import attributes, such as Node.js 22.12 or newer. The mesh vertex order must stay aligned with `skeleton.json`.

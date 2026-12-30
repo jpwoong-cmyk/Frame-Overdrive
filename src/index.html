@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>STEEL-02 · Assembly garage</title>
+<title>Frame Overdrive · Motion studio</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <main>
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
-  <header><div class="eyebrow"><i></i>GARAGE</div><h1>STEEL-02</h1></header>
-  <button id="expand" class="square" aria-label="Hide armour panel" title="Hide armour panel" aria-expanded="true" aria-controls="panel"></button>
+  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE</div><h1>STEEL-02</h1><small id="status"></small></header>
+  <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
   <div id="error" hidden></div>
   <footer>
    <div id="tools">
@@ -26,6 +26,24 @@
   </footer>
  </section>
  <aside id="panel">
+  <nav aria-label="Studio panels"><button id="showMotion" aria-pressed="true">Motion</button><button id="showArmour" aria-pressed="false">Armour</button></nav>
+  <section id="motion">
+   <div class="mhead"><h2>Motion study</h2><button id="bones" aria-pressed="false">Skeleton off</button></div>
+   <div id="clips" aria-label="Motion clips"></div>
+   <div class="read"><strong id="readout">Walk</strong><output id="timecode"></output></div>
+   <input type="range" id="timeline" min="0" max="660" value="0" aria-label="Motion timeline">
+   <div class="transport">
+    <button id="prev" title="Previous frame" aria-label="Previous frame">|◀</button>
+    <button id="play">Pause</button>
+    <button id="next" title="Next frame" aria-label="Next frame">▶|</button>
+    <select aria-label="Playback speed" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+   </div>
+   <h3>Full sets</h3>
+   <div id="presetsMotion"><button data-kit="0">Bare</button><button data-kit="1">Steel</button><button data-kit="2">Racing</button><button data-kit="3">Cobalt</button></div>
+   <p>Choose Armour to mix individual parts. Fire tests the aiming stance and recoil without a projectile.</p>
+   <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 6</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
+  </section>
+  <section id="armour" hidden>
   <div class="summary">
    <div class="title"><h2>Armour</h2><div id="count" aria-live="polite"></div></div>
    <div id="meter" aria-hidden="true"></div>
@@ -38,7 +56,7 @@
   </div>
   <div id="list"></div>
   <div class="note">Select a name to inspect. L / R follow the robot.</div>
- </aside>
+ </section></aside>
 </main>
 <script>/*SCRIPT*/</script>
 </body>

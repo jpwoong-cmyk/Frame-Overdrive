@@ -169,3 +169,53 @@ h3{padding:clamp(10px,2vh,19px) 0 7px;text-transform:uppercase;font-size:10px}
  .choice.single{width:160px}
  #tools{zoom:.74}
 }
+[hidden]{display:none!important}
+#status{display:block;margin-top:10px;color:#54606a;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+#armour{display:flex;flex-direction:column;min-height:0;flex:1}
+#motion{overflow-y:auto;scrollbar-width:thin;padding:0 2px 20px}
+#panel nav{display:flex;gap:24px;border-bottom:1px solid #dae0e4;flex-shrink:0}
+#panel nav button{height:58px;border-bottom:3px solid transparent;border-radius:0;font-size:15px;color:#67717d}
+#panel nav button[aria-pressed=true]{color:#14171c;border-color:var(--red)}
+.mhead,.read,.transport,.shortcuts div{display:flex;align-items:center;justify-content:space-between}
+.mhead{padding:26px 0 20px;gap:6px}
+#motion button,#speed{height:39px;border:1px solid #d0d6dc;color:#29343d;background:#fff}
+#motion [aria-pressed=true],#motion #play{background:#20272f;color:white;border-color:#20272f}
+#motion #bones{border-radius:18px;height:32px;font-size:12px;padding:0 12px}
+#motion #bones[aria-pressed=true]{background:#bc381c;border-color:#bc381c}
+#clips{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:30px}
+#motion #clips button{height:49px;font-size:14px}
+.read{font-size:13px}#timecode{font:12px monospace;color:#51606d}
+#timeline{width:100%;margin:9px 0 13px;accent-color:var(--red);cursor:pointer}
+.transport{gap:6px}
+.transport button{min-width:43px}
+#prev,#next{font-size:11px}
+#play{flex:1}
+#speed{font:600 13px Arial;border-radius:6px;padding:0 6px;min-width:76px;margin-left:6px}
+#presetsMotion{display:flex;gap:6px;margin:12px 0}
+#presetsMotion button{flex:1}
+#motion h3{margin-top:16px}
+#motion p,.shortcuts{font-size:13px;color:#596673;line-height:1.55}
+.shortcuts div{margin-top:11px}
+kbd{background:#f0f2f3;padding:2px 8px;border-radius:4px;color:#313943;font-size:12px}
+@media(hover:hover){#motion button:hover{border-color:#242a31}}
+@media(max-height:800px),(max-width:930px){
+ #panel nav button{height:42px;font-size:14px}
+ .mhead{padding:13px 0}.mhead h2{font-size:22px}
+ #clips{margin-bottom:16px}
+ #motion #clips button{height:40px;font-size:13px}
+ #motion h3{margin-top:6px}
+ .shortcuts{display:none}
+ #motion{padding-bottom:8px}
+ #timeline{margin:6px 0 9px}
+ #armour .summary{padding-top:10px}
+}
+@media(max-width:680px){
+ #status{font-size:10px;margin-top:5px}
+ .eyebrow{letter-spacing:.08em}
+ #panel nav button{height:36px}
+ .mhead{padding:8px 0}
+ #clips{margin-bottom:12px}
+ #motion #clips button{height:36px}
+ #motion #bones{font-size:11px;height:30px}
+ .mhead h2{font-size:20px}
+}

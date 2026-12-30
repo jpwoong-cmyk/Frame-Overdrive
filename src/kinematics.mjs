@@ -1,0 +1,92 @@
+// Right-handed, Y up, +Z faces forward. All transforms are rigid rest-to-pose deltas.
+import {Vector3 as V,Quaternion as Q,Matrix4 as M,Euler,MathUtils} from 'three'
+import data from './skeleton.json' with {type:'json'}
+export const names=Object.keys(data.p),ranges=data.groups
+export const rest=Object.fromEntries(names.map(key=>[key,new V(...data.p[key])]))
+const {PI,sin,cos,abs,sqrt}=Math, tau=2*PI
+const {lerp,smoothstep:smooth,clamp}=MathUtils
+const rotate=(x=0,y=0,z=0)=>new Q().setFromEuler(new Euler(x,y,z,'YXZ'))
+const diff=(a,b)=>a.clone().sub(b)
+const delta=(a,b)=>new Q().setFromUnitVectors(a.normalize(),b.normalize())
+const down=new V(0,-1,0)
+const unit=new V(1,1,1)
+export const modes={
+ idle:{label:'Idle',frames:132,stride:0},walk:{label:'Walk',frames:66,stride:1.46},
+ run:{label:'Run',frames:40,stride:3.04},aim:{label:'Aim',frames:120,stride:0},
+ fire:{label:'Fire',frames:72,stride:0},runFire:{label:'Run + fire',frames:80,stride:6.08}
+}
+export function solve(mode,t){
+ const matrices={},p={}
+ const put=(k,point,q)=>{
+  p[k]=point
+  matrices[k]=new M().compose(point,q,unit).multiply(new M().makeTranslation(...rest[k].clone().negate().toArray()))
+ }
+ const link=(from,to)=>rest[to].clone().applyMatrix4(matrices[from])
+ const swing=(k,end,at,to)=>put(k,at,delta(diff(rest[end],rest[k]),diff(to,at)))
+ const run=mode==='run'||mode==='runFire',walk=mode==='walk',moving=run||walk
+ const cycle=(mode==='runFire'?2*t:t)%1
+ const beat=tau*cycle,breath=sin(t*tau),stance=run?.34:.61
+ const firing=mode==='fire'||mode==='runFire'
+ const trigger=mode==='runFire'?(t*2)%1:t
+ const brace=mode==='aim'?smooth(t,0,.29)*(1-smooth(t,.73,1)):
+  mode==='fire'?smooth(t,0,.25)*(1-smooth(t,.69,1)):mode==='runFire'?1:0
+ const dt=trigger-.33
+ const recoil=firing&&dt>=0?smooth(dt,0,.046)*Math.exp(-12*Math.max(0,dt-.046))*cos(18*(dt-.046))*(1-smooth(dt,.4,.53)):0
+ const swingWave=cos(beat+.14)
+ const height=run?1.234-.114*cos(2*beat-1.99):walk?1.319-.031*cos(2*beat-.55):1.358+.014*breath-.051*brace
+ const hips=new V(moving?(run?.048:.091)*sin(beat+.31):.015*breath,height,.006-.043*recoil)
+ const hipYaw=moving?-(run?.15:.105)*swingWave:brace*.086
+ put('Hips',hips,rotate(0,hipYaw,moving?.038*sin(beat-.68):0))
+ const lean=run?.36+.033*sin(beat*2):walk?.112+.017*sin(beat*2):.026+.016*breath
+ const twist=(moving?(run?.3:.17)*swingWave:.033*breath)*(1-.85*brace)+.34*brace-.15*recoil
+ const chest=rotate(lean+brace*.065-.145*recoil,twist,moving?-.05*sin(beat):-.016*brace)
+ put('Spine',link('Hips','Spine'),chest)
+ put('Head',link('Spine','Head'),rotate((run?.081:.02)+.2*lean+.015*cos(2*beat)-.043*recoil,twist*.18-.08*brace,-.015*breath))
+ for(const side of [1,-1]){
+  const name=k=>k+(side===1?'.L':'.R')
+  const thigh=name('Thigh'),shin=name('Shin'),foot=name('Foot')
+  const hip=link('Hips',thigh)
+  const phase=(cycle+(side===1?0:.5))%1
+  const stride=run?3.04:1.46,range=stride*stance
+  const u=clamp((phase-stance)/(1-stance),0,1)
+  // Constant ground speed through support. Smooth swing with matched boundary velocity.
+  const travel=range*.5-stride*phase+stride*smooth(u,0,1)
+  const lift=(run?.082:0)*sin(PI*u)+(run?.20:.17)*sin(PI*u)**2*(1+.77*cos(PI*u))
+  const toe=(run?.88:.44)*smooth(phase,stance*.62,stance+(1-stance)*.32)*(1-smooth(u,.24,.77))
+  const heel=(run?.07:.17)*(1-smooth(phase,0,.12)+smooth(u,.77,1))
+  const tilt=moving?toe-heel:0
+  const support=(tilt>0?.556:.32)*abs(sin(tilt))+.307*cos(tilt)
+  const ankle=new V(side*(run?.318:walk?.353:.498),support+lift,moving?travel-(run?.16:0)*sin(PI*u)**2:side*.13*brace)
+  const lenA=rest[thigh].distanceTo(rest[shin]),lenB=rest[shin].distanceTo(rest[foot])
+  const axis=diff(ankle,hip),dist=axis.length();axis.normalize()
+  const bend=new V(.108*side,0,1)
+  bend.addScaledVector(axis,-axis.dot(bend)).normalize()
+  const along=(lenA*lenA-lenB*lenB+dist*dist)/(2*dist)
+  const knee=hip.clone().addScaledVector(axis,along).addScaledVector(bend,sqrt(Math.max(0,lenA*lenA-along*along)))
+  swing(thigh,shin,hip,knee);swing(shin,foot,knee,ankle)
+  put(foot,ankle,rotate(tilt,moving?-side*.116:0,0))
+  const upper=name('UpperArm'),fore=name('Forearm'),hand=name('Hand')
+  const shoulder=link('Spine',upper)
+  const wave=side*cos(beat-.33)
+  const shot=side===-1
+  // Build the elbow and wrist from fixed length links. Keep the pauldron clear of the visor.
+  const raise=moving?(run?.91:.49)*wave+(run?.205:.11):.035+.04*breath
+  const flex=run?1.4-.18*wave:walk?.52+.18*wave:.32+.036*breath
+  const arm=lerp(raise,shot?-1.11+.41*recoil:.45,brace)
+  const elbowAngle=lerp(raise-flex,shot?-1.99+.126*recoil:-.67,brace)
+  const spread=lerp(run?.372:.332,shot?.135:.45,brace)
+  const aDir=down.clone().applyQuaternion(rotate(arm,twist*.4,side*spread))
+  const fDir=down.clone().applyQuaternion(rotate(elbowAngle,twist*.43,side*.126))
+  if(brace){
+   aDir.lerp(shot?new V(-.18,-.187-.44*recoil,.965-.208*recoil):new V(.2,-.937,-.23),brace).normalize()
+   fDir.lerp(shot?new V(.124,.073+.29*recoil,.991):new V(-.45,.32,.83),brace).normalize()
+  }
+  const elbow=shoulder.clone().addScaledVector(aDir,rest[fore].distanceTo(rest[upper]))
+  const wrist=elbow.clone().addScaledVector(fDir,rest[hand].distanceTo(rest[fore]))
+  swing(upper,fore,shoulder,elbow);swing(fore,hand,elbow,wrist)
+  const handRot=delta(diff(rest[hand],rest[fore]),fDir.clone())
+  put(hand,wrist,handRot)
+  put(name('Guard'),shoulder,rotate(arm*.26,twist*.4,side*(.04+brace*.07)))
+ }
+ return {matrices,p,brace,recoil}
+}

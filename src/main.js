@@ -7,7 +7,7 @@ const clamp=T.MathUtils.clamp,rad=T.MathUtils.degToRad
 const groups=[['Head',['Helmet cap','Temples','Jaw']],['Upper body',['Torso','Shoulders','Forearms']],['Lower body',['Knees','Feet']]]
 const paired=[2,6,8,10,12],checks=[],bars=[],counts=[],pieces=[],library=[]
 const buttons=[...document.querySelectorAll('[data-a]')]
-let zoom=1,yaw=-21,pitch=6,panX=0,panY=0,focus=null,frame=0,ready=false
+let zoom=1,yaw=53,pitch=7,panX=0,panY=0,focus=null,frame=0,ready=false
 let width,height,span,offset
 const scene=new T.Scene(),rig=new T.Group(),body=new T.Group(),camera=new T.OrthographicCamera(-2,2,2,-2,.1,100)
 camera.position.z=15
@@ -15,7 +15,8 @@ scene.add(rig);rig.add(body);body.position.y=-1.74
 let renderer
 function draw(){
  if(!ready||frame)return
- frame=requestAnimationFrame(()=>{
+ frame=requestAnimationFrame(now=>{
+  moveRobot(now)
   frame=0
   const h=span/zoom,w=h*width/height
   Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
@@ -26,7 +27,7 @@ function draw(){
    const v=focus.clone().applyEuler(rig.rotation)
    rig.position.x-=v.x;rig.position.y-=v.y
   }
-  renderer.render(scene,camera)
+  renderer.render(scene,camera);if(playing&&!statue)draw()
   $('scale').value=Math.round(zoom*100)+'%'
   $('minus').disabled=zoom<=.55;$('plus').disabled=zoom>=4
   for(const el of buttons)el.setAttribute('aria-pressed',Math.abs(Math.sin(rad(yaw-Number(el.dataset.a))/2))<.002)
@@ -43,19 +44,19 @@ function size(){
  draw()
 }
 const vertexShader=`
- attribute float finish;
+ attribute float joint;uniform mat4 bones[17];attribute float finish;
  varying vec3 normalV;
  varying vec3 pos;
  varying float surface;
  void main(){
- normalV=normalMatrix*normal;pos=(modelViewMatrix*vec4(position,1.)).xyz;
+ mat4 link=bones[int(joint)]; normalV=normalMatrix*mat3(link)*normal;pos=(modelViewMatrix*link*vec4(position,1.)).xyz;
  surface=finish;gl_Position=projectionMatrix*vec4(pos,1.);
  }`
 const fragmentShader=`
  varying vec3 normalV;
  varying vec3 pos;
  varying float surface;
- uniform float accent;
+ uniform float accent;uniform float ghost;
  float softbox(vec3 r,vec3 d,float spread){
  return pow(max(0.,dot(normalize(d),r)),spread);
  }
@@ -86,7 +87,7 @@ const fragmentShader=`
  }
  if(s<5.||s>=11.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
  c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
 async function load(){
  // Each block stores a shared mesh for one Blender collection.
@@ -108,11 +109,14 @@ async function load(){
   g.setAttribute('normal',new T.BufferAttribute(n,3))
   g.setAttribute('finish',new T.BufferAttribute(m,1))
   g.setIndex(new T.BufferAttribute(new Uint32Array(data.slice(start,start+ni*4)),1));start+=ni*4
+  const joints=new Float32Array(nv)
+  ranges[i].forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,ranges[i][k+1]?.[1]??nv))
+  g.setAttribute('joint',new T.BufferAttribute(joints,1))
   g.computeBoundingBox();library.push(g)
   if(i>13)continue
-  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{accent:{value:0}}})
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
   const obj=new T.Mesh(g,mat)
-  pieces.push(obj);body.add(obj)
+  obj.frustumCulled=false;pieces.push(obj);body.add(obj)
  }
 }
 function shadow(x,z,w,d,opacity){
@@ -121,7 +125,7 @@ function shadow(x,z,w,d,opacity){
   fragmentShader:'varying vec2 v;uniform float a;void main(){gl_FragColor=vec4(.08,.115,.16,a*pow(max(0.,1.-length((v-.5)*2.)),2.));}',
   transparent:true,depthWrite:false,uniforms:{a:{value:opacity}}
  }))
- mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.003,z);body.add(mesh)
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.003,z);body.add(mesh);shadows.push(mesh)
 }
 function thumbnail(target,id){
  const obj=pieces[id].clone(),box=obj.geometry.boundingBox
@@ -147,10 +151,11 @@ function constrain(){
  const k=1.75+span/zoom*.22
  panX=clamp(panX,-k,k);panY=clamp(panY,-k,k);draw()
 }
-function reset(angle=-21){
+function reset(angle=53){
  focus=null;yaw=angle;pitch=6;zoom=1;panX=panY=0;draw()
 }
 function inspect(ids){
+ statue=true;updateTransport()
  reset(0)
  const box=pieces[ids[0]].geometry.boundingBox.clone()
  for(const id of ids)box.union(pieces[id].geometry.boundingBox)
@@ -179,6 +184,8 @@ function apply(next){
  refresh()
 }
 function refresh(){
+ for(const el of document.querySelectorAll('[data-kit]'))el.setAttribute('aria-pressed',outfit.every(v=>v===+el.dataset.kit))
+
  let total=0
  for(let i=1;i<=13;i++){
   const v=outfit[i-1],select=checks[i]
@@ -291,7 +298,7 @@ function controls(){
   $('expand').innerHTML=icon(open?paths.expand:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5')
  }
  window.addEventListener('keydown',e=>{
-  if(e.target.tagName==="SELECT"||e.ctrlKey||e.altKey||e.metaKey)return
+  if(["INPUT","SELECT"].includes(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey)return
   switch(e.key){
    case 'ArrowRight':yaw+=10;break
    case 'ArrowLeft':yaw-=10;break
@@ -306,6 +313,149 @@ function controls(){
   e.preventDefault();draw()
  })
 }
+import {names,rest,ranges,solve,modes} from './kinematics.mjs'
+const transforms=names.map(()=>new T.Matrix4())
+let clip='walk',phase=0,lastTick=0,rate=1,overlay=false,statue=false
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const joints=new T.Group(),shadows=[]
+const qUp=new T.Vector3(0,1,0)
+const boneLinks=[['Hips','Spine'],['Spine','Head'],['Head','Crown']]
+for(const side of ['.L','.R']){
+ for(const [from,to] of [['Spine','UpperArm'],['UpperArm','Forearm'],['Forearm','Hand'],['Hand','Grip'],['Hips','Thigh'],['Thigh','Shin'],['Shin','Foot'],['Foot','Toe'],['UpperArm','Pad']]){
+  boneLinks.push([from==='Spine'||from==='Hips'?from:from+side,to+side])
+ }
+}
+const markers={},sticks=[]
+const center=new T.Vector3()
+function displayMesh(geo,color,layer){
+ const node=new T.Mesh(geo,new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true}))
+ node.renderOrder=layer;joints.add(node);return node
+}
+function guide(){
+ body.add(joints)
+ const sphere=new T.SphereGeometry(1,12,8),line=new T.CylinderGeometry(1,1,1,8)
+ for(const k of new Set(boneLinks.flat())){
+  const a=displayMesh(sphere,0x702310,5),b=displayMesh(sphere,0xffebcf,6)
+  a.scale.setScalar(.047);b.scale.setScalar(.029);markers[k]=[a,b]
+ }
+ for(const [a,b] of boneLinks){
+  for(const [size,col,order] of [[.024,0x842f17,3],[.014,0xff6934,4]]){
+   const m=displayMesh(line,col,order);m.scale.set(size,1,size);sticks.push({a,b,m})
+  }
+ }
+ const grid=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{slide:{value:0}},
+ vertexShader:'varying vec2 coord;void main(){coord=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 coord;uniform float slide;
+ void main(){
+  vec2 p=coord+vec2(0.,-slide);
+  vec2 f=abs(fract(p-.5)-.5)/max(vec2(.0001),fwidth(p));
+  float v=1.-smoothstep(.1,.96,min(f.x,f.y));
+  float a=(1.-smoothstep(1.,6.,length(coord*vec2(1.,.7))))*.22;
+  gl_FragColor=vec4(.27,.36,.44,v*a);
+ }`})
+ const floor=new T.Mesh(new T.PlaneGeometry(15,19),grid)
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.01;floor.renderOrder=-1
+ body.add(floor)
+ return floor
+}
+let floor
+function moveRobot(now){
+ if(playing&&lastTick&&!statue){
+  phase+=Math.min(.09,(now-lastTick)/1000)*rate*60/modes[clip].frames
+  if(phase>=1){floorOffset=(floorOffset+modes[clip].stride)%1;phase%=1}
+ }
+ lastTick=now
+ const {matrices,p}=solve(clip,phase)
+ names.forEach((k,i)=>{if(statue){transforms[i].identity();p[k]=rest[k]}else transforms[i].copy(matrices[k])})
+ const pose=(name,x,y,z)=>new T.Vector3(x,y,z).add(rest[name]).applyMatrix4(transforms[names.indexOf(name)])
+ p.Crown=pose('Head',0,.55,0)
+ for(const side of ['.L','.R']){
+  const sign=side==='.L'?1:-1
+  p['Grip'+side]=pose('Hand'+side,.085*sign,-.232,.095)
+  p['Toe'+side]=pose('Foot'+side,.045*sign,-.18,.36)
+  p['Pad'+side]=pose('Guard'+side,.25*sign,.07,0)
+  const a=p['Foot'+side],s=shadows[sign===1?2:1]
+  s.position.x=a.x;s.position.z=a.z+.055
+  s.material.uniforms.a.value=.78*Math.exp(-5*Math.max(0,a.y-.307))
+ }
+ floor.material.uniforms.slide.value=(statue?0:modes[clip].stride*phase+floorOffset)
+ floor.visible=pitch>0&&!statue
+ joints.visible=overlay&&!statue
+ if(joints.visible){
+  for(const [k,pair] of Object.entries(markers))pair.forEach(node=>node.position.copy(p[k]))
+  for(const {a,b,m} of sticks){
+   m.position.lerpVectors(p[a],p[b],.5)
+   m.scale.y=p[a].distanceTo(p[b])
+   m.quaternion.setFromUnitVectors(qUp,center.subVectors(p[b],p[a]).normalize())
+  }
+ }
+ for(const obj of pieces)obj.material.uniforms.ghost.value=joints.visible?.56:0
+ syncScrubber()
+}
+function syncScrubber(){
+ const f=Math.floor(.00001+phase*modes[clip].frames)
+ $('timecode').textContent=String(f).padStart(3,'0')+' / '+String(modes[clip].frames).padStart(3,'0')
+ $('timeline').value=Math.round(phase*modes[clip].frames*10)
+}
+let floorOffset=0
+function updateTransport(){
+ $('play').innerHTML=playing?icon('M8 5v14M16 5v14')+'Pause':icon('M6 4l13 8-13 8Z')+'Play'
+ $('play').setAttribute('aria-label',playing?'Pause':'Play')
+ $('timeline').max=modes[clip].frames*10;syncScrubber()
+ $('bones').setAttribute('aria-pressed',overlay)
+ $('bones').textContent=overlay?'Skeleton on':'Skeleton off'
+ for(const n of document.querySelectorAll('[data-clip]'))n.setAttribute('aria-pressed',n.dataset.clip===clip)
+ $('readout').textContent=modes[clip].label+'  /  '+(modes[clip].frames/60).toFixed(2)+' s'
+ $('status').textContent=statue?'Garage':modes[clip].label+(playing?'':' · Paused')
+ lastTick=0;draw()
+}
+function changeClip(key){
+ clip=key;phase=0;floorOffset=0;playing=true;statue=false
+ if(focus)reset(50)
+ updateTransport()
+}
+function setTab(motion){
+ $('motion').hidden=!motion;$('armour').hidden=motion
+ $('showMotion').setAttribute('aria-pressed',motion)
+ $('showArmour').setAttribute('aria-pressed',!motion)
+ if(motion&&statue){statue=false;reset(50)}
+ updateTransport()
+}
+function motionControls(){
+ floor=guide()
+ $('prev').innerHTML=icon('M6 5v14M18 5 9 12l9 7Z')
+ $('next').innerHTML=icon('M18 5v14M6 5l9 7-9 7Z')
+ $('showArmour').onclick=()=>setTab(false)
+ $('showMotion').onclick=()=>setTab(true)
+ for(const [key,mode] of Object.entries(modes)){
+  const btn=document.createElement('button')
+  btn.dataset.clip=key;btn.textContent=mode.label;btn.onclick=()=>changeClip(key)
+  $('clips').append(btn)
+ }
+ $('play').onclick=()=>{playing=!playing;updateTransport()}
+ $('bones').onclick=()=>{overlay=!overlay;updateTransport()}
+ $('speed').onchange=e=>{rate=Number(e.target.value)}
+ $('timeline').oninput=e=>{phase=Number(e.target.value)/(modes[clip].frames*10);playing=false;updateTransport()}
+ for(const id of ['prev','next'])$(id).onclick=()=>{
+  const total=modes[clip].frames
+  const step=Math.round(phase*total)+(id==='prev'?-1:1)
+  if(step<0)floorOffset=(floorOffset-modes[clip].stride)%1
+  if(step>=total)floorOffset=(floorOffset+modes[clip].stride)%1
+  phase=((step+total)%total)/total
+  playing=false;updateTransport()
+ }
+ $('presetsMotion').onclick=e=>{
+  const s=e.target.closest('button');if(s)apply(Array(13).fill(+s.dataset.kit))
+ }
+ window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
+  if(e.key.toLowerCase()==='b')$('bones').click()
+  if(/^[1-6]$/.test(e.key))changeClip(Object.keys(modes)[+e.key-1])
+ })
+ updateTransport()
+}
+
 async function boot(){
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  renderer.setSize(112,112,false)
@@ -313,8 +463,8 @@ async function boot(){
  shadow(0,0,6.6,5,.34)
  for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
  panel()
- renderer.setPixelRatio(Math.min(2,devicePixelRatio))
- ready=true;size();controls()
+ renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+ ready=true;size();controls();motionControls()
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
 }
