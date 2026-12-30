@@ -1,4 +1,4 @@
-import {solve,rest,modes,names,ranges} from './kinematics.mjs'
+import {solve,rest,modes,names,ranges,clipPace} from './kinematics.mjs'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
@@ -52,3 +52,36 @@ for(const [mode,{frames}] of Object.entries(modes)){
  console.log(mode,'joint error',err.toExponential(1),'lowest sole',min.toFixed(4),'max airborne gap',maxContact.toFixed(4))
  assert(err<1e-6&&min>=-.004)
 }
+
+// All visible shelf choices must have independent, renderable geometry.
+const {catalogue,item}=await import('./equipment.mjs')
+const models=catalogue.flatMap(([,label,...entries])=>entries.map(([id])=>id))
+assert.equal(new Set(models).size,16)
+const geometries=new Set()
+for(const id of models){
+ const mesh=item(id),g=mesh.geometry
+ assert(!g.boundingBox.isEmpty()&&g.attributes.position.array.every(Number.isFinite),id)
+ for(const key of ['paint','normal','lightBand'])assert.equal(g.attributes[key].count,g.attributes.position.count)
+ geometries.add(g)
+ mesh.material.dispose()
+}
+assert.equal(geometries.size,16)
+for(const [key] of Object.entries(modes)){
+ for(const speed of [0,1,2])assert.equal(clipPace(key,{speed}),['run','runFire'].includes(key)?1+.12*speed:1)
+}
+for(const side of ['L','R']){
+ const ankle='Foot.'+side
+ for(const clip of ['idle','aim','fire'])for(let i=0;i<=60;i++)
+  assert(Math.abs(solve(clip,i/60).p[ankle].y-.307)<1e-6,'foot drift '+clip)
+ for(const n of [1,2]){
+  const base=solve('jump',.48),boost=solve('jump',.48,{jump:n})
+  assert(Math.abs(boost.p[ankle].y-base.p[ankle].y-.59*.3*n)<1e-6)
+  for(const clip of ['fire','runFire']){
+   const t=clip==='fire'?.376:.188
+   const shot=solve(clip,t,{damp:n,left:side==='L',right:side==='R'})
+   assert(Math.abs(shot.recoil-(1-.25*n))<1e-6)
+   assert(shot.p['Hand.'+side].z>shot.p['Hand.'+(side==='L'?'R':'L')].z)
+  }
+ }
+}
+console.log('Checked 16 equipment models, stationary feet, jump boosts, dampers and aim sides')

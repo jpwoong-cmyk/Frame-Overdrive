@@ -26,7 +26,16 @@
   </footer>
  </section>
  <aside id="panel">
-  <nav aria-label="Studio panels"><button id="showMotion" aria-pressed="true">Motion</button><button id="showArmour" aria-pressed="false">Armour</button></nav>
+  <nav aria-label="Studio panels"><button id="showMotion" aria-pressed="true">Motion</button><button id="showArmour" aria-pressed="false">Armour</button><button id="showStorage" aria-pressed="false">Storage</button></nav>
+  <section id="storage" hidden>
+    <div class="mhead"><h2>Storage shelf</h2><output id="gearCount" aria-label="Used mounts"></output></div>
+    <div id="rackTools">
+     <select id="zone" aria-label="Equipment location"><option value="">All mounts</option></select>
+     <button id="undoGear">Undo</button><button id="stow">Clear gear</button>
+    </div>
+    <div id="stock"></div>
+    <div id="rackFoot"><span>L / R follow the robot.<br>Tap again to remove.</span><button id="gearTest">Test motion</button></div>
+  </section>
   <section id="motion">
    <div class="mhead"><h2>Motion study</h2><button id="bones" aria-pressed="false">Skeleton off</button></div>
    <div id="clips" aria-label="Motion clips"></div>
@@ -41,7 +50,7 @@
    <h3>Full sets</h3>
    <div id="presetsMotion"><button data-kit="0">Bare</button><button data-kit="1">Steel</button><button data-kit="2">Racing</button><button data-kit="3">Cobalt</button></div>
    <p>Choose Armour to mix individual parts. Fire tests the aiming stance and recoil without a projectile.</p>
-   <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 6</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
+   <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 7</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
   </section>
   <section id="armour" hidden>
   <div class="summary">

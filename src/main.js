@@ -1,3 +1,5 @@
+import {storage} from './equipment.mjs'
+let shelf
 import * as T from 'three'
 const $=id=>document.getElementById(id), canvas=$('view')
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -18,11 +20,13 @@ function draw(){
  frame=requestAnimationFrame(now=>{
   moveRobot(now)
   frame=0
-  const h=span/zoom,w=h*width/height
+  const jumpView=clip==='jump'&&!statue
+  const fit=jumpView?1.26:shelf?.active()?1.09:1
+  const h=span/zoom*fit,w=h*width/height
   Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
   camera.updateProjectionMatrix()
   rig.rotation.set(rad(pitch),rad(yaw),0,'XYZ')
-  rig.position.set(panX,panY+offset/zoom,0)
+  rig.position.set(panX,panY+offset*fit/zoom-(jumpView?.39:shelf?.active()?.085:0),0)
   if(focus){
    const v=focus.clone().applyEuler(rig.rotation)
    rig.position.x-=v.x;rig.position.y-=v.y
@@ -293,7 +297,7 @@ function controls(){
  $('expand').onclick=()=>{
   const open=!document.querySelector('main').classList.toggle('wide')
   $('expand').setAttribute('aria-expanded',open)
-  $('expand').title=(open?'Hide':'Show')+' armour panel'
+  $('expand').title=(open?'Hide':'Show')+' controls'
   $('expand').setAttribute('aria-label',$('expand').title)
   $('expand').innerHTML=icon(open?paths.expand:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5')
  }
@@ -313,7 +317,7 @@ function controls(){
   e.preventDefault();draw()
  })
 }
-import {names,rest,ranges,solve,modes} from './kinematics.mjs'
+import {names,rest,ranges,solve,modes,clipPace} from './kinematics.mjs'
 const transforms=names.map(()=>new T.Matrix4())
 let clip='walk',phase=0,lastTick=0,rate=1,overlay=false,statue=false
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -360,13 +364,16 @@ function guide(){
 }
 let floor
 function moveRobot(now){
+ const effects=shelf.effects()
+ const sprint=clip==='run'||clip==='runFire'
+ const pace=clipPace(clip,effects)
  if(playing&&lastTick&&!statue){
-  phase+=Math.min(.09,(now-lastTick)/1000)*rate*60/modes[clip].frames
+  phase+=Math.min(.09,(now-lastTick)/1000)*rate*pace*60/modes[clip].frames
   if(phase>=1){floorOffset=(floorOffset+modes[clip].stride)%1;phase%=1}
  }
  lastTick=now
- const {matrices,p}=solve(clip,phase)
- names.forEach((k,i)=>{if(statue){transforms[i].identity();p[k]=rest[k]}else transforms[i].copy(matrices[k])})
+ const {matrices,p,recoil,air}=solve(clip,phase,effects)
+ names.forEach((k,i)=>{if(statue){transforms[i].identity();matrices[k]=transforms[i];p[k]=rest[k]}else transforms[i].copy(matrices[k])})
  const pose=(name,x,y,z)=>new T.Vector3(x,y,z).add(rest[name]).applyMatrix4(transforms[names.indexOf(name)])
  p.Crown=pose('Head',0,.55,0)
  for(const side of ['.L','.R']){
@@ -390,6 +397,7 @@ function moveRobot(now){
   }
  }
  for(const obj of pieces)obj.material.uniforms.ghost.value=joints.visible?.56:0
+ shelf.update(matrices,joints.visible?.56:0,statue?0:recoil,statue?0:air,sprint&&!statue?.7:0)
  syncScrubber()
 }
 function syncScrubber(){
@@ -405,7 +413,7 @@ function updateTransport(){
  $('bones').setAttribute('aria-pressed',overlay)
  $('bones').textContent=overlay?'Skeleton on':'Skeleton off'
  for(const n of document.querySelectorAll('[data-clip]'))n.setAttribute('aria-pressed',n.dataset.clip===clip)
- $('readout').textContent=modes[clip].label+'  /  '+(modes[clip].frames/60).toFixed(2)+' s'
+ $('readout').textContent=modes[clip].label+'  /  '+(modes[clip].frames/60/clipPace(clip,shelf.effects())).toFixed(2)+' s'
  $('status').textContent=statue?'Garage':modes[clip].label+(playing?'':' · Paused')
  lastTick=0;draw()
 }
@@ -415,6 +423,7 @@ function changeClip(key){
  updateTransport()
 }
 function setTab(motion){
+ $('storage').hidden=true;$('showStorage').setAttribute('aria-pressed',false)
  $('motion').hidden=!motion;$('armour').hidden=motion
  $('showMotion').setAttribute('aria-pressed',motion)
  $('showArmour').setAttribute('aria-pressed',!motion)
@@ -427,6 +436,13 @@ function motionControls(){
  $('next').innerHTML=icon('M18 5v14M6 5l9 7-9 7Z')
  $('showArmour').onclick=()=>setTab(false)
  $('showMotion').onclick=()=>setTab(true)
+ $('showStorage').onclick=()=>{
+  $('armour').hidden=$('motion').hidden=true
+  $('storage').hidden=false
+  $('showStorage').setAttribute('aria-pressed',true)
+  for(const id of ['showMotion','showArmour'])$(id).setAttribute('aria-pressed',false)
+  statue=true;reset(24);updateTransport()
+ }
  for(const [key,mode] of Object.entries(modes)){
   const btn=document.createElement('button')
   btn.dataset.clip=key;btn.textContent=mode.label;btn.onclick=()=>changeClip(key)
@@ -451,7 +467,7 @@ function motionControls(){
   if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if(e.key.toLowerCase()==='b')$('bones').click()
-  if(/^[1-6]$/.test(e.key))changeClip(Object.keys(modes)[+e.key-1])
+  if(/^[1-7]$/.test(e.key)){setTab(true);changeClip(Object.keys(modes)[+e.key-1])}
  })
  updateTransport()
 }
@@ -463,6 +479,7 @@ async function boot(){
  shadow(0,0,6.6,5,.34)
  for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
  panel()
+ shelf=storage({renderer,body,rest,draw,armour:()=>outfit,trial:key=>{setTab(true);changeClip(key)}})
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  ready=true;size();controls();motionControls()
  new ResizeObserver(size).observe(canvas)
