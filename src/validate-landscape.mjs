@@ -23,7 +23,7 @@ for(const i of [-1,0])for(const o of biome(i,-1))assert(roadDist(o.x,o.z)>8)
 const noop=()=>{},ctx={setTransform:noop,fillRect:noop,fillText:noop,beginPath:noop,moveTo:noop,lineTo:noop,ellipse:noop,fill:noop}
 globalThis.document={createElement:()=>({getContext:()=>ctx})}
 const field=new T.Scene(),camera=new T.PerspectiveCamera(),land=landscape(field,kit)
-for(const [level,x,z] of [[1,0,0],[0,0,0],[0,0,-90],[2,520,-246],[1,-360,-570]]){
+for(const [level,x,z] of [[1,0,0],[0,0,0],[0,0,-90],[2,520,-246],[1,-7700,-37200],[1,25900,24900],[1,-360,-570]]){
  land.setLevel(level)
  camera.position.set(x,6,z+10)
  for(let i=0;i<60;i++)land.update(new T.Vector3(x,0,z),camera,i/60)

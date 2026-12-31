@@ -57,7 +57,15 @@
 #pause #resume{background:#ff7447;color:#12212c;border:none}
 #mapLayout{align-items:flex-start;gap:25px}
 #travelPanel,#side{width:49%;min-width:0}
-#atlas{width:100%;max-height:41vh;object-fit:contain}
+#atlas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.mapTools{display:flex;gap:6px;margin-bottom:8px}
+#mapRegion{flex:1;min-width:0;background:#0c1b23;border:1px solid #50656c;color:#fff;padding:8px;font:bold 15px Arial}
+#mapPosition{font:700 13px Arial;color:#72eaff;margin-top:10px}
+#mapPosition::before{content:"●  "}
+#pause #chartHint{margin:6px 0 10px}
+#pause #landHere{width:100%;background:#ff7447;color:#12212c;margin-bottom:7px}
+#pause #overview:disabled{opacity:.55}
+#pause #travel button{text-align:left}
 #actions,#travel{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #level{font:14px Arial;margin-top:10px}
 #level select{border-radius:2px}

@@ -1,3 +1,5 @@
+import {installAtlas} from './atlas.mjs'
+import {districts,regionAt} from './world.mjs'
 import {fieldDisplay,governor,pixelRatio} from './graphics.mjs'
 import * as T from 'three'
 import {rangeInput} from './controls.mjs'
@@ -55,6 +57,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  const cam=new T.PerspectiveCamera(56,1,.12,1750),orbit=follow(cam)
  const player=rig(null,load)
  const npc=npcGear.map((g,i)=>rig(patrolMember(1,i),g))
+ if(!isTouch.matches)npc.push(rig(patrolMember(2,0),npcGear[0]),rig(patrolMember(2,2),npcGear[2]))
  // Isolate the landscape so river reflections and test views never move or draw the actors.
  const valley=new T.Scene(),vista=cam.clone()
  scene.add(valley)
@@ -83,10 +86,10 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  main.classList.add('range','fieldmode');main.classList.toggle('lite',lite)
  $('arena').hidden=$('field').hidden=false
  $('loading').hidden=true
- canvas.setAttribute('aria-label',lite?'Kestrel Valley overhead battle. WASD to move, hold F to fire at the nearest FrameZ.':'Kestrel Valley. WASD to move, Q to track, F or click to fire, G to collect, V for valley views, Esc for menu.')
- $('arena').setAttribute('aria-label','Kestrel Valley')
+ canvas.setAttribute('aria-label',lite?'Frontier overhead battle. WASD to move, hold F to fire at the nearest FrameZ.':'Frontier. WASD to move, Q to track, F or click to fire, G to collect, V for world views, Esc for menu.')
+ $('arena').setAttribute('aria-label','Frontier')
  $('frameName').textContent=name.toUpperCase()
- $('studio').setAttribute('aria-label','Kestrel Valley')
+ $('studio').setAttribute('aria-label','Frontier')
  const map=$('markers'),ink=map.getContext('2d')
  const display=fieldDisplay(isTouch.matches,lite,()=>{
   pace.restart(true)
@@ -133,7 +136,11 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   [-24,.78,-54,-1,.5,-70],
   [-11.9,1.25,-40,-17.3,3.07,-49],
   [-25,3,-64,-90,26,-70],
-  [-34,2,-59,-80,5,-67]
+  [-34,2,-59,-80,5,-67],
+  [-7702,5,-37167,-7700,5,-37200],[-20700,5,18734,-20700,5,18700],[515.5,5.5,-215,523,5,-250],
+  [-28304,6,-26469,-28297,6,-26504],[31404,8,-20367,31413,4,-20391],
+  [-31898,8,10332,-31915,7,10292],[37800,7,-7262,37817,6,-7306],
+  [-5400,10,19440,-5500,0,19426],[25898,8,24933,25916,4,24899]
  ]
  function selectView(){
   const v=views[Number($('vantage').value)]
@@ -186,13 +193,13 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   if(pause.open)return
   look.release();held.clear();display.show(false);pause.showModal()
   resizeWorld()
-  $('perf').textContent=lite?'Overhead mode · WebGL 2 unavailable. Enable hardware acceleration and reopen for the 3D valley and garage.':
+  $('perf').textContent=lite?'Overhead mode · WebGL 2 unavailable. Enable hardware acceleration and reopen for the 3D world and garage.':
     (pace.rate||'–')+' FPS   /   '+land.count+' terrain tiles   /   '+renderer.info.render.calls+' draws   /   '+Math.round(renderer.info.render.triangles/1000)+'k triangles'
   const mounted=[...sim.me.arms,...sim.me.modules]
   const parts=[...new Set(mounted.map(m=>m.spec.name))]
   if(load.shin)parts.push(({damp:'Recoil damper',jump:'Jump',speed:'Speed'})[load.shin])
   $('fitted').textContent=name+'  /  '+parts.join(' · ')
-  chart($('atlas'),sim,lite?0:orbit.angle,true)
+  atlas.show(sim.me.position);pause.scrollTop=0
   const list=$('bag');list.replaceChildren()
   $('countBag').textContent=' / '+bag.length
   if(!bag.length)list.textContent='Walk within 5 m of a gold beacon and collect with G.'
@@ -224,11 +231,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  $('mag').onclick=()=>{reload=true}
  $('weaponTitle').onclick=()=>sim.cycle(1)
  $('aimZ').onclick=toggleLock
- sites.forEach((p,i)=>{
-  const el=document.createElement('button')
-  el.textContent=(i+1)+'  '+p.name;el.onclick=()=>travel(i)
-  $('travel').append(el)
- })
+ const atlas=installAtlas(travel)
  $('tips').textContent=lite?'WASD  Move     Shift  Run     F  Auto-aim & fire     G  Collect     P  Map':
   'WASD  Move     Shift  Run     Space  Jump     Q  Lock     F  Fire     G  Collect     P  Map     V  Views'
  $('guide').innerHTML=(lite?'Overhead view · Move with WASD or the stick. Fire auto-targets the nearest FrameZ.':'Click to aim and fire. Move the mouse, drag on touch or use IJKL to look around. Press M to release the mouse. Q tracks the nearest FrameZ.')+
@@ -268,7 +271,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   const units=sim.troops.filter(t=>t.hp)
   const x=units.filter(t=>t.side==='X').length
   text('friendly','0'+x);text('hostile','0'+(units.length-x))
-  text('location',atBase?'Hangar 01':!sim.site?'Kestrel Valley':sim.site===sites[0]?'Kestrel Valley':sim.site.name)
+  text('location',atBase?'Hangar 01':!sim.site||sim.site.road||sim.site===sites[0]?districts[regionAt(p.x,p.z)]:sim.site.name)
   const dest=sim.site||sites.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
   const bearing=Math.atan2(dest.x-p.x,p.z-dest.z)
   const direction=['N','NE','E','SE','S','SW','W','NW'][(8+Math.round(4*bearing/Math.PI))%8]

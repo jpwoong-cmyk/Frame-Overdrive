@@ -4,17 +4,16 @@ import {airLight} from './atmosphere.mjs'
 export const waterLevel=-2.12
 // A strip following the valley floor limits water shading to the channel.
 export function channelMesh(){
- const geom=new T.PlaneGeometry(2672,39,1336,20)
+ // Snap a water sheet to the camera. Terrain depth hides it everywhere above sea level.
+ const geom=new T.PlaneGeometry(1792,1792,896,24)
  geom.rotateX(-Math.PI*.5)
- const pos=geom.attributes.position
- for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+river(pos.getX(i)))
- geom.computeBoundingSphere()
+ geom.setAttribute('streamAxis',new T.BufferAttribute(new Float32Array(geom.attributes.position.count),1))
  return geom
 }
 export const ripples=`
-float axisY(float x){return -68.+19.*sin(x*.009)*sin((x+360.)*.007)*sin((x-520.)*.008);}
+attribute float streamAxis; varying float axis;
 vec3 wavePosition(vec3 p){
- float z=p.z-axisY(p.x),along=p.x-clock*1.34;
+ axis=streamAxis;float z=p.z-axis,along=p.x-clock*1.34;
  float wave=.018*sin(1.62*along+.78*z)+.011*sin(3.8*z-.93*p.x-2.15*clock);
  float fade=1.-smoothstep(11.,15.42,abs(z));
  p.y+=wave*fade*(.64+windPower*.59);
@@ -40,8 +39,8 @@ export function riverMirror(surface,sky,u){
   if(distance>67)return
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-  box.min.set(pos.x-110,waterLevel-.14,-103)
-  box.max.set(pos.x+110,waterLevel+.14,-33)
+  box.min.set(pos.x-110,waterLevel-.14,river(pos.x)-50)
+  box.max.set(pos.x+110,waterLevel+.14,river(pos.x)+50)
   if(!frustum.intersectsBox(box))return
   u.reflectionStrength.value=1-T.MathUtils.smoothstep(distance,41,67)
   camera.getWorldDirection(dir)
@@ -91,7 +90,7 @@ float bridgeSteel(vec2 p,vec2 ray,float side){
 uniform sampler2D riverDetail,reflectionMap;
 uniform mat4 reflectionVP;
 uniform float reflectionStrength;
-float axisY(float x){return -68.+19.*sin(x*.009)*sin((x+360.)*.007)*sin((x-520.)*.008);}
+varying float axis;
 float channelDepth(float across){
  return max(0.,4.6*(1.-smoothstep(11.,20.,abs(across)))-2.12);
 }
@@ -104,10 +103,10 @@ vec3 channelFloor(vec2 p){
 }
 void main(){
  vec2 p=wp.xz;
- float curve=axisY(p.x);
+ float curve=axis;
  float crossStream=p.y-curve,across=abs(crossStream);
- float slope=.5*(axisY(p.x+1.)-axisY(p.x-1.));
- float depth=channelDepth(across);
+ float slope=0.;
+ float depth=mix(channelDepth(across),3.,smoothstep(18.,22.,across));
  float speed=1.-smoothstep(7.,16.,across);
  vec2 stream=vec2(p.x,crossStream);
  float time=clock;
@@ -136,11 +135,10 @@ void main(){
  vec3 through=exp(-vec3(1.82,.797,.68)*depth/max(.48,eye.y));
  vec3 deep=mix(vec3(.042,.238,.232),vec3(.066,.334,.322),broad.b);
  vec3 water=mix(deep,bed,through);
- float axis=p.x< -180.?-360.:(p.x>260.?520.:0.);
- vec2 local=p-vec2(axis,-68.);
+ vec2 local=p-crossing;
  vec2 dir=ray.xz/max(.06,ray.y);
  vec3 reflected=mix(vec3(.13,.257,.219),clearSky(ray),smoothstep(.055,.582,ray.y+.107*(med.b-.5)));
- if(abs(local.x)<69.){
+ if(abs(local.x)<69.&&abs(local.y)<100.){
   float truss=max(bridgeSteel(local,dir,-1.),bridgeSteel(local,dir,1.));
   reflected=mix(reflected,vec3(.48,.217,.135),truss*.87);
   vec2 deck=abs(local+dir*.88);

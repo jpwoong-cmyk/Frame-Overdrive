@@ -682,7 +682,7 @@ async function boot(){
  if(!canvas.getContext('webgl2',{alpha:true,antialias:true})){
   $('launchField').disabled=false
   $('error').hidden=false
-  $('error').textContent='The garage needs WebGL 2. Deploy to valley to play in overhead mode.'
+  $('error').textContent='The garage needs WebGL 2. Deploy to world to play in overhead mode.'
   $('enter').disabled=true
   return
  }
@@ -710,7 +710,7 @@ boot().catch(e=>{
  $('loading').hidden=true
  if(inValley){
   $('error').hidden=false
-  $('error').textContent='Valley unavailable. Check the scenery files and reload. '
+  $('error').textContent='World unavailable. Check the scenery files and reload. '
   const back=document.createElement('button')
   back.textContent='Return to garage';back.onclick=()=>navigate(false);$('error').append(back)
   return

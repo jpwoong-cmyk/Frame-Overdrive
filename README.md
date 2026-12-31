@@ -1,6 +1,31 @@
-# Frame Overdrive v0.5 — Factions 01
+# Frame Overdrive v0.6 · Single-player continent
 
-The v0.5 player garage and Kestrel Valley use separate player, patrol and story armour. The Grade 01 arsenal is shared across modes.
+This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. No login, multiplayer service or paid assets are required.
+
+## First flight
+
+Choose **Deploy to world** from the garage. Press **P** or tap the radar. Select a region by name, then a numbered site to jump directly into a patrol encounter. To explore the wilderness, tap a clear spot on either map and choose **Land here**. Orange marks the proposed drop. Cyan marks your Frame. **H** returns to the protected hangar. **V** opens the photo views while the simulation is paused.
+
+The map covers a 100 × 100 km square including coastal water. Kestrel Valley retains its central 2 × 2 km road grid and seven named sites, including the original buildings, bridges and hangar. Each of eight outer regions contains four additional installations. Some wilderness and coastlines have long stretches without settlements. Procedural terrain and modular outposts reuse the existing scenery kit. This is a geography and combat playtest. Named story encounters, base building, ownership and online play are future work.
+
+| Region | Landmarks |
+| --- | --- |
+| Kestrel Valley | Bridgehead, North works, West relay, East depot, South yard, High pass, Far station |
+| Ironvale | Iron gate, Foundry, Salt pier, Fox ridge |
+| Frostpeak | Frostline, White pass, Glacier post, Icefall |
+| Meridian | Meridian, East exchange, Long signal, Old terminal |
+| Verdant Reach | Cedar ford, Timberline, Moss station, Raven crest |
+| Ashfall | Cinder ford, Smelter, Caldera, Blackwater |
+| Redstone Basin | Red quarry, Copper run, Dust beacon, Mesa gate |
+| Hollowlands | Hollow dam, South signal, Lowland, Oxide |
+| Tidebreak | Tidebreak, South pier, Windward, Cape watch |
+
+## World systems
+
+- `src/world.mjs` defines geography, river, coastline, four lakes, seven bridge spans, regions, site positions and roads. Coordinates are metres east and south of the central deployment point.
+- `src/region.mjs` generates terrain, obstacles, facility layouts and vegetation. `src/landscape.mjs` streams 80 m tiles around the viewer. Render distance selects 81, 169 or 225 active tiles. Terrain sample spacing increases from 2 m to 4 m and 8 m with distance. The mesh uses world coordinates within ±50 km.
+- `src/atlas.mjs` draws the world overview and local maps. Relief is illustrative on the larger maps. Roads, coastlines and points come from the world data. The Kestrel inset focuses on the seven original sites. `src/landing.mjs` searches up to 68 m from a pick for open, dry terrain.
+- `src/encounters.mjs` sets roadside contact positions per deployment. `src/patrols.mjs` activates one nearby engagement at a time. Each faction rolls independently from one to three troops on desktop or one to two on touch devices. Travel starts a fresh encounter at the destination. This prototype does not save the condition of the world between sessions.
 
 ## Player garage
 
@@ -11,25 +36,25 @@ The garage reads the old signature-preview save once and replaces equipped facti
 ## Factions
 
 - FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. Their full armour is reserved for future encounters.
-- FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. The two friendly troops cycle through the twelve families over six encounters. The arena support target uses the Sovereign troop.
+- FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. Patrol variants are drawn from twelve families. The arena support target uses the Sovereign troop.
 - FrameZ uses the existing matte-grey troop. Its named story roster is empty.
 - The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.
 - The faction definitions live in `src/roster.mjs`. All numbered armour packs remain in the source. The offline game embeds the player and patrol assets it uses.
 
-Serve the root over HTTP or build the single-file offline edition below. Use a WebGL 2 browser for the garage and 3D valley.
+Serve the root over HTTP or build the single-file offline edition below. Use a WebGL 2 browser for the garage and 3D world.
 
 ## Kestrel Valley
 
-Start in the garage. Choose a finish or mix colours, fit gear in Storage, then choose **Deploy to valley**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The garage and valley share the player paint and equipment settings.
+Start in the garage. Choose a finish or mix colours, fit gear in Storage, then choose **Deploy to world**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The garage and valley share the player paint and equipment settings.
 
 - **P** or the menu button opens the map. Choose **Garage & arena** to return. Each deployment starts a new encounter. Reloading clears the current field position, patrols and uncollected loot. Fitted parts and salvage persist where local storage is available.
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest FrameZ.
 - **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
 - **G** collects drops within five metres. The Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** returns to the hangar and restores your hull.
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
-- **V** or **Valley views** pauses the fight. Compare the bridge, pine grove, skyline and upstream views. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
+- **V** or **World views** pauses the fight. Compare Kestrel scenes and landmarks around the continent. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 
-The 2 × 2 km area has seven encounter sites. Friendly FrameX troops have blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
+The original 2 × 2 km area has seven encounter sites. Friendly FrameX troops have blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
 
 ### Field equipment
 
@@ -210,20 +235,13 @@ node build.cjs --offline --single
 node validate-roster.mjs
 ```
 
-The single-file build writes `offline/Frame-Overdrive-Factions-01.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
 
 ### Valley assets and checks
 
-The editable scenery is in `art/Valley.blend`. The browser assembles the world from the Blender kit and the terrain, river, atmosphere and lighting modules. The checked-in compressed packs are ready to use. You can regenerate them from the repository root with Node.js 22.12+ and Blender 4.3. Back up manual Blender edits first because the script regenerates the Blender scene and GLB.
+The three production scenery packs for rendering are in `art/`. The original editable Blender scenery and its regeneration tools remain in the repository. Use the supplied packs to rebuild without Blender. Run `node validate-world.mjs` in `src/` to verify the atlas data, approaches, crossings, drop selection and squad variation.
 
-```sh
-node art/surfaces.cjs
-node art/weather.cjs
-blender -b -t 4 -P art/valley.py
-node art/pack.cjs
-```
-
-From `src/`, run `node validate-deployment.mjs` for shared loadouts, paired mounts, pack decoding and field support. Run `node validate-valley.mjs` for all seven sites, reload and salvage. Run `node validate-landscape.mjs` and `node validate-graphics.mjs` for the Blender kit, wind, water, graphics and frame pacing. The FPS options are caps. Actual frame rates depend on the device.
+From `src/`, run `node validate-deployment.mjs` for shared loadouts, paired mounts, pack decoding and field support. Run `node validate-valley.mjs` for all 39 sites, reload and salvage. Run `node validate-landscape.mjs` and `node validate-graphics.mjs` for the Blender kit, wind, water, graphics and frame pacing. The FPS options are caps. Actual frame rates depend on the device.
 
 ## Model assets
 

@@ -81,7 +81,7 @@ export function fieldDisplay(touch,lite,onChange){
   panel.hidden=!open;el('mapLayout').hidden=open
   button.textContent=open?'Map':'Graphics'
   button.setAttribute('aria-expanded',String(open))
-  el('mapTitle').textContent=open?'Field graphics':'Kestrel Valley'
+  el('mapTitle').textContent=open?'Field graphics':'World map'
   el('pause').scrollTop=0
  }
  button.hidden=lite;button.onclick=()=>show(panel.hidden)

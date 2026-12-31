@@ -1,3 +1,4 @@
+import {patrolRoute,squad} from './encounters.mjs'
 import {fieldShadow} from './field-shadows.mjs'
 import {addFieldLOD} from './field-lod.mjs'
 // The same simulation drives the full model view and the overhead fallback.
@@ -16,6 +17,7 @@ const V=T.Vector3,up=new V(0,1,0),clamp=T.MathUtils.clamp
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export {bootLoad} from './field-loadout.mjs'
 export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,seed=5709}){
+ const roadside=patrolRoute(seed)
  npc.forEach(addFieldLOD)
  for(const rig of [player,...npc]){
   rig.cast=fieldShadow()
@@ -72,6 +74,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const halo=new T.Mesh(ring,gold),beam=new T.Mesh(column,gold)
   halo.position.y=.065;beam.position.y=1.2
   root.add(halo,beam);root.position.copy(p);scene.add(root)
+  if(loot.length>=70)erase(0)
   loot.push({id,condition,label,kind,position:p,root,piece,until:time+100})
  }
  function erase(i){
@@ -129,19 +132,26 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   flush()
   site=at;if(!at)return
   round++
+  const [nx,nz]=squad(random,npc.length>=6?3:2)
+  const first=Math.floor(random()*12)
   npc.forEach((rig,i)=>{
-   if(i<2&&round>1)rig.changeTroop?.(patrolMember(round,i))
-   const side=i<2?'X':'Z',sideN=side==='X'?-1:1
-   const x=at.x+(11.8+random()*2.3)*sideN,z=at.z+(i%2?6:-6)+(random()-.5)*3
-   const b=Object.assign(fighter(x,z),{index:i,side,heading:-sideN*Math.PI/2,hp:222,max:222,maxHP:222,
+   const side=(i<2||i===4)?'X':'Z',slot=i<4?i%2:2
+   if(slot>=(side==='X'?nx:nz))return
+   if(side==='X')rig.changeTroop?.(patrolMember(1+Math.floor((first+slot)/2),(first+slot)%2))
+   const sideN=side==='X'?-1:1
+   const along=(11.8+random()*2.3)*sideN,lateral=[-4,4,0][slot]+(random()-.5)*1.1
+   const x=at.x+along*(at.dx??1)-lateral*(at.dz??0),z=at.z+along*(at.dz??0)+lateral*(at.dx??1)
+   const b=Object.assign(fighter(x,z),{index:i,line:slot,side,heading:-sideN*Math.PI/2,hp:222,max:222,maxHP:222,
     status:'Patrol',pace:random()*6,engaged:0,nextEvade:time+2+i,shootAt:time+.52+random()*1.2})
    b.position.y=ground(x,z);equip(b,rig);rig.model.visible=true;troops.push(b)
   })
  }
  start(sites[0])
  function travel(i){
-  const at=sites[i]
-  flush();site=null;put(at?at.x:0,at?at.z+27:34)
+  const survey=typeof i==='object'
+  const at=survey?i:sites[i]
+  flush();site=null;put(at?at.x:0,at?at.z+(survey?0:27):34)
+  if(survey){notice('Survey landing');cell='';return}
   if(at)start(at)
   else start(sites[0])
   notice(at?at.name+'  /  Patrol contact':'Hangar 01  /  Hull restored')
@@ -220,7 +230,8 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    }
    b.preAim=aim&&(burst||b.shootAt-time<.35)
   }else b.status='Patrol'
-  const x=site.x+away*(enemy?7.8+wave*2:9.2),z=site.z+(b.index%2?5:-5)+3*wave
+  const along=away*(enemy?7.8+wave*2:9.2),lateral=[-4,4,0][b.line]+2*wave
+  const x=site.x+along*(site.dx??1)-lateral*(site.dz??0),z=site.z+along*(site.dz??0)+lateral*(site.dx??1)
   const wish=new V(x-p.x,0,z-p.z).clampLength(0,burst?.13:.87)
   const yaw=enemy?Math.atan2(direction.x,direction.z):Math.atan2(wish.x,wish.z)
   const live=pose(b,wish,false,false,yaw,burst,dt)
@@ -236,7 +247,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
     near.push({x:o.x,z:o.z,y:o.y,w:r,d:r,h:o.y+o.scale*(o.rock?1:7)})
    }
   }
-  const candidate=sites.find(a=>dist(a,p)<119)
+  const candidate=sites.find(a=>dist(a,p)<119)||roadside(p.x,p.z)
   if(candidate!==site&&(candidate||site&&dist(site,p)>154))start(candidate||null)
   if(restartAt&&time>=restartAt)start(site)
   for(let i=loot.length-1;i>=0;i--){
@@ -267,5 +278,10 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   get impact(){return impact>time},get marked(){return mark>time},get respawn(){return Math.max(0,Math.ceil(restartAt-time))},
   get nearest(){return closest(loot,me.position)},get near(){return near},
   get target(){return closest(troops.filter(b=>b.hp&&b.side==='Z'),me.position)},
-  loot,troops,visibleRounds,advance,cycle,collect,fit,travel,active,reset(){travel(0);while(loot.length)erase(0)}}
+  loot,troops,visibleRounds,advance,cycle,collect,fit,travel,active,reset(){
+   if(sites.includes(site))travel(sites.indexOf(site))
+   else if(site)start(site)
+   else notice('No active patrol here')
+   while(loot.length)erase(0)
+  }}
 }

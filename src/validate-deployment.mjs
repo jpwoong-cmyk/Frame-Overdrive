@@ -98,7 +98,7 @@ assert.equal(pilot.arms.at(-2).id,'nova01')
 const support={armL:'boulder01',armR:'technician01'}
 const rig=lightRig(support),noop=()=>{}
 const sim=sortie({scene:new T.Scene(),player:rig,npc:npcGear.map(lightRig),notice:noop,sound:noop,number:noop,bag:[],saveBag:noop})
-const ally=sim.troops[0],enemy=sim.troops[2]
+const ally=sim.troops.find(b=>b.side==='X'),enemy=sim.troops.find(b=>b.side==='Z')
 sim.me.position.copy(ally.position).add(new V(0,0,1.7))
 ally.hp=210;enemy.hp=170
 registerHit(enemy,sim.me,{id:'nova01',key:'armR'})

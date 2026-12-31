@@ -11,7 +11,7 @@ if(process.argv.includes('--offline')){
  fs.mkdirSync('../offline',{recursive:true})
  const packs='window.FRAME_ASSETS='+JSON.stringify(assets)+';'
  if(process.argv.includes('--single')){
-  fs.writeFileSync('../offline/Frame-Overdrive-Factions-01.html',html.replace('<!--OFFLINE-->',()=>'<script>'+packs+'</script>'))
+  fs.writeFileSync('../offline/Frame-Overdrive-Continent-v06.html',html.replace('<!--OFFLINE-->',()=>'<script>'+packs+'</script>'))
   return
  }
  fs.writeFileSync('../offline/armour-assets.js',packs)

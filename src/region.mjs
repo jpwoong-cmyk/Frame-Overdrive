@@ -1,13 +1,9 @@
 // Y-up. The centreline of every road and bridge is shared by terrain, routing and radar.
-export const EDGE=1000, TILE=80
+import {EDGE,locations,roadDistance,channel,spans,shore,apron,climate} from './world.mjs'
+export {EDGE}
+export const TILE=80,sites=locations
 export const roads=[-360,0,520],crossings=[-570,-246,14,442,804]
-export const sites=[
- {name:'Bridgehead',x:0,z:-27}, {name:'North works',x:0,z:-246},
- {name:'West relay',x:-360,z:14},{name:'East depot',x:520,z:-246},
- {name:'South yard',x:0,z:442},{name:'High pass',x:-360,z:-570},
- {name:'Far station',x:520,z:804}
-]
-export const river=x=>-68+19*Math.sin(x*.009)*Math.sin((x+360)*.007)*Math.sin((x-520)*.008)
+export const river=channel
 const {abs,min,max,sin,cos,hypot,imul,floor}=Math
 export function hash(x,z){
  let n=imul(x,19349663)^imul(z,73856093)
@@ -16,28 +12,54 @@ export function hash(x,z){
 }
 function smooth(t){return t*t*(3-2*t)}
 export function fade(a,b,x){return smooth(min(1,max(0,(x-a)/(b-a))))}
-function noise(x,z){
+export function noise(x,z){
  const i=floor(x),j=floor(z),u=smooth(x-i),v=smooth(z-j)
  return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v
 }
 export const xroad=x=>min(abs(x+360),abs(x),abs(x-520))
 export const zroad=z=>min(abs(z+570),abs(z+246),abs(z-14),abs(z-442),abs(z-804))
-export const roadDist=(x,z)=>min(xroad(x),zroad(z))
+// Preserve the original valley grid, then blend into the connecting roads outside it.
+const valleySites=sites.filter(p=>p.region===0)
+export function roadDist(x,z){
+ const r=max(abs(x),abs(z))
+ if(r<=1000)return min(xroad(x),zroad(z))
+ if(r>=1040)return roadDistance(x,z)
+ const d=min(xroad(x),zroad(z))
+ return d+fade(1000,1040,r)*(roadDistance(x,z)-d)
+}
 export const bank=(x,z)=>abs(z-river(x))
-export const onBridge=(x,z)=>xroad(x)<7.25&&bank(x,z)<22
+export const onBridge=(x,z)=>bank(x,z)<22&&spans.some(a=>abs(x-a)<7.25)
 export const safe=(x,z)=>abs(x)<19&&z>=7&&z<=55
 export function elevation(x,z){
+ const coast=shore(x,z)
+ if(coast<0)return max(-9,-2.12+coast*.14)
+ if(coast<18)return -2.12+coast*.118
  const edge=bank(x,z)
  if(edge<20)return -4.6*(1-fade(11,20,edge))
  const d=roadDist(x,z)
  const s=max(abs(x)-33,abs(z-4)-53)
  if(s<=0||d<8)return 0
+ const lot=apron(x,z)
+ if(lot<34)return 0
  const w=fade(7,86,d),knolls=noise(x/56+13,z/56+2)
  const ridge=1-abs(noise(x*.0063,z*.0063+22)*2-1)
  let y=1.5+3*noise(x/19,z/19)+7*knolls+
       w*(13+58*ridge**3+25*noise(x/33,z/33)+8*noise(x/11,z/11))
  const rise=fade(0,31,s)*fade(8,53,d)*fade(20,55,edge)
- return rise*y+fade(0,16,s)*fade(7,15,d)*fade(20,32,edge)*(.55*sin(x*.24+z*.17)+.36*cos(z*.4))
+ const far=fade(1000,2250,max(abs(x),abs(z)))
+ if(far){
+  const hills=noise(x/620,z/620)
+  const [ice,sand,ash,woods,iron,gold,marsh,coastal]=climate(x,z)
+  const relief=.78+.85*ice+.5*ash-.24*fade(13000,30000,z)+.26*sand+.14*woods+.48*iron-.27*gold-.31*marsh-.14*coastal
+  const roll=noise(x/219,z/219)
+  const ridged=1-abs(2*roll-1)
+  // Continuous ridgelines give way to grassland, washes and low coastal hills.
+  const ridgeWeight=.32+1.2*fade(.29,.73,hills)
+  const factor=relief*.86+.14
+  const h=3+9*knolls+noise(x/17,z/17)*2+ridgeWeight*factor*(roll*44+43*ridged**5+10*noise(x/40,z/40))
+  y+=(h-y)*far
+ }
+ return fade(18,90,coast)*fade(34,99,lot)*(rise*y+fade(0,16,s)*fade(7,15,d)*fade(20,32,edge)*(.55*sin(x*.24+z*.17)+.36*cos(z*.4)))
 }
 // Triangular interpolation matches the rendered two-metre heightfield even on steep banks.
 export function ground(x,z){
@@ -74,7 +96,47 @@ for(const x of roads){
  if(x!==0)for(const s of [-1,1])block(x+s*7,-68,1.1,44,1.5)
  for(let z=-950;z<=960;z+=100)if(abs(z+2)>65)place('Lamp',x-8,z,0,.5,.5,10)
 }
-for(const p of sites.slice(1)){
+for(const x of spans.filter(x=>Math.abs(x)>1100)){
+ const z=channel(x);place('Truss',x,z)
+ for(const sign of [-1,1])block(x+sign*7,z,1.1,44,1.5)
+}
+function cargo(x,z,id,angle=0,tier=0){
+ place('Cargo'+id,x,z,angle)
+ buildings.at(-1).y+=2.88*tier
+ if(!tier)block(x,z,angle?2.7:6.2,angle?6.2:2.7,6)
+}
+for(const [id,p] of sites.entries()){
+ if(!id)continue
+ const {x,z}=p,kind=p.region===0?'yard':p.kind,r=Math.PI/2
+ const post=(a,b)=>place('Control',x+a,z+b,Math.PI,8,8,20)
+ const antenna=(a,b)=>place('Relay',x+a,z+b,0,3,3,37)
+ const gates=(a,b,n)=>{for(let i=0;i<n;i++)place('Barrier',x+a,z+b+5*i,r,1,4.6,1.3)}
+ const tanks=(a,b)=>place('Tank',x+a,z+b,0,8,8,16)
+ if(kind==='freight'){
+  for(const [dx,dz,level,c,angle] of [[13,14,0,0,0],[13,14,1,1,0],[13,17,0,2,0],[20,14,0,2,0],[20,14,1,0,0],[-13,11,0,1,r],[-13,11,1,2,r],[-17,11,0,0,r],[16,-10,0,1,0]])
+   cargo(x+dx,z+dz,c,angle,level)
+  post(23,-15);gates(9,11,2);gates(-9,11,2)
+  continue
+ }
+ if(kind==='fuel'){
+  for(const [a,b] of [[15,16],[25,16],[15,26],[25,26],[15,-15],[25,-15],[15,-25],[-22,-15],[-22,-25]])tanks(a,b)
+  post(-17,14);gates(9,11,3);continue
+ }
+ if(kind==='relay'){
+  antenna(-25,13);antenna(-15,-14);antenna(24,-19);post(-14,13);gates(-9,11,2);continue
+ }
+ if(kind==='bridge'||kind==='pass'){
+  post(17,-14);gates(-10,-20,3);gates(10,11,3)
+  if(kind==='bridge')antenna(-22,-22)
+  else cargo(x-17,z+14,1)
+  continue
+ }
+ if(kind==='station'){
+  post(-18,18);antenna(-23,-14)
+  for(let i=0;i<4;i++)cargo(x+18,z-11-4*i,(i+id)%3)
+  for(const a of [-1,1])place('Lamp',x+a*9,z+19,a>0?Math.PI:0,.6,.6,10)
+  continue
+ }
  place('Control',p.x-24,p.z+9,Math.PI,7,7,16)
  place('Relay',p.x-29,p.z-6,0,3,3,36)
  for(let i=0;i<3;i++){
@@ -87,12 +149,17 @@ export function biome(i,j){
  let id=0
  const next=()=>hash(i*531+id++*341,j*2567+53)
  const things=[]
- for(let n=0;n<186;n++){
+ const [ice,sand,ash,forest,iron,gold,marsh,coastal]=climate(i*TILE,j*TILE)
+ const distant=fade(1100,3500,max(abs(i*TILE),abs(j*TILE)))
+ const cover=noise(i*.29,j*.29)
+ const amount=Math.round(186*(1-distant+distant*(.22+.79*cover+.32*forest-.2*sand-.22*gold+.12*marsh-.11*coastal)))
+ for(let n=0;n<amount;n++){
   const x=(i+next())*TILE,z=(j+next())*TILE
   if(roadDist(x,z)<9||onBridge(x,z)||bank(x,z)<16||
-     (abs(x)<34&&abs(z-4)<53)||sites.some(s=>abs(s.x-x)<33&&abs(s.z-z)<32))continue
-  const y=ground(x,z),r=next(),rock=r<.23||y>64
-  const scale=rock?.6+next()**3*(y>26?10:4):.49+next()*.95
+     (abs(x)<34&&abs(z-4)<53)||apron(x,z)<35||shore(x,z)<14||
+     (abs(x)<1000&&abs(z)<1000&&valleySites.some(s=>abs(s.x-x)<33&&abs(s.z-z)<32)))continue
+  const y=ground(x,z),r=next(),rock=r<.23+.65*sand+.43*ash+.14*ice+.24*iron+.22*gold+.17*coastal||y>64
+  const scale=rock?.6+next()**3*(y>26?10:4+3*sand):.49+next()*.95
   if(!rock&&noise(x/36+8,z/36)>.7)continue
   things.push({name:(rock?'Stone':'Fir')+floor(next()*3),x,y:y-(rock?.13*scale:.29),z,yaw:r*37,scale,rock})
  }

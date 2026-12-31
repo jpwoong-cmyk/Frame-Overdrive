@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frame Overdrive v0.5 · Garage &amp; Kestrel Valley</title>
+<title>Frame Overdrive v0.6 · Single player</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -10,9 +10,9 @@
 <main>
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
-  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE · v0.5</div><h1 id="factionName">STEEL-02</h1><small id="status"></small></header>
+  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE · v0.6</div><h1 id="factionName">STEEL-02</h1><small id="status"></small></header>
   <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
-<button id="launchField" aria-label="Deploy to valley" disabled>Deploy<span> to valley</span></button>
+<button id="launchField" aria-label="Deploy to world" disabled>Deploy<span> to world</span></button>
 <button id="enter" aria-label="Enter test arena">Test arena <span>→</span></button>
 <section id="arena" aria-label="Test arena" hidden>
  <section id="field" hidden>
@@ -129,19 +129,24 @@
   <div class="note">Select a name to inspect. Tap a swatch for custom paint.</div>
  </section></aside>
 </main>
-<section id="scenic" aria-label="Valley views, battle paused" hidden>
- <label>View<select id="vantage"><option value="0">River bridge</option><option value="1">Pine grove</option><option value="2">Skyline</option><option value="3">Upstream</option></select></label>
+<section id="scenic" aria-label="World views, battle paused" hidden>
+ <label>View<select id="vantage"><option value="0">River bridge</option><option value="1">Pine grove</option><option value="2">Skyline</option><option value="3">Upstream</option><option value="4">Frostline</option><option value="5">Mesa gate</option><option value="6">East depot</option><option value="7">Iron gate</option><option value="8">East exchange</option><option value="9">Raven crest</option><option value="10">Smelter</option><option value="11">Hollow lake</option><option value="12">Tidebreak</option></select></label>
  <label>Wind<select id="scenicWind"><option value="0">Calm</option><option value="1">Breeze</option><option value="1.75">Gusts</option></select></label>
  <button id="backToField" title="Return to the battle (V)">Return</button>
 </section>
 <dialog id="pause" aria-labelledby="mapTitle">
- <div id="mapHead"><div><div class="brandline"><i></i> FRAME OVERDRIVE &nbsp; / &nbsp; v0.5</div><h2 id="mapTitle">Kestrel Valley</h2></div>
+ <div id="mapHead"><div><div class="brandline"><i></i> FRAME OVERDRIVE &nbsp; / &nbsp; v0.6</div><h2 id="mapTitle">World map</h2></div>
  <div id="menuTools"><button id="graphicsTab" aria-controls="graphicsPanel" aria-expanded="false">Graphics</button>
  <button id="resume">Resume &nbsp; ×</button></div></div>
  <div id="mapLayout">
-  <div id="travelPanel"><canvas id="atlas" width="624" height="624" aria-label="Region map"></canvas><p>Fast travel to a numbered location to start a new skirmish.</p><div id="travel"></div></div>
+  <div id="travelPanel">
+   <div class="mapTools"><select id="mapRegion" aria-label="Map region"><option value="-1">All regions</option></select><button id="overview">Overview</button></div>
+   <canvas id="atlas" width="880" height="880" aria-label="World map. Choose a region from the list to access its destinations."></canvas>
+   <div id="mapPosition"></div><p id="chartHint" role="status"></p>
+   <button id="landHere" hidden>Land here</button><div id="travel"></div>
+  </div>
   <div id="side">
-   <div id="actions"><button id="recall">Return to HQ</button><button id="newBattle">Reset patrols</button><button id="workshop">Garage &amp; arena</button><button id="mute">Sound on</button><button id="lookRiver">Valley views &nbsp; · &nbsp; V</button></div>
+   <div id="actions"><button id="recall">Return to HQ</button><button id="newBattle">Reset patrols</button><button id="workshop">Garage &amp; arena</button><button id="mute">Sound on</button><button id="lookRiver">World views &nbsp; · &nbsp; V</button></div>
    <p id="fitted"></p>
    <p id="perf"></p>
    <h3>Salvage <strong id="countBag"></strong></h3><div id="bag"></div>

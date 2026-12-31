@@ -1,4 +1,5 @@
-import {roads,crossings,sites,buildings,river,biome,hash,ground} from './region.mjs'
+import {routes,shore,spans,channel} from './world.mjs'
+import {buildings,river,biome,hash,ground} from './region.mjs'
 const pi=Math.PI,tau=2*pi
 const blue='#57e8ff',red='#ff674e',gold='#ffc752'
 function circle(c,x,z,r,col){
@@ -13,6 +14,7 @@ function roadsOn(c,scale,x,z,w,detail){
  const size=detail?4:Math.max(6,Math.floor(w/44))
  for(let i=Math.floor((x-w)/size);i<=(x+w)/size;i++)for(let j=Math.floor((z-w)/size);j<=(z+w)/size;j++){
   let X=i*size,Z=j*size
+  if(shore(X,Z)<0){c.fillStyle=detail?"#367688":"#287187";c.fillRect(X,Z,size+.1,size+.1);continue}
   const h=ground(X,Z)
   if(detail){
    c.fillStyle='rgba(179,185,118,'+(hash(i,j)*.094+Math.min(.22,h/243))+')'
@@ -25,23 +27,26 @@ function roadsOn(c,scale,x,z,w,detail){
  for(let i=x-w;i<x+w+7;i+=6)c.lineTo(i,river(i))
  c.stroke()
  const tw=detail?11:Math.max(11,1.3/scale)
+ c.beginPath()
+ for(const route of routes)for(let k=1;k<route.length;k++){
+  const [a,b]=route[k-1],[u,v]=route[k]
+  if(Math.min(a,u)>x+w+9||Math.max(a,u)<x-w-9||Math.min(b,v)>z+w+9||Math.max(b,v)<z-w-9)continue
+  c.moveTo(a,b);c.lineTo(u,v)
+ }
+ c.lineCap='round'
  for(const s of detail?[13,11]:[tw]){
-  const col=detail?s===13?'#938671':'#545c5e':'#7c9993'
-  for(const X of roads)line(c,X,-1080,X,1080,s,col)
-  for(const Z of crossings)line(c,-1080,Z,1080,Z,s,col)
+  c.strokeStyle=detail?s===13?'#938671':'#545c5e':'#7c9993'
+  c.lineWidth=s;c.stroke()
  }
  if(detail){
-  c.setLineDash([2,2])
-  for(const X of roads)line(c,X,-1080,X,1080,.12,'#d1ac64')
-  for(const Z of crossings)line(c,-1080,Z,1080,Z,.12,'#d1ac64')
-  c.setLineDash([])
-  for(const X of roads)for(let s of [-1,1]){
-   line(c,X+s*5,-1000,X+s*5,1000,.12,'#dcd2b9')
-   line(c,X+s*7,-90,X+s*7,-46,.64,'#be4f24')
+  c.setLineDash([2,2]);c.lineWidth=.12;c.strokeStyle='#d1ac64';c.stroke();c.setLineDash([])
+  for(const X of spans)for(let s of [-1,1]){
+   const h=channel(X)
+   line(c,X+s*7,h-22,X+s*7,h+22,.64,'#be4f24')
   }
   c.fillStyle='#7c8580';c.fillRect(-17,13,34,35)
   for(const b of buildings){
-   if(b.name==='Hangar'||b.name==='Truss')continue
+   if(Math.abs(b.x-x)>w+12||Math.abs(b.z-z)>w+12||b.name==='Hangar'||b.name==='Truss')continue
    c.save();c.translate(b.x,b.z);c.rotate(-b.yaw)
    const [a,d,color]=b.name.includes('Cargo')?[6,2.6,['#aa5339','#437881','#b78b43'][+b.name.slice(-1)]]:b.name==='Barrier'?[4.6,1,'#ccc7ac']:b.name==='Control'?[8,7,'#8a999b']:b.name==='Relay'?[3,3,'#ac5541']:[.75,.75,'#393e44']
    if(b.name==='Tank'){
@@ -70,27 +75,28 @@ function roadsOn(c,scale,x,z,w,detail){
   }
  }else{
   const spacing=w>300?200:20
-  for(let i=-1000;i<=1000;i+=spacing){
+  for(let offset=-w;offset<w;offset+=spacing){
+   const i=Math.floor((x+offset)/spacing)*spacing,j=Math.floor((z+offset)/spacing)*spacing
    line(c,i,z-w,i,z+w,.66/scale,'#abf2f522')
-   line(c,x-w,i,x+w,i,.66/scale,'#abf2f522')
+   line(c,x-w,j,x+w,j,.66/scale,'#abf2f522')
   }
  }
 }
-export function chart(el,sim,angle,full=false){
+export function chart(el,sim,angle){
  const c=el.getContext('2d'),u=el.width/2
- const p=sim.me.position,scale=u/(full?1050:73)
+ const p=sim.me.position,scale=u/73
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,u*2,u*2)
  c.save();c.translate(u,u)
- if(!full){c.rotate(-angle);c.beginPath();c.arc(0,0,u,0,tau);c.clip()}
+ {c.rotate(-angle);c.beginPath();c.arc(0,0,u,0,tau);c.clip()}
  c.scale(scale,scale)
- if(!full)c.translate(-p.x,-p.z)
- roadsOn(c,scale,full?0:p.x,full?0:p.z,full?1050:112,false)
+ c.translate(-p.x,-p.z)
+ roadsOn(c,scale,p.x,p.z,112,false)
  c.restore()
  function point(v){
-  const a=full?0:-angle,x=scale*(v.x-(full?0:p.x)),z=scale*(v.z-(full?0:p.z))
+  const a=-angle,x=scale*(v.x-p.x),z=scale*(v.z-p.z)
   return [u+x*Math.cos(a)-z*Math.sin(a),u+z*Math.cos(a)+x*Math.sin(a)]
  }
- if(!full){
+ {
   for(let n=1;n<=2;n++){c.beginPath();c.arc(u,u,n*u*.485,0,tau);c.strokeStyle='#c3eced55';c.lineWidth=1.4;c.stroke()}
   c.fillStyle='#8fdfec1f';c.beginPath();c.moveTo(u,u);c.lineTo(18,14);c.lineTo(302,14);c.fill()
   c.fillStyle='#fff';c.font='bold 21px Arial';c.textAlign='center';c.fillText('N',u-130*Math.sin(angle),u-130*Math.cos(angle)+7)
@@ -100,16 +106,9 @@ export function chart(el,sim,angle,full=false){
   }
   for(const t of sim.loot)circle(c,...point(t.position),6,gold)
   const [x,z]=point({x:0,z:34});c.fillStyle='#fff';c.font='bold 24px Arial';c.fillText('H',x,z+8)
- }else{
-  c.font='bold 23px Arial';c.textAlign='center'
-  sites.forEach((p,i)=>{
-   const [x,z]=point(p)
-   circle(c,x,z,19,'#081419');circle(c,x,z,16,gold);c.fillStyle='#0b141a';c.fillText(i+1,x,z+8)
-  })
-  c.fillStyle='#fff';c.fillText('N ↑',577,36);c.fillText('2 KM',56,600)
  }
  const [x,z]=point(p)
- c.save();c.translate(x,z);if(full)c.rotate(angle)
+ c.save();c.translate(x,z);
  c.beginPath();c.moveTo(0,-17);c.lineTo(12,13);c.lineTo(0,8);c.lineTo(-12,13);c.closePath()
  c.fillStyle='#fff';c.strokeStyle='#162733';c.lineWidth=3;c.stroke();c.fill();c.restore()
 }

@@ -1,3 +1,4 @@
+import {shore,apron,climate,spans} from './world.mjs'
 import {windUniforms,bendPlants,skyShader} from './atmosphere.mjs'
 import {riverMirror,waterLevel,channelMesh,ripples,waterShader} from './river.mjs'
 import {siteShadows} from './site-shadows.mjs'
@@ -9,6 +10,19 @@ uniform sampler2D grain, surfaces, shade;
 uniform float clock,mirrorPass;
 uniform vec2 center;
 uniform float distanceScale;
+uniform vec4 climateMix;
+uniform vec4 lowlands;
+vec3 vegetationTint(vec3 col){
+ vec3 scale=vec3(1.)+vec3(-.19,-.10,.12)*lowlands.x+vec3(.24,.04,-.19)*lowlands.y
+              +vec3(-.22,-.02,.07)*lowlands.z+vec3(.12,.07,.18)*lowlands.w;
+ return col*scale;
+}
+uniform vec2 crossing;
+vec3 mineral(vec3 colour){
+ vec3 dry=vec3(.69,.455,.288)*(.49+dot(colour,vec3(.5,.8,.32)));
+ vec3 coal=vec3(.36,.325,.308)*(.39+dot(colour,vec3(.56,.9,.56)));
+ return mix(mix(colour,dry,climateMix.y*.91),coal,climateMix.z*.91);
+}
 float noise(vec2 p){return texture2D(grain,p/256.).r;}
 float density(vec2 p){return texture2D(surfaces,p).a;}
 vec3 sun=normalize(vec3(-.62,.76,-.35));
@@ -109,6 +123,7 @@ vec3 pavement(vec2 p,float lateral,float along,float openRoad,float lines){
 }
 `
 const groundFrag=base+`
+varying vec2 survey;
 void main(){
  if(mirrorPass>.5&&wp.y< -2.115)discard;
  vec2 p=wp.xz;
@@ -122,24 +137,35 @@ void main(){
  color+=.207*(texture2D(surfaces,p*.078).r-.5);
  if(n.y<.98)color=mix(color,scree(wp,n),1.-smoothstep(.56,.91,n.y+.48*(m-.5)+.24*(s-.5)));
  color=mix(vec3(.54,.5,.43)+.27*(s-.55)+.21*(grit.r-.5),color,smoothstep(-1.43,-.11,wp.y));
+ color=mineral(vegetationTint(color));
+ color=mix(color,color*vec3(.62,.88,.85),.81*climateMix.w);
+ float ice=smoothstep(.49,.81,climateMix.x+.17*(m-.5)+.10*(s-.4))*smoothstep(.58,.93,n.y);
+ color=mix(color,vec3(.775,.845,.888)+.12*(grit.r-.5)+.14*(s-.5),ice*.93);
  float xr=min(min(abs(p.x+360.),abs(p.x)),abs(p.x-520.));
  float zr=min(min(abs(p.y+570.),abs(p.y+246.)),min(abs(p.y-14.),min(abs(p.y-442.),abs(p.y-804.))));
- float ed=min(xr,zr);
+ bool central=max(abs(p.x),abs(p.y))<1040.;
+ float ed=central?min(xr,zr):survey.x;
  float apron=max(abs(p.x)-17.,abs(p.y-32.)-19.);
  if(ed<8.7){
-  float along=xr<zr?p.y:p.x;
+  float along=central?(xr<zr?p.y:p.x):p.x+p.y;
   float r=ed+.8*(m-.49)+.29*(s-.5)+.25*(grit.b-.5)+.17*(grit.r-.5);
   vec3 gravel=mix(vec3(.435,.384,.323),vec3(.718,.663,.523),m)+.315*(grit.b-.5)+.37*(grit.r-.5)+.16*(s-.5);
   gravel*=1.-.13*smoothstep(6.65,7.22,r);
   color=mix(gravel,color,smoothstep(6.55,7.63,r+(s-.5)*1.86));
-  vec3 tar=pavement(p,ed,along,smoothstep(6.8,7.3,max(xr,zr)),1.);
+  vec3 tar=pavement(p,ed,along,central?smoothstep(6.8,7.3,max(xr,zr)):1.,1.);
   color=mix(tar,color,smoothstep(5.84,6.04,r));
  }
+ if(ed>6.1)apron=min(apron,survey.y-28.+(m-.5)*2.);
  if(apron<.3){
   vec3 pad=vec3(.501,.516,.507)+.126*(m-.5)+.125*(s-.5)+.136*(grit.r-.5)+.13*(grit.b-.5);
   vec2 seam=abs(fract(p/5.+.5)-.5);
   pad-=.153*(1.-smoothstep(.002,.008,min(seam.x,seam.y)));
   pad*=1.-.31*texture2D(surfaces,p*.061).g;
+  if(survey.y<31.){
+   float stripe=abs(fract((p.x+1.)/7.)-.5);
+   pad*=.85+.16*s;
+   pad=mix(pad,vec3(.87,.66,.29),(1.-smoothstep(.01,.027,stripe))*smoothstep(8.,10.,ed)*clamp(grit.b+.25,.2,.86));
+  }
   color=mix(pad,color,smoothstep(-.15,.15,apron));
  }
  float wet=1.-smoothstep(-2.11,-1.58,wp.y+.09*(m-.5));
@@ -178,6 +204,8 @@ void main(){
  vec3 n=normalize(nn);if(!gl_FrontFacing)n=-n;
  #ifdef GROVE
  vec3 c=scree(wp,n)*light(n)*(.65+.73*paint);
+ c=mineral(c);
+ c=mix(c,vec3(.83,.87,.91)*light(n),climateMix.x*smoothstep(.42,.89,n.y));
  c*=mix(.46,1.,smoothstep(-2.12,-1.52,wp.y));
  c+=vec3(.12,.169,.19)*(1.-smoothstep(-2.12,-1.64,wp.y))*pow(max(0.,dot(normalize(cameraPosition-wp),reflect(-sun,n))),18.);
  #else
@@ -273,8 +301,8 @@ void main(){
  }
  if(emitter)c=mix(paint*.5,paint*1.04+vec3(.058,.052,.012),min(1.,backlight));
  // The elevated bridge deck shares the same stone chips and shade as the road.
- if(abs(wp.z+68.)<=22.01&&abs(wp.y)<.003&&n.y>.99){
-  float x=min(min(abs(wp.x+360.),abs(wp.x)),abs(wp.x-520.));
+ if(abs(wp.z-crossing.y)<=22.01&&abs(wp.x-crossing.x)<7.6&&abs(wp.y)<.003&&n.y>.99){
+  float x=abs(wp.x-crossing.x);
   c=pavement(wp.xz,x,wp.z,1.,0.)*tintLight(n,lit);
  }
  #endif
@@ -326,6 +354,8 @@ void main(){
   c+=vec3(tint,tint*.8,-tint*.31);
  }
  if(!trunk){
+  c=mineral(vegetationTint(c));
+  c=mix(c,vec3(.67,.76,.82)*(.53+coverage*.57),climateMix.x*(grass?.76:.43));
   float through=pow(max(0.,dot(normalize(wp-cameraPosition),sun)),3.);
   c+=vec3(.26,.18,.039)*backlight*through*coverage;
  }
@@ -356,6 +386,9 @@ function tile(i,j,step){
  const b=new T.BufferGeometry()
  b.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  b.setAttribute('normal',new T.Float32BufferAttribute(ns,3))
+ const info=[]
+ for(let i=0;i<pos.length;i+=3)info.push(roadDist(pos[i],pos[i+2]),apron(pos[i],pos[i+2]))
+ b.setAttribute('corridor',new T.Float32BufferAttribute(info,2))
  b.setIndex(idx)
  return b
 }
@@ -388,16 +421,18 @@ export function landscape(scene,lib){
  const detail=new T.DataTexture(lib.waves,512,512,T.RGBAFormat)
  detail.minFilter=T.LinearMipmapLinearFilter;detail.magFilter=T.LinearFilter
  detail.generateMipmaps=true;detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.needsUpdate=true
- const u={cloudField:{value:vapor},riverDetail:{value:detail},cloudSteps:{value:26},
+ const u={lowlands:{value:new T.Vector4()},climateMix:{value:new T.Vector4(0,0,0,0)},crossing:{value:new T.Vector2(0,-68)},cloudField:{value:vapor},riverDetail:{value:detail},cloudSteps:{value:26},
   mirrorPass:{value:0},reflectionVP:{value:new T.Matrix4()},reflectionMap:{value:null},reflectionStrength:{value:0},
   windPower:{value:1},weatherTime:{value:0},siteDepth:{value:sunMap.depth},sunCenter:{value:sunMap.center},
   backlight:{value:1},shadeMode:{value:1},shadowMode:{value:2},sprigs:texture(lib.sprigs,T.RedFormat),surfaces:texture(lib.surfaces,T.RGBAFormat),grain:{value:grain},shade:{value:shade},center:{value:new T.Vector2(10000,10000)},clock:{value:0},distanceScale:{value:430}}
  const mat=(frag,inst=false,grove=false,grass=0)=>new T.ShaderMaterial({
   uniforms:{...u,grassPass:{value:grass}},defines:grove?{GROVE:1}:{},side:T.DoubleSide,fragmentShader:frag,
   vertexShader:`varying vec3 wp,nn;
+  ${frag===groundFrag?'attribute vec2 corridor;varying vec2 survey;':''}
   ${frag===needleFrag?bendPlants:frag===waterFrag?'uniform float clock,windPower;'+ripples:''}
   ${inst?'attribute vec4 color; varying vec3 paint,loc; varying vec2 card; varying float variation;':''}
   void main(){
+   ${frag===groundFrag?'survey=corridor;':''}
    mat4 m=modelMatrix; ${inst?'m*=instanceMatrix; loc=position; card=vec2(uv.x,1.-uv.y); variation=fract(m[3].x*.717+m[3].z*.131); paint=pow(max(color.rgb,vec3(0.)),vec3(.454545));':''}
    wp=(m*vec4(position,1.)).xyz; nn=mat3(m)*normal;
    ${frag===needleFrag?'wp=bend(wp,m[3].xyz,position,variation,card);':frag===waterFrag?'wp=wavePosition(wp);':''}
@@ -410,6 +445,19 @@ export function landscape(scene,lib){
  sky.material.depthWrite=false;sky.renderOrder=23;sky.name='ValleySky';scene.add(sky)
  const river=new T.Mesh(channelMesh(),mat(waterFrag))
  river.position.y=waterLevel;river.name='KestrelRiver';river.renderOrder=15;scene.add(river)
+ let waterCell=''
+ function smoothCoast(p){return Math.max(0,1-Math.abs(shore(p.x,p.z))/800)}
+ function waterAt(x,z){
+  river.visible=shore(x,z)<1950||Math.abs(z-channel(x))<1920
+  if(!river.visible)return
+  const cx=128*Math.round(x/128),cz=128*Math.round(z/128)
+  if(waterCell===cx+','+cz)return
+  waterCell=cx+','+cz
+  river.position.set(cx,waterLevel,cz)
+  const {position,streamAxis}=river.geometry.attributes
+  for(let i=0;i<position.count;i++)streamAxis.setX(i,channel(cx+position.getX(i)))
+  streamAxis.needsUpdate=true
+ }
  const mirror=riverMirror(river,sky,u)
  let wind=1,renderQuality=1,reflections=1,airSeconds=0,previous=0
  const tiles=new Map(),dummy=new T.Object3D()
@@ -500,7 +548,8 @@ export function landscape(scene,lib){
   rock+=.343*(crag-.5)+.246*(small-.5)+.127*(field-.5);
   vec3 ice=mix(vec3(.463,.564,.706),vec3(1.,.991,.942),smoothstep(-.48,.98,lit))+.136*(small-.5);
   vec3 c=mix(rock,ice,snow);
-  float haze=.215+.62*(1.-smoothstep(15.,164.,wp.y));
+  c=mix(c,mineral(rock),max(climateMix.y,climateMix.z));
+ float haze=.215+.62*(1.-smoothstep(15.,164.,wp.y));
   gl_FragColor=vec4(mix(c,fogColor,haze),1.);
  }`));peaks.renderOrder=21;peaks.material.depthWrite=true;scene.add(peaks)
  function build(i,j,l,own){
@@ -511,12 +560,13 @@ export function landscape(scene,lib){
    if(l>0||(quality===0&&!own&&o.scale<.86)){o.name='Fir3';o.y-=.58}
   }
   let plants=objects.filter(o=>l<2||!o.rock||o.scale>3)
+  const [ice,dry,ash]=climate(i*TILE,j*TILE)
   if(l===0){
    // Small stones and rushes follow the meandering bank, below the walkable verge.
-   if(j>=-2&&j<=0){
+   if(bank(i*TILE,j*TILE)<320){
     for(let k=0;k<255;k++){
      const x=(i+hash(i*279+k,115))*TILE
-     if(roadDist(x,-68)<8)continue
+     if(roadDist(x,channel(x))<8)continue
      const z=channel(x)+(k%2===1?1:-1)*(15.12+4.8*hash(k*11,i+3))
      if(Math.floor(z/TILE)!==j)continue
      const y=ground(x,z),w=hash(i-32,k)
@@ -524,9 +574,9 @@ export function landscape(scene,lib){
      else plants.push({name:'Tuft',x,y:y-.13,z,yaw:k*.81,scale:1.05+1.34*w})
     }
    }
-   for(let k=0;k<(quality===0?1570:3030);k++){
+   for(let k=0;k<(quality===0?1570:3030)*(1-.83*dry-.7*ash-.6*ice);k++){
     const x=(i+hash(j*947+k,i+5))*TILE,z=(j+hash(i*611+k,j+61))*TILE
-    if(roadDist(x,z)<6.47+.65*hash(i+233,k)||bank(x,z)<18||Math.abs(x)<17&&z>12&&z<50)continue
+    if(apron(x,z)<28||shore(x,z)<19||roadDist(x,z)<6.47+.65*hash(i+233,k)||bank(x,z)<18||Math.abs(x)<17&&z>12&&z<50)continue
     const y=ground(x,z)
     if(y<40)plants.push({name:'Tuft',x,z,y:y-.035,yaw:k*31,scale:.48+1.04*hash(i+79,k)})
    }
@@ -535,9 +585,9 @@ export function landscape(scene,lib){
    const fittings=[]
    for(const lane of roads)for(const side of [-1,1]){
     const x=lane+side*5.43
-    if(Math.floor(x/TILE)!==i)continue
+    if(Math.floor(x/TILE)!==i||Math.abs(j*TILE)>1120)continue
     for(let z=j*TILE+1;z<(j+1)*TILE;z+=5){
-     if(bank(x,z)<22||Math.abs(z-14)<7||(lane===0&&z>=13&&z<=51))continue
+     if(Math.abs(z)>1040||bank(x,z)<22||Math.abs(z-14)<7||(lane===0&&z>=13&&z<=51))continue
      fittings.push({name:'Stud',x,y:0,z,yaw:0,scale:1})
      if(z%20===1||z%20===-19)fittings.push({name:'Drain',x:x+.15*side,y:0,z:z-1.65,yaw:0,scale:1})
     }
@@ -568,10 +618,11 @@ export function landscape(scene,lib){
    if(meadow.has(id))continue
    const obstacles=solids.filter(o=>Math.abs(i*12+6-o.x)<o.w+7&&Math.abs(j*12+6-o.z)<o.d+7)
    const places=[]
-   for(let k=0;k<(sparse?214:696);k++){
+   const [ice,dry,ash]=climate(x,z)
+   for(let k=0;k<(sparse?214:696)*(1-.83*dry-.7*ash-.6*ice);k++){
     const seed=i*1947+j*935+k
     const px=12*(i+hash(seed,j-447)),pz=12*(j+hash(seed,i+31))
-    if(roadDist(px,pz)<6.37||bank(px,pz)<17.55||Math.abs(px)<17&&pz>12&&pz<50)continue
+    if(apron(px,pz)<28||shore(px,pz)<19||roadDist(px,pz)<6.37||bank(px,pz)<17.55||Math.abs(px)<17&&pz>12&&pz<50)continue
     if(obstacles.some(o=>Math.abs(px-o.x)<o.w+.28&&Math.abs(pz-o.z)<o.d+.28))continue
     const y=ground(px,pz)
     if(y>40)continue
@@ -660,6 +711,12 @@ export function landscape(scene,lib){
  },get count(){return tiles.size},
  reflect(renderer,camera,time){mirror.update(renderer,scene,camera,time,reflections,renderQuality)},
  update(pos,camera,time){
+  waterAt(pos.x,pos.z)
+  const c=climate(pos.x,pos.z)
+  u.climateMix.value.fromArray(c);u.lowlands.value.fromArray(c,4)
+  const bridge=spans.reduce((a,b)=>Math.abs(a-pos.x)<Math.abs(b-pos.x)?a:b)
+  u.crossing.value.set(bridge,channel(bridge))
+  peaks.scale.y=1+c[0]*.28-c[1]*.41-c[3]*.29+.21*c[4]-.23*c[5]-.31*c[6]-.13*c[7]-.37*smoothCoast(pos)
   sky.position.copy(camera.position);peaks.position.set(camera.position.x,0,camera.position.z)
   airSeconds+=Math.max(0,time-previous)*(wind>0?.74+.26*wind:0)
   previous=time
