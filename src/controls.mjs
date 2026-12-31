@@ -83,7 +83,8 @@ export function rangeInput(actions){
   }
   if(k==='Space')input.jump=true
   if(k==='KeyF')input.pressed=true
-  if(k==='KeyQ'||k==='KeyE')actions.cycle(k==='KeyE'?1:-1)
+  if(k==='KeyQ')actions.toggleLock()
+  if(k==='KeyE')actions.cycle(e.shiftKey?-1:1)
   if(/^Digit[0-8]$/.test(k))actions.choose(+k.slice(-1))
   if(k==='KeyR')actions.reset()
  })

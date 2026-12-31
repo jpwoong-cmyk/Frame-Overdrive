@@ -1,3 +1,4 @@
+import {arenaCamera,shoulderOffset} from './arena-camera.mjs'
 import {startDash,dashCooldown,recovery,protectedByDash} from './dash.mjs'
 import {boostTrail} from './boost-trail.mjs'
 import {floatingDamage} from './floating-damage.mjs'
@@ -15,6 +16,7 @@ const clamp=T.MathUtils.clamp
 export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,prepare,draw,size,resume}){
  const canvas=renderer.domElement,main=document.querySelector('main')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.09,100)
+ const view=arenaCamera(camera),lockButton=$('targetLock')
  const guns=$('guns'),reticle=$('reticle')
  const stage=studio(scene)
  const playerTrail=boostTrail(scene,0x30eaff),enemyTrail=boostTrail(scene,0xff355a)
@@ -26,8 +28,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   const text=left>0?(Math.ceil(left*10-1e-8)/10).toFixed(1)+'s':'Dash'
   if(dashButton.firstElementChild.textContent!==text)dashButton.firstElementChild.textContent=text
  }
- let opened=false,arms=[],state,last=0,angle=0,slope=0,score=0,hitTime=0
- const shoulderOffset=aspect=>aspect<.83?Math.min(1.25,aspect*2.65):1.85
+ let opened=false,arms=[],state,last=0,score=0,hitTime=0
  const active=()=>opened
  const ui=damageUI(),results=$('results'),practice=$('practice')
  let rival,enemy,duel=true,finishAt=0
@@ -56,6 +57,16 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   $('reload').style.background=m?'#'+colours[m.id].toString(16).padStart(6,'0'):'#48f6ff'
  }
  const cycle=dir=>choose((guns.selectedIndex+dir+guns.length)%guns.length)
+ function setLock(value){
+  view.locked=value
+  reticle.classList.toggle('tracking',value)
+  lockButton.setAttribute('aria-pressed',String(value))
+  lockButton.textContent=value?'Locked':'Lock'
+ }
+ function toggleLock(){
+  if(opened&&duel&&!results.open&&rival.bot.hp&&state.hp)setLock(!view.locked)
+ }
+ lockButton.onclick=toggleLock
  function reset(){
   state=fighter(0,11)
   duel=practice.value!=='targets'
@@ -69,7 +80,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   incoming.clear()
   last=0;score=0;hitTime=0;$('hitCount').textContent='0'
   fx.clear();input.release()
-  angle=0;slope=.076
+  view.reset();setLock(false)
   for(const t of stage.targets)t.flash=0
  }
  function enter(event){
@@ -88,7 +99,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   $('gunZone').textContent='No weapon mounts in use'
   choose(0)
   scene.add(body)
-  canvas.setAttribute('aria-label','Test arena. Move with WASD, double-tap a direction to dash, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
+  canvas.setAttribute('aria-label','Test arena. Move with WASD, double-tap a direction to dash, Q toggles rival lock, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
   canvas.focus({preventScroll:true})
   look.capture(event)
   size();draw()
@@ -96,7 +107,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  const garageLabel=canvas.getAttribute('aria-label')
  function exit(storage=false){
   if(!opened)return
-  opened=false
+  opened=false;setLock(false)
   numbers.clear();finishAt=0
   incoming.clear()
   look.release();fx.clear()
@@ -108,7 +119,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   else $('enter').focus({preventScroll:true})
   resume();size();draw()
  }
- const input=rangeInput({active,cycle,choose,escape:()=>{
+ const input=rangeInput({active,cycle,choose,toggleLock,escape:()=>{
   if(look.enabled())look.release()
   else exit()
  },reset})
@@ -133,14 +144,14 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  guns.onchange=()=>{choose(guns.selectedIndex);guns.blur()}
  function turn(dx,dy){
   const rate=1.18/Math.max(310,canvas.clientHeight)
-  angle+=dx*rate;slope=clamp(slope+dy*rate,-.62,.83)
+  view.turn(dx*rate,dy*rate)
  }
  const look=mouseLook(canvas,$('mouseAim'),input,()=>opened&&!results.open,turn)
  canvas.addEventListener('wheel',e=>{if(opened&&e.deltaY)cycle(Math.sign(e.deltaY))},{passive:true})
  const bounds=new T.Box3(new V(-31.9,0,-31.9),new V(31.9,22,31.9))
  function render(now,w,h){
   if(results.open)return
-  const dt=last?clamp((now-last)/1000,0,.1):1/60
+  const dt=last?clamp((now-last)/1000,1e-6,.1):1/60
   last=now
   if(finishAt){
    numbers.update(camera,dt,w,h)
@@ -148,6 +159,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
    return
   }
   const pad=input.read(),gear=shelf.effects()
+  const angle=view.movementAngle(state.position,rival.bot.position)
   const forward=new V(Math.sin(angle),0,-Math.cos(angle)),right=new V(-forward.z,0,forward.x)
   const wish=forward.clone().multiplyScalar(pad.y).addScaledVector(right,pad.x)
   const aimYaw=Math.atan2(forward.x,forward.z)
@@ -164,8 +176,8 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   rival.bot.flash*=Math.exp(-dt*13)
   if(!duel)stage.update(state.time,pos,dt)
   const selected=guns.value
-  state.pitch=slope
-  state.elevation=-slope
+  state.pitch=view.slope
+  state.elevation=-view.slope
   const live=livePose(state,arms,selected,gear,posePlayer,move,pad.fire,dt)
   body.position.copy(pos);body.updateMatrixWorld(true)
   if(duel){
@@ -177,18 +189,11 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   const aspect=w/h
   camera.aspect=aspect;camera.fov=aspect<.83?67:58
   camera.updateProjectionMatrix()
-  const dist=aspect<.83?10.5:9.35
-  const side=shoulderOffset(aspect)
-  const up=Math.max(0,live.height-1.38)*.64
-  camera.position.copy(pos).addScaledVector(forward,-dist*Math.cos(slope)).addScaledVector(right,side)
-  camera.position.y=Math.max(.55,4+up+dist*Math.sin(slope))
-  camera.position.x=clamp(camera.position.x,-31.4,31.4)
-  camera.position.z=clamp(camera.position.z,-31.4,31.4)
-  camera.rotation.set(-slope,-angle,0,'YXZ')
+  const dist=view.update(pos,rival.bot.position,live.height,aspect,dt)
   const ray=new T.Ray(camera.position,camera.getWorldDirection(new V()))
   const end=ray.intersectBox(bounds,new V())||ray.at(62,new V())
-  const hit=firstHit(ray.at(dist-1.5,new V()),end,targets)
-  // Converge on the exact point under the crosshair. No aim magnetism.
+  const hit=firstHit(view.locked?ray.origin:ray.at(dist-1.5,new V()),end,targets)
+  // Lock steers the camera only. Rounds still follow their original trajectories.
   const aim=hit?hit.point.clone().addScaledVector(ray.direction,.08):end
   for(const [m,seq] of live.events)launch(m,seq,aim,fx.spawn)
   if(practice.value==='duel'&&hit&&live.events.length)rival.threatened()
@@ -207,7 +212,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   numbers.update(camera,dt,w,h)
   renderer.render(scene,camera)
   // Leave the finishing hit readable before opening the damage report.
-  if(duel&&(!state.hp||!rival.bot.hp))finishAt=now+625
+  if(duel&&(!state.hp||!rival.bot.hp)){setLock(false);finishAt=now+625}
  }
  return {active,render}
 }

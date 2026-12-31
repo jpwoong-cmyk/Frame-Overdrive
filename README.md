@@ -41,11 +41,14 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | Jump | Space | Jump |
 | Aim | Move the mouse freely. Esc releases the cursor, M resumes aiming. | Drag on open space |
 | Fire | Hold the primary mouse button or F | Hold Fire |
-| Cycle fitted weapons | Q / E or mouse wheel | Weapon arrows or menu |
+| Toggle rival lock | Q | Tap the Rival 01 health bar |
+| Cycle fitted weapons | E for next, Shift+E for previous, or mouse wheel | Weapon arrows or menu |
 | Choose individual mount | 1–8 in menu order | Weapon menu |
 | Fire together | Select 0, then fire | Select All weapons, then fire |
 | Reset | R | Reset |
 | Leave | Garage, or Esc outside mouse capture | Garage |
+
+Press Q in **Live duel** or **Stationary** to centre the camera on Rival 01, even when it starts behind you. The cyan crosshair and **Locked** label indicate tracking. W and S move toward and away from the rival. A and D circle it. Double-tap to dash while keeping the lock. Fire manually. Shots keep their normal travel time and can miss. Press Q again to resume free aim from the current view. Reset, knockout and leaving the arena clear the lock. Holographic targets use free aim.
 
 Your frame turns into each step, including sideways and backward inputs. While firing, the upper body tracks the crosshair independently of the legs. Reversing direction triggers a short pivot.
 
@@ -71,7 +74,7 @@ Rival 01 can dash sideways in response to aimed shots after a 180 ms reaction de
 
 Gold numbers rise over the rival when you land a hit. Pink numbers show incoming damage. Hits that arrive together share a number, while the report tracks each contact separately. Holograms show the base damage of landed shots.
 
-**Stationary** keeps the rival in place without return fire. Use Q and E to compare mounts. **Damage** pauses the duel to show hits, base damage per contact and actual damage dealt for each fitted weapon. The report also opens at zero HP. Choose **Rematch** for another round with the same gear.
+**Stationary** keeps the rival in place without return fire. Use E and Shift+E to compare mounts. **Damage** pauses the duel to show hits, base damage per contact and actual damage dealt for each fitted weapon. The report also opens at zero HP. Choose **Rematch** for another round with the same gear.
 
 **Targets** restores the original hologram range. Switching modes or pressing Reset starts a fresh test and clears projectiles and damage totals.
 
@@ -108,6 +111,8 @@ Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoi
 Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
 
 Run `node validate-movement.mjs` from `src/` for turning, stride alignment, eye reactions and frame rate consistency.
+
+Run `node validate-lock.mjs` from `src/` for Q, weapon cycling, camera tracking, release and dash checks.
 
 Run `node validate-dash.mjs` from `src/` for input timing, dash distance, invincibility, cooldown and rival dodges.
 

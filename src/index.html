@@ -28,7 +28,7 @@
  </div>
  <div id="vitals" aria-label="Combat health">
   <div class="life" id="pilot"><div><b>YOU</b><span id="ownHP"></span></div><meter id="ownBar" min="0" max="1000" value="1000" aria-label="Your HP"></meter></div>
-  <div class="life" id="opponent"><div><b>RIVAL 01</b><span id="botHP"></span></div><meter id="botBar" min="0" max="1000" value="1000" aria-label="Enemy HP"></meter></div>
+  <div class="life" id="opponent"><div><b>RIVAL 01</b><button type="button" id="targetLock" aria-pressed="false" aria-label="Lock on to Rival 01" title="Toggle rival lock (Q)">Lock</button><span id="botHP"></span></div><meter id="botBar" min="0" max="1000" value="1000" aria-label="Enemy HP"></meter></div>
  </div>
  <div id="combatRead"><span id="received"></span><span id="dealt"></span></div>
  <div id="damageCloud" aria-hidden="true"></div>
@@ -53,7 +53,7 @@
  <button id="shoot">Fire</button>
  <div id="drivePad"><div id="driveThumb"></div></div>
  <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Storage</button></div>
- <div id="keyGuide">WASD move · Double-tap to dash　 Shift run　 Space jump　 Mouse aim　 Esc cursor　 M resume　 Q/E weapon　 0 all　 F fire</div>
+ <div id="keyGuide">WASD move · Double-tap to dash　 Shift run　 Space jump　 Mouse aim　 Esc cursor　 M resume　 Q lock　 E/Shift+E weapon　 0 all　 F fire</div>
 </section>
   <div id="error" hidden></div>
   <footer>
