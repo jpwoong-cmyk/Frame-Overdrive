@@ -1,3 +1,4 @@
+import {paints,colour,isHex,finishName,mountKit,saveKey,readPaint,factions,infantrySlots,infantryStart,modelIndex} from './roster.mjs'
 import {previewEyes} from './optics.mjs'
 import {createArena} from './arena.mjs'
 import {storage,fitOpponent,readGear} from './equipment.mjs'
@@ -84,7 +85,7 @@ const fragmentShader=`
  varying vec3 normalV;
  varying vec3 pos;
  varying float surface;
- uniform float accent;uniform float ghost;uniform vec4 optics;
+ uniform vec4 coat;uniform float accent;uniform float ghost;uniform vec4 optics;
  float softbox(vec3 r,vec3 d,float spread){
  return pow(max(0.,dot(normalize(d),r)),spread);
  }
@@ -135,6 +136,15 @@ const fragmentShader=`
    if(part>1.5&&part<2.5)c=paint*(.54+.73*shade)+paint*.30*reflection+.075*edge;
    if(part>3.5)c=paint*(.82+.24*shade)+.045*edge;
  }
+ // coat.w: factory finish, player paint, or muted infantry lacquer.
+ if(coat.w>.5 && s<=3.){
+   vec3 base=coat.rgb;
+   if(coat.w>1.5)base=mix(base,vec3(.38,.42,.47),.42);
+   if(s==2.)base=mix(base,vec3(.85,.89,.94),.22);
+   if(s==3.)base*=.68;
+   c=base*(.31+.95*steel)+.32*reflection+.09*edge;
+ }
+ if(coat.w>1.5 && s>=21.)c=mix(c,vec3(.42,.46,.51)*(.39+.87*shade),.32);
  if(s<5.||s>=17.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
  c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
  gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
@@ -155,17 +165,20 @@ function geometryAt(i){
  // Copy index bytes into an aligned array; packed block boundaries need not be 4-byte aligned.
  g.setIndex(new T.BufferAttribute(new Uint32Array(packedModels.slice(indexStart,indexStart+ni*4)),1))
  const joints=new Float32Array(nv)
- ranges[i].forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,ranges[i][k+1]?.[1]??nv))
+ const bindings=i<infantryStart?ranges[i]:ranges[infantrySlots[(i-infantryStart)%3]]
+ bindings.forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,bindings[k+1]?.[1]??nv))
  g.setAttribute('joint',new T.BufferAttribute(joints,1));g.computeBoundingBox()
  library[i]=g;return g
 }
 // Steel includes the chassis. Each subsequent set contributes 13 armour slots.
 async function loadSet(id){
- const file=setMeta[id].file
+ const infantry=id==='infantry'
+ const file=infantry?'infantry.gz':setMeta[id].file
  const packedModels=await readPack('src/'+file,file)
- const first=id===1?0:1+13*(id-1)
+ const first=infantry?infantryStart:id===1?0:1+13*(id-1)
+ const end=infantry?first+infantrySlots.length*factions.X.troops.length-1:id*13
  let start=0
- for(let i=first;i<=id*13;i++){
+ for(let i=first;i<=end;i++){
   meshOffsets[i]={start,packedModels}
   const reader=new DataView(packedModels,start)
   start+=8+reader.getUint32(0,true)*14+reader.getUint32(4,true)*4
@@ -177,18 +190,23 @@ function ensureSet(id){
  if(!modelLoads.has(id))modelLoads.set(id,loadSet(id).catch(err=>{modelLoads.delete(id);throw err}))
  return modelLoads.get(id)
 }
+function paint(material,v,troop=false){
+ const u=material.uniforms.coat.value
+ if(!troop&&(!v||v===1)){u.set(0,0,0,0);return}
+ const n=parseInt((troop?v:colour(v)).slice(1),16)
+ u.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,troop?2:1)
+}
+function dress(part,kit,i){
+ part.geometry=geometryAt(modelIndex(kit,i))
+ const player=Array.isArray(kit)
+ part.visible=!player||!i||!!kit[i-1]
+ paint(part.material,player?kit[i-1]:kit.color,!!kit.color)
+}
 async function load(){
  $('status').textContent='Loading armour…'
- await Promise.all([ensureSet(1),ensureSet(2)])
- try{await Promise.all([...new Set(outfit)].map(ensureSet))}
- catch(err){
-  console.error(err)
-  outfit.fill(1)
-  $('error').textContent='Saved armour unavailable. Showing Steel. Select the set again to retry.'
-  $('error').hidden=false
- }
+ await Promise.all([ensureSet(1),ensureSet(2),ensureSet('infantry')])
  for(let i=0;i<14;i++){
-  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{coat:{value:new T.Vector4(0,0,0,0)},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
   const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;pieces.push(obj);body.add(obj)
  }
 }
@@ -200,8 +218,9 @@ function shadow(x,z,w,d,opacity){
  }))
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.003,z);body.add(mesh);shadows.push(mesh)
 }
-function thumbnail(target,id,g){
- const obj=pieces[id].clone();obj.geometry=g||obj.geometry;obj.visible=true;obj.material=obj.material.clone();obj.material.uniforms.bones.value=names.map(()=>new T.Matrix4());const box=obj.geometry.boundingBox
+function thumbnail(target,id,v){
+ const obj=pieces[id].clone();obj.geometry=geometryAt(id);obj.visible=true;obj.material=obj.material.clone();obj.material.uniforms.bones.value=names.map(()=>new T.Matrix4());const box=obj.geometry.boundingBox
+ paint(obj.material,v)
  const tmp=new T.Scene(),pivot=new T.Group()
  obj.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-1)
  tmp.add(pivot);pivot.add(obj)
@@ -240,33 +259,10 @@ function inspect(ids){
  draw()
 }
 import setMeta from './set-meta.json'
-const variants=setMeta.map(x=>x.name),palette=setMeta.map(x=>x.color)
-const thumbs=[],rows=[],history=[]
-let outfit=Array(13).fill(1),last=outfit.slice()
-const key='frame-overdrive.signature-preview.v1'
-const valid=x=>Array.isArray(x)&&x.length===13&&x.every(i=>Number.isInteger(i)&&i>=0&&i<variants.length)
-try{
- const data=JSON.parse(localStorage.getItem(key))
- if(valid(data?.outfit)&&valid(data?.last)){outfit=data.outfit;last=data.last}
-}catch{}
-async function apply(next){
+const thumbs=new Map(),rows=[],history=[]
+let {outfit,last}=readPaint(window)
+function apply(next){
  if(next.every((v,i)=>v===outfit[i]))return
- $('error').hidden=true
- $('panel').inert=true
- $('launchField').disabled=true
- $('status').textContent='Loading armour…'
- try{await Promise.all([...new Set(next)].map(ensureSet))}
- catch(err){
-  console.error(err)
-  refresh()
-  $('error').textContent='Could not load this set. Select it again to retry.'
-  $('error').hidden=false
-  return
- }finally{
-  $('panel').inert=false
-  $('launchField').disabled=false
-  updateTransport()
- }
  history.push([outfit,last.slice()])
  if(history.length>50)history.shift()
  outfit=next
@@ -275,17 +271,18 @@ async function apply(next){
 }
 function refresh(){
  const full=outfit.every(v=>v===outfit[0])?outfit[0]:-1
- $('factionName').textContent=full===1?'STEEL-02':full===0?'BARE FRAME':full<0?'CUSTOM FRAME':variants[full].toUpperCase()
- for(const id of ['fullSet','motionSet'])$(id).value=String(full)
+ $('factionName').textContent=full===0?'BARE FRAME':'STEEL-02'
+ updateStatus()
+ for(const id of ['fullSet','motionSet'])$(id).value=isHex(full)?'custom':String(full)
+ if(full>1||isHex(full))$('paintAll').value=colour(full)
 
  let total=0
  for(let i=1;i<=13;i++){
   const v=outfit[i-1],select=checks[i]
-  pieces[i].geometry=geometryAt(i+13*Math.max(0,v-1))
-  pieces[i].visible=!!v
-  select.value=String(v)
-  select.parentElement.style.setProperty('--dye',palette[v])
-  bars[i].style.background=palette[v]
+  dress(pieces[i],outfit,i)
+  select.value=isHex(v)?'custom':String(v)
+  select.previousElementSibling.value=colour(v)
+  bars[i].style.background=colour(v)
   if(v)total++
  }
  for(const {label,ids} of counts)label.textContent=ids.filter(x=>pieces[x].visible).length+' / '+ids.length
@@ -297,17 +294,37 @@ function refresh(){
   unique.forEach((v,k)=>{
    ctx.globalAlpha=v?1:.28
    const w=unique.length===1?112:73
-   const idx=ids[0]+13*Math.max(0,v-1)
-   if(!thumbs[idx]){if(!thumbnailSized){renderer.setSize(112,112,false);thumbnailSized=true}const tmp=document.createElement('canvas');thumbnail(tmp,ids[0],geometryAt(idx));thumbs[idx]=tmp}
-   ctx.drawImage(thumbs[idx],k*39,k*16+(112-w)*.25,w,w)
+   const idx=ids[0]+'/'+(v||1)
+   if(!thumbs.has(idx)){
+    if(!thumbnailSized){renderer.setSize(112,112,false);thumbnailSized=true}
+    const tmp=document.createElement('canvas');thumbnail(tmp,ids[0],v);thumbs.set(idx,tmp)
+    if(thumbs.size>120)thumbs.delete(thumbs.keys().next().value)
+   }
+   ctx.drawImage(thumbs.get(idx),k*39,k*16+(112-w)*.25,w,w)
   })
  }
  if(thumbnailSized)renderer.setSize(previousSize.x,previousSize.y,false)
  $('count').innerHTML='<strong>'+total+'</strong> / 13'
  $('equip').disabled=total===13;$('clear').disabled=total===0
  $('undo').disabled=!history.length
- try{localStorage.setItem(key,JSON.stringify({outfit,last}))}catch{}
- draw()
+ try{localStorage.setItem(saveKey,JSON.stringify({outfit,last}))}catch{}
+ if(ready)size()
+ else draw()
+}
+function addPaintOptions(el){
+ for(let i=1;i<paints.length;i++)el.add(new Option(paints[i],i))
+ el.add(new Option('Custom','custom'))
+ el.add(new Option('Bare',0))
+}
+function bindPicker(input,slot){
+ // Preview as the native picker moves, commit a single undo step when it closes.
+ const desired=()=>outfit.map((v,i)=>!slot||i+1===slot?input.value:v)
+ input.oninput=()=>{
+  const next=desired()
+  for(let i=1;i<=13;i++)dress(pieces[i],next,i)
+  draw()
+ }
+ input.onchange=()=>apply(desired())
 }
 function panel(){
  let index=1
@@ -330,20 +347,38 @@ function panel(){
    row.append(inspectBtn)
    for(const id of ids){
     const el=document.createElement('select'),side=ids.length===1?'':(ids[0]===id?'L':'R')
-    const box=document.createElement('label')
+    const box=document.createElement('div')
     box.className='choice'+(!side?' single':'')
     const label=(side==='L'?'Left ':side==='R'?'Right ':'')+name.toLowerCase()
     el.setAttribute('aria-label',label)
-    box.innerHTML=(side?'<b>'+side+'</b>':'')+'<em></em>'
-    for(const j of [...variants.keys()].slice(1).concat(0))el.add(new Option(variants[j],j))
-    el.onchange=()=>apply(outfit.map((v,i)=>i===id-1?Number(el.value):v))
-    checks[id]=el;box.append(el);row.append(box)
+    if(side)box.innerHTML='<b>'+side+'</b>'
+    const picker=document.createElement('input')
+    picker.type='color';picker.className='swatch';picker.title='Custom paint for '+label
+    picker.setAttribute('aria-label',picker.title)
+    bindPicker(picker,id);addPaintOptions(el)
+    el.onchange=()=>{
+     if(el.value==='custom'){el.value=isHex(outfit[id-1])?'custom':String(outfit[id-1]);picker.click();return}
+     apply(outfit.map((v,i)=>i===id-1?Number(el.value):v))
+    }
+    checks[id]=el;box.append(picker,el);row.append(box)
     bars[id]=document.createElement('div');$('meter').append(bars[id])
    }
    $('list').append(row)
   }
  }
- for(const id of ['fullSet','motionSet']){const el=$(id);el.add(new Option('Mixed armour',-1,true,false));el.options[0].disabled=true;const bases=document.createElement('optgroup');bases.label='Base armour';for(const j of [1,2,0])bases.append(new Option(variants[j],j));el.append(bases);const signature=document.createElement('optgroup');signature.label='FrameX signature armour';for(let j=3;j<variants.length;j++)signature.append(new Option(variants[j],j));el.append(signature);el.onchange=()=>{if(+el.value>=0)apply(Array(13).fill(+el.value))}}
+ bindPicker($('paintAll'))
+ for(const id of ['fullSet','motionSet']){
+  const el=$(id)
+  el.add(new Option('Mixed paint',-1,true,false));el.options[0].disabled=true
+  addPaintOptions(el)
+  el.onchange=()=>{
+   if(el.value==='custom'){
+    if(id==='motionSet')$('showArmour').click()
+    refresh();$('paintAll').click();return
+   }
+   if(+el.value>=0)apply(Array(13).fill(+el.value))
+  }
+ }
  $('clear').onclick=()=>apply(Array(13).fill(0))
  $('equip').onclick=()=>apply(last.slice())
  $('undo').onclick=()=>{if(history.length){[outfit,last]=history.pop();refresh()}}
@@ -493,14 +528,12 @@ function moveRobot(now){
 }
 function buildOpponent(kit,load){
  const model=new T.Group(),bones=names.map(()=>new T.Matrix4())
- const outfit=Array.isArray(kit)?kit.slice():Array(13).fill(kit)
+ const mounts=Array.isArray(kit)?mountKit(kit):Array(13).fill(kit.set||1)
  const parts=[]
- for(let i=0;i<=(kit?13:0);i++){
+ for(let i=0;i<=13;i++){
   const part=pieces[i].clone()
-  const set=i?outfit[i-1]:1
-  part.geometry=geometryAt(i?i+13*Math.max(0,set-1):0)
-  part.visible=!i||!!set
   part.material=pieces[i].material.clone()
+  dress(part,kit,i)
   part.material.uniforms.bones.value=bones
   part.frustumCulled=false
   model.add(part);parts.push(part)
@@ -510,8 +543,13 @@ function buildOpponent(kit,load){
   node.material=s.material.clone();model.add(node)
   return node
  })
- const gear=fitOpponent(model,load,outfit,rest)
- return {model,gear,pose:combatPose(bones,parts,pads,gear)}
+ const gear=fitOpponent(model,load,mounts,rest)
+ const unit={model,gear,pose:combatPose(bones,parts,pads,gear)}
+ if(kit.color)unit.changeTroop=next=>{
+  parts.forEach((p,i)=>dress(p,next,i))
+  unit.updateDetail?.()
+ }
+ return unit
 }
 function combatPose(bones,parts,pads,equipment){
  return (mode,t,effects,live)=>{
@@ -538,6 +576,12 @@ function syncScrubber(){
  $('timeline').value=Math.round(phase*modes[clip].frames*10)
 }
 let floorOffset=0
+function updateStatus(){
+ const v=outfit.every(id=>id===outfit[0])?outfit[0]:-1
+ const finish=v===-1?'Mixed':finishName(v)
+ const motion=statue?'Garage':modes[clip].label+(playing?'':' · Paused')
+ $('status').textContent=(v===1||v===0?'':finish+' · ')+motion
+}
 function updateTransport(){
  $('play').innerHTML=playing?icon('M8 5v14M16 5v14')+'Pause':icon('M6 4l13 8-13 8Z')+'Play'
  $('play').setAttribute('aria-label',playing?'Pause':'Play')
@@ -546,7 +590,7 @@ function updateTransport(){
  $('bones').textContent=overlay?'Skeleton on':'Skeleton off'
  for(const n of document.querySelectorAll('[data-clip]'))n.setAttribute('aria-pressed',n.dataset.clip===clip)
  $('readout').textContent=modes[clip].label+'  /  '+(modes[clip].frames/60/clipPace(clip,shelf.effects())).toFixed(2)+' s'
- $('status').textContent=statue?'Garage':modes[clip].label+(playing?'':' · Paused')
+ updateStatus()
  lastTick=0;draw()
 }
 function changeClip(key){
@@ -627,7 +671,7 @@ async function deploy(){
   for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
  }
  const full=outfit.every(id=>id===outfit[0])?outfit[0]:-1
- const name=full<0?'Custom':full===1?'STEEL-02':variants[full]
+ const name=full===0?'Bare frame':'STEEL-02'
  const loadout=fieldLoad(readGear())
  return startField({canvas,renderer,name,load:loadout,garage:()=>navigate(false),
    rig:(kit,gear)=>gl?buildOpponent(kit??outfit,gear):lightRig(gear)})
@@ -648,7 +692,7 @@ async function boot(){
  shadow(0,0,6.6,5,.34)
  for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
  panel()
- shelf=storage({renderer,body,rest,draw,armour:()=>outfit,trial:key=>{setTab(true);changeClip(key)}})
+ shelf=storage({renderer,body,rest,draw,armour:()=>mountKit(outfit),trial:key=>{setTab(true);changeClip(key)}})
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  ready=true;size();controls();motionControls()
  const posePlayer=combatPose(transforms,pieces,shadows,shelf)

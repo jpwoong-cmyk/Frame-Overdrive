@@ -114,7 +114,7 @@
     <select aria-label="Playback speed" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
    </div>
    <h3>Full sets</h3>
-   <div id="presetsMotion"><select id="motionSet" aria-label="Full armour set in motion"></select></div>
+   <div id="presetsMotion"><select id="motionSet" aria-label="Full frame paint in motion"></select></div>
    <p>Choose Armour to mix individual parts. Fire tests the aiming stance and recoil without a projectile.</p>
    <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 8</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
   </section>
@@ -122,11 +122,11 @@
   <div class="summary">
    <div class="title"><h2>Armour</h2><div id="count" aria-live="polite"></div></div>
    <div id="meter" aria-hidden="true"></div>
-   <div class="presets"><label for="fullSet">Full armour set</label><select id="fullSet" aria-label="Equip a full armour set"></select></div>
+   <div class="presets"><label for="fullSet">Full frame paint</label><div class="paintRow"><select id="fullSet"></select><input type="color" id="paintAll" aria-label="Custom colour for all armour" title="Custom colour for all armour" value="#328dbd"></div></div>
    <div class="actions"><button id="undo">Undo</button><button id="equip">Equip all</button><button id="clear">Remove all</button></div>
   </div>
   <div id="list"></div>
-  <div class="note">Select a name to inspect. L / R follow the robot.</div>
+  <div class="note">Select a name to inspect. Tap a swatch for custom paint.</div>
  </section></aside>
 </main>
 <section id="scenic" aria-label="Valley views, battle paused" hidden>

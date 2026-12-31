@@ -10,7 +10,7 @@ function reduce(g){
  const q=11.5
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-  const key=((((Math.round(x*q)+34)*80+Math.round(y*q))*80+Math.round(z*q)+34)*32+j.getX(i))*32+f.getX(i)
+  const key=((((Math.round(x*q)+34)*80+Math.round(y*q))*80+Math.round(z*q)+34)*32+j.getX(i))*128+f.getX(i)
   let k=bins.get(key)
   if(k===undefined){
    k=weight.length;bins.set(key,k)
@@ -40,9 +40,13 @@ const merged=new WeakMap()
 export function addFieldLOD(rig){
  const parts=rig.model.children.filter(p=>p.geometry?.attributes.joint)
  if(!parts.length)return
- const kit=parts[1].geometry
- if(!merged.has(kit))merged.set(kit,mergeGeometries(parts.map(p=>reduce(p.geometry))))
- const low=new T.Mesh(merged.get(kit),parts[0].material)
+ function detail(){
+  const kit=parts[1].geometry
+  if(!merged.has(kit))merged.set(kit,mergeGeometries(parts.map(p=>reduce(p.geometry))))
+  return merged.get(kit)
+ }
+ const low=new T.Mesh(detail(),parts[0].material)
+ rig.updateDetail=()=>{low.geometry=detail()}
  low.frustumCulled=false;rig.model.add(low)
  rig.distance=d=>{
   const useLow=d>14

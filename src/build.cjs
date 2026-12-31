@@ -4,9 +4,16 @@ const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')+'\n'+read('field.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->'
 if(process.argv.includes('--offline')){
  const assets={}
- for(const {file} of require('./set-meta.json').slice(1))assets[file]=fs.readFileSync(file).toString('base64')
+ // Named NPC armour is archived in the source until story encounters ship.
+ for(const {file} of require('./set-meta.json').slice(1,3))assets[file]=fs.readFileSync(file).toString('base64')
+ assets['infantry.gz']=fs.readFileSync('infantry.gz').toString('base64')
  for(const path of require('./valley-packs.json'))assets[path]=fs.readFileSync('../'+path).toString('base64')
  fs.mkdirSync('../offline',{recursive:true})
- fs.writeFileSync('../offline/armour-assets.js','window.FRAME_ASSETS='+JSON.stringify(assets)+';')
+ const packs='window.FRAME_ASSETS='+JSON.stringify(assets)+';'
+ if(process.argv.includes('--single')){
+  fs.writeFileSync('../offline/Frame-Overdrive-Factions-01.html',html.replace('<!--OFFLINE-->',()=>'<script>'+packs+'</script>'))
+  return
+ }
+ fs.writeFileSync('../offline/armour-assets.js',packs)
  fs.writeFileSync('../offline/index.html',html.replace('<!--OFFLINE-->','<script src="armour-assets.js"></script>'))
 }else fs.writeFileSync('../index.html',html.replace('<!--OFFLINE-->',''))

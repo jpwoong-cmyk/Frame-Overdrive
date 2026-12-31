@@ -1,4 +1,4 @@
-# Run with Blender: blender -b Frame-Overdrive-Signature-Collection-01.blend --python src/export.py
+# Run with Blender: blender -b Frame-Overdrive-Factions-01.blend --python src/export.py
 import bpy as b, struct, gzip, json
 from pathlib import Path
 sc=b.context.scene
@@ -20,7 +20,11 @@ def bone(o):
  if name=='Spine':return name
  return {'Shoulder':'UpperArm','Elbow':'Forearm','Wrist':'Hand','Hip':'Thigh','Knee':'Shin','Ankle':'Foot','Floating pauldron':'Guard'}[name.split(' | ')[1]]+'.'+name[0]
 
-for filename,collections in [('steel.gz',[base,*steel.children]),('framez.gz',list(zkit.children)),('sovereign-x.gz',list(xkit.children)),*[(k['Set name'].lower()+'.gz',list(k.children)) for k in kits]]:
+troops=sorted([c for c in sc.collection.children if c.get('Role')=='Infantry'],key=lambda c:c.name)
+assert len(troops)==12
+for t in troops:t.hide_viewport=False
+b.context.view_layer.update()
+def export(filename,collections):
  buf=bytearray();mapping=[]
  for c in collections:
   vertices={};ids=[];joints=[]
@@ -42,6 +46,15 @@ for filename,collections in [('steel.gz',[base,*steel.children]),('framez.gz',li
   for v in vertices:buf+=struct.pack('<7h',*v)
   buf+=struct.pack('<%dI'%len(ids),*ids)
   print(c.name,len(vertices),len(ids)//3)
- (p/filename).write_bytes(gzip.compress(buf));s['groups']+=mapping
-assert len(s['groups'])==183
-(p/'skeleton.json').write_text(json.dumps(s,separators=(',',':')))
+ (p/filename).write_bytes(gzip.compress(buf))
+ return mapping
+
+# Infantry reuse the same three rigid joints across all twelve families.
+bindings=export('infantry.gz',[part for t in troops for part in t.children])
+assert bindings==[[['Head',0]],[['Guard.L',0]],[['Guard.R',0]]]*12
+import sys
+if '--infantry-only' not in sys.argv:
+ for filename,collections in [('steel.gz',[base,*steel.children]),('framez.gz',list(zkit.children)),('sovereign-x.gz',list(xkit.children)),*[(k['Set name'].lower()+'.gz',list(k.children)) for k in kits]]:
+  s['groups']+=export(filename,collections)
+ assert len(s['groups'])==183
+ (p/'skeleton.json').write_text(json.dumps(s,separators=(',',':')))

@@ -272,3 +272,14 @@ kbd{background:#f0f2f3;padding:2px 8px;border-radius:4px;color:#313943;font-size
 .presets label{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.06em}
 #fullSet,#motionSet{width:100%;min-width:0;font:600 15px Arial,sans-serif;background:#f6f8fa;border:1px solid #cdd4dc;border-radius:6px;padding:10px;color:#19232d;cursor:pointer}
 #presetsMotion{display:block}.choice select{max-width:100%}
+
+.paintRow{display:flex;gap:6px}
+input[type=color]{cursor:pointer;padding:0;border:0;background:none}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:1px solid #0002;border-radius:4px}
+#paintAll{width:44px;height:40px;flex:none;padding:4px;background:white;border:1px solid #cdd4dc;border-radius:6px}
+.choice .swatch{position:absolute;left:14px;width:24px;height:32px;padding:8px 5px;z-index:1}
+.choice.single .swatch{left:4px}
+.choice select{font-size:11px;padding-left:38px}
+.choice.single select{padding-left:30px}
+@media(max-width:930px){.choice .swatch{left:10px}.choice select{font-size:10px;padding-left:33px}}

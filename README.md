@@ -1,12 +1,26 @@
-# Frame Overdrive v0.5
+# Frame Overdrive v0.5 — Factions 01
 
-The STEEL-02 garage lets you mix Steel (default), FrameZ and twelve FrameX signature armour sets on a shared black frame. Choose a full set or change each of the 13 slots independently. Pick **Bare** to remove a part.
+The v0.5 player garage and Kestrel Valley use separate player, patrol and story armour. The Grade 01 arsenal is shared across modes.
 
-Serve the project root over HTTP or open the GitHub Pages site with a WebGL 2 browser. The garage loads Steel, FrameZ and any saved outfit at startup. Other sets load when selected. For offline use, follow the rebuild steps below. Your current selection is stored locally when browser storage is available.
+## Player garage
+
+The player has the standard STEEL-02 shell. Steel is the default. Red, Blue, Green, Gold, Violet and Graphite are paint options. The large swatch colours all 13 plates and the small swatches colour individual parts. Select Bare to remove a plate. Undo restores paint and equipped parts together. Gear keeps using the Steel or bare mounting points, regardless of colour.
+
+The garage reads the old signature-preview save once and replaces equipped faction plates with Steel. Empty slots stay empty. Paint saves use frame-overdrive.player-paint.v1 and equipment retains its previous key. Storage depends on the browser and page address. Offline and hosted copies can have different saves.
+
+## Factions
+
+- FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. Their full armour is reserved for future encounters.
+- FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. The two friendly troops cycle through the twelve families over six encounters. The arena support target uses the Sovereign troop.
+- FrameZ uses the existing matte-grey troop. Its named story roster is empty.
+- The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.
+- The faction definitions live in `src/roster.mjs`. All numbered armour packs remain in the source. The offline game embeds the player and patrol assets it uses.
+
+Serve the root over HTTP or build the single-file offline edition below. Use a WebGL 2 browser for the garage and 3D valley.
 
 ## Kestrel Valley
 
-Start in the garage. Choose a full set or mix individual pieces, fit gear in Storage, then choose **Deploy to valley**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The hosted garage and valley share the existing browser keys for armour and equipment. Only the selected Signature packs, Steel and FrameZ are needed for play.
+Start in the garage. Choose a finish or mix colours, fit gear in Storage, then choose **Deploy to valley**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The garage and valley share the player paint and equipment settings.
 
 - **P** or the menu button opens the map. Choose **Garage & arena** to return. Each deployment starts a new encounter. Reloading clears the current field position, patrols and uncollected loot. Fitted parts and salvage persist where local storage is available.
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest FrameZ.
@@ -15,7 +29,7 @@ Start in the garage. Choose a full set or mix individual pieces, fit gear in Sto
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
 - **V** or **Valley views** pauses the fight. Compare the bridge, pine grove, skyline and upstream views. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 
-The 2 × 2 km area has seven encounter sites. Friendly patrols use Steel with blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
+The 2 × 2 km area has seven encounter sites. Friendly FrameX troops have blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
 
 ### Field equipment
 
@@ -39,7 +53,7 @@ A frame without equipment above the legs gets a temporary right-forearm Striker 
 | Chest impact | 4 |
 | Hail, Vanguard | 2 |
 
-The original Kestrel test used different numbers for Racing and Cobalt. Its separate test armour key is deliberately ignored. Using the current garage selection prevents those IDs from silently equipping FrameZ or Sovereign X. Old Striker and Nova prototype drops are recognised as their current versions.
+The original Kestrel test used different numbers for Racing and Cobalt. Its separate test armour key is deliberately ignored. Using the current garage selection prevents those IDs from silently equipping FrameZ or Sovereign. Old Striker and Nova prototype drops are recognised as their current versions.
 
 ## Garage controls
 
@@ -192,9 +206,11 @@ Run these commands from the repository root with Node.js installed.
 cd src
 npm install
 npm run build
+node build.cjs --offline --single
+node validate-roster.mjs
 ```
 
-The build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The single-file build writes `offline/Frame-Overdrive-Factions-01.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
 
 ### Valley assets and checks
 
@@ -211,7 +227,9 @@ From `src/`, run `node validate-deployment.mjs` for shared loadouts, paired moun
 
 ## Model assets
 
-`src/steel.gz` contains the black frame and original Steel set. `src/framez.gz` contains the existing FrameZ armour. `src/sovereign-x.gz` contains approved Sovereign X. Each additional signature has its own .gz file listed in `src/set-meta.json`. The optional Blender exporter in `src/export.py` regenerates the mesh files and bone ranges from the supplied Signature Collection Blender project.
+The model source is `Frame-Overdrive-Factions-01.blend` for Blender 4.3. In the Outliner, keep 00 visible for the chassis. Switch on one collection between 01 and 14 for Steel, FrameZ or a named NPC. For a troop, use 01 with its crown and both shoulders switched off, then enable a Troop collection. The game shader adds the final body tint.
+
+To export all the meshes, run `blender -b Frame-Overdrive-Factions-01.blend --python src/export.py` from the project root, then rebuild. The 36 parts in `src/infantry.gz` are ordered by family, helmet first, followed by the left and right shoulder. To export those parts alone, append `-- --infantry-only` to the Blender command.
 
 ## Motion study
 
@@ -232,7 +250,3 @@ Run `node validate-combat.mjs` from `src/` for combat damage, AI movement, knock
 Run `node validate-range.mjs` from `src/` for movement, loadouts, projectile paths, collisions and per-weapon tests.
 
 The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` from `src/` to check the joint mapping, clip seams, limb lengths, sole clearance, equipment meshes and motion effects. Use a recent Node.js version with JSON import attributes, such as Node.js 22.12 or newer. The mesh vertex order must stay aligned with `skeleton.json`.
-
-## FrameX Signature Collection 01
-
-Steel is unchanged and remains the default. FrameZ remains the distinct matte-grey armour set and rival. Sovereign X retains the approved maroon/scarlet and gold mesh. Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage are separate 13-part editable armour collections; each uses its own physical panel geometry, silhouette and materials. Sovereign Z, Racing and Cobalt are not available. Use the Full armour set selector or mix parts independently. The shared chassis, animation skeleton and Grade 01 equipment are retained. Armour choices are visual in this prototype; comprehensive weapon clearance checks are still pending.

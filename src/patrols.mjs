@@ -8,6 +8,7 @@ import {startDash,protectedByDash} from './dash.mjs'
 import {EDGE,TILE,sites,safe,biome,obstructed,ground,moveOnLand} from './region.mjs'
 import {effects} from './shots.mjs'
 import {item} from './equipment.mjs'
+import {patrolMember} from './roster.mjs'
 import {active,setMounts,recoveryIds} from './field-loadout.mjs'
 import {anticipateBoulder,repairAllies} from './utility.mjs'
 import {boostTrail} from './boost-trail.mjs'
@@ -129,6 +130,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   site=at;if(!at)return
   round++
   npc.forEach((rig,i)=>{
+   if(i<2&&round>1)rig.changeTroop?.(patrolMember(round,i))
    const side=i<2?'X':'Z',sideN=side==='X'?-1:1
    const x=at.x+(11.8+random()*2.3)*sideN,z=at.z+(i%2?6:-6)+(random()-.5)*3
    const b=Object.assign(fighter(x,z),{index:i,side,heading:-sideN*Math.PI/2,hp:222,max:222,maxHP:222,

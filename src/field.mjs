@@ -11,6 +11,7 @@ import {landscape} from './landscape.mjs'
 import {follow} from './field-camera.mjs'
 import {sortie} from './patrols.mjs'
 import {sites,safe,EDGE} from './region.mjs'
+import {patrolMember} from './roster.mjs'
 import {npcGear} from './field-rig.mjs'
 import {fitRight,readSalvage,recoveryIds} from './field-loadout.mjs'
 import {heavyGun} from './arm-arsenal.mjs'
@@ -53,7 +54,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  const lite=!renderer,view=lite?planView(canvas):null,scene=new T.Scene()
  const cam=new T.PerspectiveCamera(56,1,.12,1750),orbit=follow(cam)
  const player=rig(null,load)
- const npc=npcGear.map((g,i)=>rig(i<2?1:2,g))
+ const npc=npcGear.map((g,i)=>rig(patrolMember(1,i),g))
  // Isolate the landscape so river reflections and test views never move or draw the actors.
  const valley=new T.Scene(),vista=cam.clone()
  scene.add(valley)

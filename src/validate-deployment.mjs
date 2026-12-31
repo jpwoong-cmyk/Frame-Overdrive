@@ -22,9 +22,9 @@ const sets=JSON.parse(readFileSync('set-meta.json'))
 assert.equal(sets.length,15)
 assert.equal(sets[1].name,'Steel')
 assert.equal(sets[2].name,'FrameZ')
-assert.equal(sets[3].name,'Sovereign X')
+assert.equal(sets[3].name,'Sovereign')
 const packs=JSON.parse(readFileSync('valley-packs.json'))
-const assets=[...sets.slice(1).map(s=>[s.file,s.file]),...packs.map(p=>['../'+p,p])]
+const assets=[['infantry.gz','infantry.gz'],...sets.slice(1).map(s=>[s.file,s.file]),...packs.map(p=>['../'+p,p])]
 for(const [file,key] of assets){
  const bytes=readFileSync(file)
  const raw=gunzipSync(bytes)
@@ -37,7 +37,7 @@ for(const [file,key] of assets){
   assert.deepEqual(Buffer.from(await readPack(key)),raw)
  }
 }
-console.log('All 14 armour packs and 3 world packs decoded from hosted, pre-inflated and offline data')
+console.log('All 14 armour packs, infantry and 3 world packs decoded from hosted, pre-inflated and offline data')
 const tested=new Set()
 for(const [zone,label,...items] of catalogue){
  for(const [id] of items){

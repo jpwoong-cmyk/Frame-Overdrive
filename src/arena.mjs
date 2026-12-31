@@ -15,6 +15,7 @@ import {syncUtilities,anticipateBoulder,blockRate,guards,technicians,repairAllie
 import {colours} from './equipment.mjs'
 const V=T.Vector3,$=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
+import {factions} from './roster.mjs'
 export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,prepare,draw,size,resume}){
  const canvas=renderer.domElement,main=document.querySelector('main')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.09,100)
@@ -82,7 +83,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   clearLinks()
   // A stationary damaged friendly Frame is a test fixture, not an opponent.
   if(technicians(state).length||practice.value==='support'){
-   if(!ally){ally=buildOpponent(1,{});scene.add(ally.model)}
+   if(!ally){ally=buildOpponent(factions.X.troops[0],{});scene.add(ally.model)}
    friend=fighter(2.65,8.45);friend.hp=420;friend.maxHP=1000;friend.eyes=new V()
    ally.model.position.copy(friend.position);ally.model.rotation.y=Math.PI;ally.model.visible=true
    marker.position.copy(friend.position);marker.position.y=.035;marker.visible=true
@@ -101,7 +102,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  function enter(event){
   if(opened)return
   if(!enemy){
-   enemy=buildOpponent(2,{armR:'rattle',shoulderL:'salvo'})
+   enemy=buildOpponent(factions.Z.troops[0],{armR:'rattle',shoulderL:'salvo'})
    scene.add(enemy.model)
   }
   main.classList.add('range');$('arena').hidden=false
