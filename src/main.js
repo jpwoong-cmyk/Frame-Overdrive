@@ -1,5 +1,6 @@
+import {previewEyes} from './optics.mjs'
 import {createArena} from './arena.mjs'
-import {storage} from './equipment.mjs'
+import {storage,fitOpponent} from './equipment.mjs'
 let shelf,arena
 import * as T from 'three'
 const $=id=>document.getElementById(id), canvas=$('view')
@@ -21,7 +22,7 @@ function draw(){
  frame=requestAnimationFrame(now=>{
   if(arena?.active()){
    frame=0
-   arena.render(now,width,height);draw()
+   arena.render(now,width,height);if(!$('results').open)draw()
    return
   }
   moveRobot(now)
@@ -55,18 +56,30 @@ function size(){
 }
 const vertexShader=`
  attribute float joint;uniform mat4 bones[17];attribute float finish;
+ uniform vec4 optics;
  varying vec3 normalV;
  varying vec3 pos;
  varying float surface;
  void main(){
- mat4 link=bones[int(joint)]; normalV=normalMatrix*mat3(link)*normal;pos=(modelViewMatrix*link*vec4(position,1.)).xyz;
+ vec3 point=position;
+ if(finish==7.||finish==8.){
+  float side=sign(point.x);
+  float aim=optics.z,blink=optics.w;
+  float dx=abs(point.x)-.218;
+  float center=2.896+dx*(.18+.20*aim);
+  point.y=center+(point.y-center)*(1.-.46*aim)*(1.-.89*blink)+optics.y;
+  point.x+=optics.x-side*.018*aim;
+  float radius=finish==7.?.573:.570;
+  point.z=radius*sqrt(max(.001,1.-pow(abs(point.x)/.546,2.)))-.012;
+ }
+ mat4 link=bones[int(joint)]; normalV=normalMatrix*mat3(link)*normal;pos=(modelViewMatrix*link*vec4(point,1.)).xyz;
  surface=finish;gl_Position=projectionMatrix*vec4(pos,1.);
  }`
 const fragmentShader=`
  varying vec3 normalV;
  varying vec3 pos;
  varying float surface;
- uniform float accent;uniform float ghost;
+ uniform float accent;uniform float ghost;uniform vec4 optics;
  float softbox(vec3 r,vec3 d,float spread){
  return pow(max(0.,dot(normalize(d),r)),spread);
  }
@@ -88,8 +101,8 @@ const fragmentShader=`
  if(s==4.||s==10.)c=vec3(.83,.94,1.08)*(.36*steel+.64*reflection+.29*edge);
  if(s==5.||s==9.)c=vec3(.83,.92,1.04)*(.245*shade+.43*reflection+.17*edge);
  if(s==6.)c=vec3(.035,.064,.103)+vec3(.24,.27,.30)*reflection+.12*edge;
- if(s==7.)c=vec3(.94,1.,1.);
- if(s==8.)c=vec3(.57,.88,1.);
+ if(s==7.)c=mix(vec3(.94,1.,1.),vec3(.08,.96,1.),optics.z);
+ if(s==8.)c=mix(vec3(.57,.88,1.),vec3(.05,.51,1.),optics.z);
  if(s>=11.){
    vec3 paint=s==11.?vec3(.99,.11,.075):s==13.?vec3(.046,.295,.962):s==15.?vec3(.54,.065,.068):vec3(.045,.123,.33);
    c=paint*(.04+steel*1.05)+vec3(.56)*reflection+.23*edge;
@@ -124,7 +137,7 @@ async function load(){
   g.setAttribute('joint',new T.BufferAttribute(joints,1))
   g.computeBoundingBox();library.push(g)
   if(i>13)continue
-  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
   const obj=new T.Mesh(g,mat)
   obj.frustumCulled=false;pieces.push(obj);body.add(obj)
  }
@@ -380,7 +393,10 @@ function moveRobot(now){
   if(phase>=1){floorOffset=(floorOffset+modes[clip].stride)%1;phase%=1}
  }
  lastTick=now
- const {matrices,p,recoil,air}=solve(clip,phase,effects)
+ const {matrices,p,recoil,air,brace}=solve(clip,phase,effects)
+ const eyes=pieces[0].material.uniforms.optics.value
+ if(statue)eyes.setScalar(0)
+ else previewEyes(eyes,clip,phase,brace,recoil)
  names.forEach((k,i)=>{if(statue){transforms[i].identity();matrices[k]=transforms[i];p[k]=rest[k]}else transforms[i].copy(matrices[k])})
  const pose=(name,x,y,z)=>new T.Vector3(x,y,z).add(rest[name]).applyMatrix4(transforms[names.indexOf(name)])
  p.Crown=pose('Head',0,.55,0)
@@ -408,19 +424,45 @@ function moveRobot(now){
  shelf.update(matrices,joints.visible?.56:0,statue?0:recoil,statue?0:air,sprint&&!statue?.7:0)
  syncScrubber()
 }
-function posePlayer(mode,t,effects,live){
- const {matrices,p,recoil,air}=solve(mode,t,effects,live)
- names.forEach((name,i)=>transforms[i].copy(matrices[name]))
- joints.visible=false
- floor.visible=false
- for(const part of pieces)part.material.uniforms.ghost.value=0
- for(const [index,key] of ['Foot.R','Foot.L'].entries()){
-  const foot=p[key],pad=shadows[1+index]
-  pad.position.x=foot.x;pad.position.z=foot.z+.055
-  pad.material.uniforms.a.value=.78*Math.exp(-5*Math.max(0,foot.y-.307))
+function buildOpponent(kit,load){
+ const model=new T.Group(),bones=names.map(()=>new T.Matrix4())
+ const outfit=Array(13).fill(kit)
+ const parts=[]
+ for(let i=0;i<=(kit?13:0);i++){
+  const part=pieces[i].clone()
+  part.geometry=library[i?i+13*(kit-1):0]
+  part.visible=true
+  part.material=pieces[i].material.clone()
+  part.material.uniforms.bones.value=bones
+  part.frustumCulled=false
+  model.add(part);parts.push(part)
  }
- shelf.update(matrices,0,recoil,air,mode==='run'?.7:0,live.flashes)
- return p.Hips.y
+ const pads=shadows.map(s=>{
+  const node=s.clone()
+  node.material=s.material.clone();model.add(node)
+  return node
+ })
+ const gear=fitOpponent(model,load,outfit,rest)
+ return {model,gear,pose:combatPose(bones,parts,pads,gear)}
+}
+function combatPose(bones,parts,pads,equipment){
+ return (mode,t,effects,live)=>{
+  const {matrices,p,recoil,air}=solve(mode,t,effects,live)
+  parts[0].material.uniforms.optics.value.copy(live.eyes)
+  names.forEach((name,i)=>bones[i].copy(matrices[name]))
+  for(const part of parts){
+   part.material.uniforms.ghost.value=0
+   part.material.uniforms.accent.value=live.flash||0
+  }
+  for(const [index,key] of ['Foot.R','Foot.L'].entries()){
+   const foot=p[key],pad=pads[1+index]
+   pad.position.x=foot.x;pad.position.z=foot.z+.055
+   pad.material.uniforms.a.value=.78*Math.exp(-5*Math.max(0,foot.y-.307))
+  }
+  equipment.update(matrices,0,recoil,air,mode==='run'?.7:0,live.flashes)
+  live.joints=p
+  return p.Hips.y
+ }
 }
 function syncScrubber(){
  const f=Math.floor(.00001+phase*modes[clip].frames)
@@ -441,7 +483,11 @@ function updateTransport(){
 }
 function changeClip(key){
  clip=key;phase=0;floorOffset=0;playing=true;statue=false
- if(focus)reset(50)
+ if(key==='eyes'){
+  reset(0);pitch=0
+  focus=new T.Vector3(0,2.92,.19).add(body.position)
+  zoom=Math.min(3.6,span*width/height/1.92)
+ }else if(focus)reset(50)
  updateTransport()
 }
 function setTab(motion){
@@ -490,7 +536,7 @@ function motionControls(){
   if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if(e.key.toLowerCase()==='b')$('bones').click()
-  if(/^[1-7]$/.test(e.key)){setTab(true);changeClip(Object.keys(modes)[+e.key-1])}
+  if(/^[1-8]$/.test(e.key)){setTab(true);changeClip(Object.keys(modes)[+e.key-1])}
  })
  updateTransport()
 }
@@ -505,7 +551,11 @@ async function boot(){
  shelf=storage({renderer,body,rest,draw,armour:()=>outfit,trial:key=>{setTab(true);changeClip(key)}})
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  ready=true;size();controls();motionControls()
- arena=createArena({body,rig,renderer,shelf,posePlayer,draw,size,resume:()=>{lastTick=0}})
+ const posePlayer=combatPose(transforms,pieces,shadows,shelf)
+ arena=createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,draw,size,
+  prepare:()=>{joints.visible=false;floor.visible=false},
+  resume:()=>{lastTick=0;for(const part of pieces)part.material.uniforms.accent.value=0}
+ })
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
 }

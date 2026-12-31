@@ -106,7 +106,7 @@ export function effects(scene,onHit){
    mark(blob(s.point,.14+s.spec.kick*.43,s.colour,.82),.18,.14)
    return
   }
-  onHit(target)
+  onHit(target,s)
   const c=s.colour,r=k==='shell'?1.73:k==='rocket'?.86:k==='orb'?s.spec.size*3:k==='wave'?1.9:.27
   const pos=s.point
   glow(pos,c,1+r*1.95,.21)

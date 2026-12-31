@@ -235,7 +235,7 @@ kbd{background:#f0f2f3;padding:2px 8px;border-radius:4px;color:#313943;font-size
 #stock button{width:49px;padding:0;font-variant-numeric:tabular-nums}
 #stock button:only-of-type{width:82px}
 #rackFoot{justify-content:space-between;padding:14px 0;border-top:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.4}
-#motion #clips button:last-child{grid-column:1/-1;height:36px}
+#motion #clips button:last-child{grid-column:span 2}
 @media(hover:hover){#storage button:enabled:hover{border-color:var(--red)}}
 @media(max-height:800px),(max-width:930px){
  #rackTools{padding-bottom:7px}

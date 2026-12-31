@@ -56,7 +56,25 @@ Mouse capture is optional. Escape releases it. Browser support varies when runni
 | Forearms | Machine gun fires rapidly. Plasma fires medium orbs. Shotgun has a wide spread. |
 | Chest | Plasma fires a large slow orb. Burst impact sends expanding shock rings. |
 
-Equipped foreleg bonuses apply in the arena. The range tests firing and motion without enemy AI, combat damage or ammo costs. The simulator does not change the garage's separate dry-fire animation.
+Equipped foreleg bonuses apply in the arena. Ammo is unlimited. The garage retains its separate dry-fire animation.
+
+## Rival 01
+
+**Live duel** starts both robots at 1,000 HP. Rival 01 uses the same black frame and skeleton as the player. It turns into each run, brakes to aim and fires in bursts. Its head and eyes follow your movement independently of its legs. Both robots narrow their eyes to fire and flinch when hit. Each burst aims at your position when the attack begins, so moving or jumping can dodge it. An arrow indicates when the rival leaves the camera view.
+
+**Stationary** keeps the rival in place without return fire. Use Q and E to compare mounts. **Damage** pauses the duel to show hits, base damage per contact and actual damage dealt for each fitted weapon. The report also opens at zero HP. Choose **Rematch** for another round with the same gear.
+
+**Targets** restores the original hologram range. Switching modes or pressing Reset starts a fresh test and clears projectiles and damage totals.
+
+| Mount | Test damage per contact |
+| --- | --- |
+| Head | Mini rocket 42 each, Mini guns 7 |
+| Side head | Laser 8 per pulse, Shotgun 11 per pellet, Plasma gun 36, Machine gun 12 |
+| Shoulder | Rocket launcher 27 per rocket, Bazooka 158 |
+| Forearm | Machine gun 9, Plasma 52, Shotgun 10 per pellet |
+| Chest | Plasma 136, Burst impact 150 |
+
+Damage is the same for both robots. These are initial test values. Armour colour and coverage do not modify damage. The report caps the final hit at the remaining HP. A projectile that touches multiple parts of a robot counts once.
 
 ## Rebuild
 
@@ -76,10 +94,14 @@ The build combines the template, styles, JavaScript and compressed meshes in `sr
 
 ## Motion study
 
-Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoil and jump. Press B for the skeleton overlay or 1–7 to change clips. Pause and drag the timeline to inspect individual poses. Movement loops in place. Firing is an animation test without projectiles or damage.
+Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoil, jump and eye reactions. Choose **Eye reactions** for a close-up of tracking, focusing and recovering from a hit. Press B for the skeleton overlay or 1–8 to change clips. Pause and drag the timeline to inspect individual poses. Movement loops in place. Firing is an animation test without projectiles or damage.
 
 Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
 
+Run `node validate-movement.mjs` from `src/` for turning, stride alignment, eye reactions and frame rate consistency.
+
+Run `node validate-combat.mjs` from `src/` for combat damage, AI movement, knockout and jump checks.
+
 Run `node validate-range.mjs` from `src/` for movement, loadouts, projectile paths, collisions and per-weapon tests.
 
-The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` from `src/` to check the joint mapping, clip seams, limb lengths sole clearance, equipment meshes and motion effects. Use a recent Node.js version with JSON import attributes, such as Node.js 22.12 or newer. The mesh vertex order must stay aligned with `skeleton.json`.
+The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` from `src/` to check the joint mapping, clip seams, limb lengths, sole clearance, equipment meshes and motion effects. Use a recent Node.js version with JSON import attributes, such as Node.js 22.12 or newer. The mesh vertex order must stay aligned with `skeleton.json`.

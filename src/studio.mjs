@@ -105,9 +105,9 @@ export function studio(scene){
   ring(1.16,.13,metal(0x6b315d),0,Math.PI*2,base)
   const pillar=new T.Mesh(new T.CylinderGeometry(1.1,.72,2.4,24,1,true),new T.MeshBasicMaterial({color:rose,transparent:true,opacity:.085,depthWrite:false,side:T.DoubleSide}))
   pillar.position.set(x,1.21,z);scene.add(pillar)
-  return {mesh,position:mesh.position,radius:1.32,flash:0,index,face,accent}
+  return {mesh,base,pillar,position:mesh.position,radius:1.32,flash:0,index,face,accent}
  })
- return {targets,update(time,player,dt){
+ return {targets,showTargets(visible){for(const target of targets){target.mesh.visible=target.base.visible=target.pillar.visible=visible}},update(time,player,dt){
   for(const t of targets){
    t.position.y=2.58+.12*Math.sin(2.2*time+t.index)
    t.mesh.rotation.y=Math.atan2(player.x-t.position.x,player.z-t.position.z)

@@ -95,3 +95,63 @@ main.range{display:block}
 @media(orientation:landscape) and (max-height:550px){
  #arena #mouseAim{bottom:88px}
 }
+
+/* Combat readouts use the existing simulator controls and colour scheme. */
+#battleTools,#vitals,#combatRead,#bearing{position:absolute;font-size:13px}
+#battleTools{right:var(--gap);top:var(--gap);display:flex;align-items:center;background:var(--ink);border:1px solid #5379a5a6;padding:3px;border-radius:6px}
+#practice{pointer-events:auto;color-scheme:dark;color:var(--neon);font:inherit;font-weight:bold;border:0;background:#0a152c;padding:6px;min-height:36px}
+#arena #report{border-left:1px solid #506185;border-radius:0;margin-left:6px}
+#vitals,#combatRead{left:50%;top:var(--gap);width:min(40vw,560px);transform:translateX(-50%);display:flex;gap:18px}
+.life{flex:1;padding:7px 12px 9px;color:#64f8ff;background:#0a152cee;border:1px solid #5478a8a6;border-radius:6px}
+#opponent{color:#ff6287}
+.life div{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;font-weight:bold}
+.life span{color:#eef7ff}
+.life meter{margin-top:6px;display:block;appearance:none;width:100%;height:7px;border:0;background:#273552;border-radius:1px;color:inherit}
+.life meter::-webkit-meter-bar{background:transparent;border:none;border-radius:0}
+.life meter::-webkit-meter-optimum-value{background:currentColor}
+.life meter::-moz-meter-bar{background:currentColor}
+#combatRead{margin-top:54px;justify-content:space-between;font-weight:bold;text-shadow:0 1px 3px black;color:#7df9ff}
+#received{color:#ff87a0}
+#bearing{left:50%;top:29%;transform:translateX(-50%);background:var(--ink);color:#ff87ab;padding:6px 10px;border-radius:5px;font-weight:bold}
+#arena #score{right:var(--gap);top:calc(var(--gap) + 56px)}
+#arena #unarmed{top:calc(var(--gap) + 86px)}
+#results{pointer-events:auto;color:#edfaff;background:#0c162b;border:1px solid #43627e;width:min(94vw,465px);max-height:92dvh;padding:22px;border-radius:10px;overflow:auto}
+#results::backdrop{background:#05091bc2}
+#results h2{font-size:24px}
+#results p{font-size:13px;color:#b5c5df;line-height:1.4;margin:10px 0 16px}
+#results table{width:100%;border-spacing:0;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+#results td,#results th{padding:8px 0;border-bottom:1px solid #253855}
+#results tr>:first-child{text-align:left}
+#results td:last-child,#results th{color:var(--neon);font-weight:bold}
+#results td small{display:block;color:#a4b4d1;margin-top:2px}
+#results>div{display:flex;gap:10px;justify-content:flex-end}
+#results button{background:#263858}
+#results #again{background:#60effb;color:#0b1c30}
+#arena #unarmed[hidden],#arena [hidden]{display:none}
+@media(max-width:1020px),(pointer:coarse),(max-height:550px){
+ #vitals,#combatRead{top:calc(var(--gap) + 56px);width:min(540px,calc(100% - 24px));gap:9px}
+ .life{padding:6px 8px}
+ .life div,#combatRead{font-size:11px}
+ #combatRead{margin-top:42px}
+ #arena #unarmed{top:calc(var(--gap) + 121px)}
+}
+@media(max-width:835px),(pointer:coarse),(max-height:550px){
+ #battleTools{padding:1px}
+ #practice,#arena #report{height:34px;min-height:0;font-size:12px;padding:0 8px}
+ #battleTools{gap:0}
+ #vitals,#combatRead{top:58px}
+ #arena #score{top:56px}
+}
+@media(max-width:435px){
+ #rangeBar button,#arena #restart{font-size:11px;padding:0 5px}
+ #practice,#arena #report{font-size:11px;padding:0 3px}
+ #arena #report{padding:0 5px;margin-left:2px}
+ #arena #unarmed{font-size:12px;top:115px}
+ #arena #keyGuide{display:none}
+ #results{padding:15px}
+ #results th,#results td{font-size:12px}
+}
+@media(max-width:344px){
+ #arena #restart{display:none}
+ .life div{font-size:10px}
+}

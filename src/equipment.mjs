@@ -306,6 +306,23 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   trial(count('jump')?'jump':count('speed')?'run':'fire')
  }
  sync()
+ return fitted(held,()=>load,armour,rest)
+}
+
+// Both combatants use the same sockets, with separate meshes and independent poses.
+export function fitOpponent(body,load,outfit,rest){
+ const held={}
+ for(const [key,id] of Object.entries(load)){
+  const node=item(id)
+  node.matrixAutoUpdate=false
+  held[key]=node
+  body.add(node)
+ }
+ return fitted(held,()=>load,()=>outfit,rest)
+}
+
+function fitted(held,read,armour,rest){
+ const count=id=>Object.values(read()).filter(x=>x===id).length
  const axis=new T.Vector3(0,0,1)
  const attach=(node,bone,offset,rot,size,side,pose)=>{
   const p=offset.add(rest[bone])
@@ -315,11 +332,11 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  const v=(...xyz)=>new T.Vector3(...xyz)
  return {
   mounts:()=>slots.filter(s=>held[s.key]&&s.zone!=='shin').map(s=>({
-   key:s.key,id:load[s.key],mesh:held[s.key],
+   key:s.key,id:read()[s.key],mesh:held[s.key],
    label:catalogue.find(row=>row[0]===s.zone)[1]+(s.side?' '+s.side:'')
   })),
-  effects:()=>({speed:count('speed'),damp:count('damp'),jump:count('jump'),left:!!load.armL,right:!!load.armR}),
-  active:()=>Object.keys(load).length>0,
+  effects:()=>({speed:count('speed'),damp:count('damp'),jump:count('jump'),left:!!read().armL,right:!!read().armR}),
+  active:()=>Object.keys(read()).length>0,
   update(pose,ghost,recoil,air,running,flashes){
    const set=armour()
    for(const {zone,key,side} of slots){

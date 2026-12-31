@@ -43,7 +43,7 @@ export function rangeInput(surface,actions){
   if(held.get(e.pointerId)==='stick'){held.delete(e.pointerId);clearPad()}
  }
  window.addEventListener('keydown',e=>{
-  if(!actions.active()||e.ctrlKey||e.metaKey||e.altKey)return
+  if(document.getElementById('results').open||!actions.active()||e.ctrlKey||e.metaKey||e.altKey)return
   const k=e.code
   if(k==='Escape'){if(document.pointerLockElement!==surface)actions.exit();return}
   if(e.target.tagName==='SELECT')return
