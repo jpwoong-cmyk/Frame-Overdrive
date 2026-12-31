@@ -1,6 +1,11 @@
 import {previewEyes} from './optics.mjs'
 import {createArena} from './arena.mjs'
-import {storage,fitOpponent} from './equipment.mjs'
+import {storage,fitOpponent,readGear} from './equipment.mjs'
+import {startField} from './field.mjs'
+import {lightRig} from './field-rig.mjs'
+import {fieldLoad} from './field-loadout.mjs'
+import {readPack} from './assets.mjs'
+const inValley=new URLSearchParams(location.search).get('mode')==='valley'
 let shelf,arena
 import * as T from 'three'
 const $=id=>document.getElementById(id), canvas=$('view')
@@ -157,20 +162,7 @@ function geometryAt(i){
 // Steel includes the chassis. Each subsequent set contributes 13 armour slots.
 async function loadSet(id){
  const file=setMeta[id].file
- let bytes
- if(window.FRAME_ASSETS){
-  const raw=atob(window.FRAME_ASSETS[file])
-  bytes=new Uint8Array(raw.length)
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
- }else{
-  const response=await fetch(new URL('src/'+file,document.baseURI))
-  if(!response.ok)throw new Error(file+' HTTP '+response.status)
-  bytes=new Uint8Array(await response.arrayBuffer())
- }
- // Some hosts already decompress .gz responses in transit.
- const packedModels=bytes[0]===31&&bytes[1]===139
-  ?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  :bytes.buffer
+ const packedModels=await readPack('src/'+file,file)
  const first=id===1?0:1+13*(id-1)
  let start=0
  for(let i=first;i<=id*13;i++){
@@ -261,6 +253,7 @@ async function apply(next){
  if(next.every((v,i)=>v===outfit[i]))return
  $('error').hidden=true
  $('panel').inert=true
+ $('launchField').disabled=true
  $('status').textContent='Loading armour…'
  try{await Promise.all([...new Set(next)].map(ensureSet))}
  catch(err){
@@ -271,6 +264,7 @@ async function apply(next){
   return
  }finally{
   $('panel').inert=false
+  $('launchField').disabled=false
   updateTransport()
  }
  history.push([outfit,last.slice()])
@@ -499,12 +493,13 @@ function moveRobot(now){
 }
 function buildOpponent(kit,load){
  const model=new T.Group(),bones=names.map(()=>new T.Matrix4())
- const outfit=Array(13).fill(kit)
+ const outfit=Array.isArray(kit)?kit.slice():Array(13).fill(kit)
  const parts=[]
  for(let i=0;i<=(kit?13:0);i++){
   const part=pieces[i].clone()
-  part.geometry=geometryAt(i?i+13*(kit-1):0)
-  part.visible=true
+  const set=i?outfit[i-1]:1
+  part.geometry=geometryAt(i?i+13*Math.max(0,set-1):0)
+  part.visible=!i||!!set
   part.material=pieces[i].material.clone()
   part.material.uniforms.bones.value=bones
   part.frustumCulled=false
@@ -612,7 +607,41 @@ function motionControls(){
  updateTransport()
 }
 
+// A new document gives the two modes their own renderer, animation loop and input handlers.
+function navigate(field){
+ const url=new URL(location.href)
+ if(field)url.searchParams.set('mode','valley')
+ else url.searchParams.delete('mode')
+ url.hash=''
+ location.assign(url)
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+async function deploy(){
+ $('loading').hidden=false
+ const opts={alpha:false,antialias:true,powerPreference:'high-performance'}
+ const gl=canvas.getContext('webgl2',opts)
+ if(gl){
+  renderer=new T.WebGLRenderer({canvas,context:gl,...opts})
+  await load()
+  shadow(0,0,6.6,5,.34)
+  for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
+ }
+ const full=outfit.every(id=>id===outfit[0])?outfit[0]:-1
+ const name=full<0?'Custom':full===1?'STEEL-02':variants[full]
+ const loadout=fieldLoad(readGear())
+ return startField({canvas,renderer,name,load:loadout,garage:()=>navigate(false),
+   rig:(kit,gear)=>gl?buildOpponent(kit??outfit,gear):lightRig(gear)})
+}
 async function boot(){
+ if(inValley)return deploy()
+ $('launchField').onclick=()=>navigate(true)
+ if(!canvas.getContext('webgl2',{alpha:true,antialias:true})){
+  $('launchField').disabled=false
+  $('error').hidden=false
+  $('error').textContent='The garage needs WebGL 2. Deploy to valley to play in overhead mode.'
+  $('enter').disabled=true
+  return
+ }
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  renderer.setSize(112,112,false)
  await load()
@@ -630,9 +659,18 @@ async function boot(){
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
  $('showArmour').click()
+ $('launchField').disabled=false
 }
 boot().catch(e=>{
  console.error(e)
+ $('loading').hidden=true
+ if(inValley){
+  $('error').hidden=false
+  $('error').textContent='Valley unavailable. Check the scenery files and reload. '
+  const back=document.createElement('button')
+  back.textContent='Return to garage';back.onclick=()=>navigate(false);$('error').append(back)
+  return
+ }
  $('status').textContent='Garage unavailable'
  $('error').hidden=false
  $('error').textContent=location.protocol==='file:'&&!window.FRAME_ASSETS

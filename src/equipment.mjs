@@ -283,8 +283,8 @@ export function physicalMounts(load){
  })
 }
 const $=id=>document.getElementById(id)
-export function storage({renderer,body,rest,draw,armour,trial}){
- const held={},controls=[],undo=[]
+// Garage and field use the same catalogue, migration and paired-slot rules.
+export function readGear(){
  const saved=()=>{
   try{return JSON.parse(localStorage.getItem(gearKey))||{}}catch{return {}}
  }
@@ -298,6 +298,14 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  if(load.armL===heavyGun||load.armR===heavyGun){load.armL=load.armR=heavyGun}
  for(const key of ['shoulderL','shoulderR'])if(!load[key]){const mapped={salvo:'hail01',tube:'vanguard01'}[savedLoad[key]];if(mapped)load[key]=mapped}
  if(!load.shin){const mapped=[savedLoad.shinL,savedLoad.shinR].find(id=>['speed','damp','jump'].includes(id));if(mapped)load.shin=mapped}
+ return load
+}
+export function rememberGear(load){
+ try{localStorage.setItem(gearKey,JSON.stringify(load));return true}catch{return false}
+}
+export function storage({renderer,body,rest,draw,armour,trial}){
+ const held={},controls=[],undo=[]
+ let load=readGear()
  const count=id=>Object.values(load).filter(x=>x===id).length
  const summary={}
  let lastItem=''
@@ -326,7 +334,7 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   $('gearCount').textContent=used+' / 8 slots'
   $('stow').disabled=!used;$('undoGear').disabled=!undo.length
   for(const [zone,el] of Object.entries(summary))el.textContent=sides(zone).filter(s=>load[zone+s]).length+' / '+sides(zone).length
-  try{localStorage.setItem(gearKey,JSON.stringify(load))}catch{}
+  rememberGear(load)
   draw()
  }
  // Use the same geometry and shader as the mounted item.

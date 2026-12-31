@@ -1,10 +1,47 @@
-# Frame Overdrive
+# Frame Overdrive v0.5
 
 The STEEL-02 garage lets you mix Steel (default), FrameZ and twelve FrameX signature armour sets on a shared black frame. Choose a full set or change each of the 13 slots independently. Pick **Bare** to remove a part.
 
 Serve the project root over HTTP or open the GitHub Pages site with a WebGL 2 browser. The garage loads Steel, FrameZ and any saved outfit at startup. Other sets load when selected. For offline use, follow the rebuild steps below. Your current selection is stored locally when browser storage is available.
 
-## Controls
+## Kestrel Valley
+
+Start in the garage. Choose a full set or mix individual pieces, fit gear in Storage, then choose **Deploy to valley**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The hosted garage and valley share the existing browser keys for armour and equipment. Only the selected Signature packs, Steel and FrameZ are needed for play.
+
+- **P** or the menu button opens the map. Choose **Garage & arena** to return. Each deployment starts a new encounter. Reloading clears the current field position, patrols and uncollected loot. Fitted parts and salvage persist where local storage is available.
+- **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest FrameZ.
+- **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
+- **G** collects drops within five metres. The Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** returns to the hangar and restores your hull.
+- On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
+- **V** or **Valley views** pauses the fight. Compare the bridge, pine grove, skyline and upstream views. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
+
+The 2 × 2 km area has seven encounter sites. Friendly patrols use Steel with blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
+
+### Field equipment
+
+A frame without equipment above the legs gets a temporary right-forearm Striker for that sortie. A deliberately equipped support-only frame retains its modules. Boulder Fist guards automatically. Mechanics Technician repairs live, damaged allies within range. The field uses the arena's charge, heat, range, damage, poses, grip and movement rules. Field magazines add a 1.72 second reload with unlimited reserves. Capacities are per physical emitter, measured in firing cycles. Hail spends one cycle for a four-rocket volley.
+
+| Field equipment | Magazine |
+| --- | --- |
+| Rattler, Colossus | 60 |
+| Ironfang, Lumen | 40 |
+| Needle | 36 |
+| Striker | 30 |
+| Jackal | 24 |
+| Prism | 20 |
+| Spark | 16 |
+| Lance | 15 |
+| Arc | 14 |
+| Pulse, Nova | 10 |
+| Ember, Breach, Furnace | 8 |
+| Scatterjaw | 6 |
+| Chest plasma | 5 |
+| Chest impact | 4 |
+| Hail, Vanguard | 2 |
+
+The original Kestrel test used different numbers for Racing and Cobalt. Its separate test armour key is deliberately ignored. Using the current garage selection prevents those IDs from silently equipping FrameZ or Sovereign X. Old Striker and Nova prototype drops are recognised as their current versions.
+
+## Garage controls
 
 - Drag to rotate. Use the wheel or pinch to zoom.
 - Shift-drag or use two fingers to pan.
@@ -157,7 +194,20 @@ npm install
 npm run build
 ```
 
-The build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep those files with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+
+### Valley assets and checks
+
+The editable scenery is in `art/Valley.blend`. The browser assembles the world from the Blender kit and the terrain, river, atmosphere and lighting modules. The checked-in compressed packs are ready to use. You can regenerate them from the repository root with Node.js 22.12+ and Blender 4.3. Back up manual Blender edits first because the script regenerates the Blender scene and GLB.
+
+```sh
+node art/surfaces.cjs
+node art/weather.cjs
+blender -b -t 4 -P art/valley.py
+node art/pack.cjs
+```
+
+From `src/`, run `node validate-deployment.mjs` for shared loadouts, paired mounts, pack decoding and field support. Run `node validate-valley.mjs` for all seven sites, reload and salvage. Run `node validate-landscape.mjs` and `node validate-graphics.mjs` for the Blender kit, wind, water, graphics and frame pacing. The FPS options are caps. Actual frame rates depend on the device.
 
 ## Model assets
 

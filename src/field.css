@@ -1,0 +1,214 @@
+#loading{position:fixed;inset:0;display:grid;place-content:center;z-index:20;color:#e6ecee;background:#111f29;letter-spacing:.14em;font-weight:800}
+#loading div,.brandline,#region div{display:flex;align-items:center;gap:12px}
+#loading p{font:13px monospace;color:#a9bdc6;letter-spacing:0}
+#loading[hidden],.range #launchField,#field[hidden],#pause [hidden],.fieldmode :is(#rangeBar,#battleTools,#vitals,#combatRead,#station,#score,#keyGuide,#unarmed,#bearing,#mouseAim),.fieldmode.lite :is(#reticle,#aimZ){display:none!important}
+#launchField{position:absolute;right:80px;top:76px;background:#c73e24;color:#fff;padding:10px 16px}
+.fieldmode #arena{--gap:clamp(18px,2.4vw,42px);--glass:#12212af0;--ice:#60efff;--fire:#ff734e;font-family:Arial,sans-serif}
+#field,#markers,#tint{position:absolute;inset:0;pointer-events:none}
+#field{background:linear-gradient(#0a202758,transparent 21%,transparent 72%,#0413238c)}
+#tint{box-shadow:inset 0 0 85px #ef4922aa;opacity:0;transition:opacity .12s}
+#field button,#pause button{border-radius:3px;color:#eef8f8;font-weight:700}
+#field #fieldMenu{position:absolute;top:var(--gap);left:var(--gap);background:var(--glass);width:44px;height:44px;border:1px solid #ffffff38}
+#fieldMenu span{height:2px;box-shadow:0 6px,0 -6px;width:19px;background:currentColor;flex:none}
+#region,#contacts,#readings,#compass,#tips,#notice{position:absolute;text-shadow:0 1px 5px #081e2b,0 1px 12px #081e2bc4;color:white}
+#region{top:var(--gap);left:calc(var(--gap) + 58px)}
+#region div,.brandline{font-size:10px;letter-spacing:.16em;font-weight:800;gap:8px}
+#region i,.brandline i{height:10px;width:4px;box-shadow:6px 0 #ff6536,12px 0 #ff6536;background:#ff6536;margin-right:11px}
+#region strong{display:block;font-weight:800;font-size:27px;letter-spacing:-.04em;margin-top:2px}
+#contacts,#readings,#compass,#tips,#notice{font:700 12px 'Courier New',monospace;letter-spacing:.06em}
+#contacts{left:var(--gap);top:calc(var(--gap) + 61px);font-size:11px;background:var(--glass);border-left:3px solid var(--ice);padding:8px 12px;border-right:3px solid var(--fire)}
+#contacts small{color:#9aabb5;padding:0 4px}
+#friendly{color:var(--ice)}#hostile{color:var(--fire)}
+#readings{left:var(--gap);top:calc(var(--gap) + 100px);font-size:10px;letter-spacing:.14em}
+#compass,#tips,#notice,#field #take{left:50%;transform:translateX(-50%);white-space:pre}
+#compass{top:var(--gap);letter-spacing:.17em;display:flex;gap:10px;align-items:center}
+#compass:before,#compass:after{content:"";width:94px;height:8px;background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 13px);border-top:1px solid #fff9}
+#field #radar{position:absolute;top:var(--gap);right:var(--gap);height:144px;width:144px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #e0f1f4b3;background:#18272be6;box-shadow:0 2px 16px #0515166b}
+#mini{width:100%;height:100%;opacity:.93}
+#field #cargo{position:absolute;right:var(--gap);top:calc(var(--gap) + 156px);padding:0 10px;height:32px;font:700 11px monospace;gap:15px;letter-spacing:.09em;background:var(--glass)}
+#cargo b{color:#ffc758;font-size:14px}
+#hull,#gun{position:absolute;background:var(--glass);bottom:var(--gap);height:73px;padding:16px 20px;width:clamp(205px,21vw,307px);box-shadow:0 3px 20px #1123303d;border-top:1px solid #ffffff42}
+#hull{left:var(--gap);border-left:4px solid var(--ice);clip-path:polygon(0 0,94% 0,100% 21%,100% 100%,0 100%)}
+#hull div,#ammoLine{font:700 11px monospace;letter-spacing:.065em;color:#abc3c9}
+#hull b{font-size:13px;float:right;color:#fff;letter-spacing:0}
+#hull em{background:#233842;display:block;height:10px;margin-top:12px;mask-image:repeating-linear-gradient(90deg,#000 0 9%,transparent 9% 10%)}
+#hull span{display:block;height:100%;background:var(--ice)}
+#gun{right:var(--gap);border-right:4px solid var(--fire);clip-path:polygon(6% 0,100% 0,100% 100%,0 100%,0 21%)}
+#field #weaponTitle{padding:0;height:29px;font-size:18px;letter-spacing:-.04em}
+#field #mag{position:absolute;right:13px;top:16px;padding:0 2px;font:800 28px Arial;letter-spacing:-.04em}
+#field #mag small{font:700 12px monospace;color:#a6b9c3;margin-top:8px}
+#field #aimZ{position:absolute;padding:0 14px;background:var(--glass);bottom:calc(var(--gap) + 82px);right:var(--gap);font:700 12px monospace;height:33px}
+#field #aimZ[aria-pressed=true]{color:var(--ice)}
+#tips{bottom:calc(var(--gap) + 8px);font-size:11px;letter-spacing:0;line-height:20px;background:#0e202ebd;padding:6px 13px}
+#notice{top:18%;font-size:13px;padding:10px;background:#0b202be0}
+#field #take{position:absolute;top:66%;padding:6px 14px;font-weight:700;background:#ffc458;color:#111a20}
+.fieldmode #reticle{top:50%;width:32px;height:32px;border-width:1.5px;box-shadow:0 0 4px #0008,inset 0 0 3px #0006}
+.fieldmode #reticle:before{width:4px;height:4px}
+.fieldmode #reticle.hit:after{content:'×';position:absolute;font:26px Arial;color:#ffcf44;text-shadow:0 1px 3px #022}
+.fieldmode #reticle.tracking{width:43px;height:43px}
+.fieldmode #arena :is(#shoot,#leap,#dash){display:none}
+#pause{color:#f2f4ed;background:#112029;border:1px solid #5d747a;padding:24px;width:min(850px,95vw);max-height:92dvh;overflow:auto;scrollbar-color:#52707a #1b2c36}
+#pause::backdrop{background:#04101aca}
+#mapHead,#mapLayout,#bag>div,#level{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#mapHead{margin-bottom:19px}
+#mapHead h2{font-size:29px;letter-spacing:-.045em;margin:6px 0 0}
+#pause button,#level select{padding:10px 11px;background:#243b45;font:700 13px Arial;border:1px solid #3a545f;color:white}
+#pause button:hover,#field button:hover{filter:brightness(1.34);background-color:#36505a}
+#pause #resume{background:#ff7447;color:#12212c;border:none}
+#mapLayout{align-items:flex-start;gap:25px}
+#travelPanel,#side{width:49%;min-width:0}
+#atlas{width:100%;max-height:41vh;object-fit:contain}
+#actions,#travel{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#level{font:14px Arial;margin-top:10px}
+#level select{border-radius:2px}
+#pause p,#guide,#bag{font:13px/1.55 Arial;color:#bccdd1}
+#pause h3{color:#8dd6dd;margin:18px 0 9px}
+#bag{max-height:133px;overflow:auto;border-block:1px solid #3d5159;padding:8px 0}
+#bag>div{padding:4px 0}
+#bag button{padding:6px 10px}
+@media(max-width:1250px){#tips{display:none}#gun,#hull{width:240px}}
+@media(max-width:835px),(pointer:coarse),(max-height:550px){
+ .fieldmode #arena{--gap:13px}
+ .fieldmode #arena :is(#shoot,#leap,#dash){display:flex;bottom:80px;right:15px;height:64px;width:64px;min-width:0;border-radius:50%;background:#ca4b29cf;border:1px solid #ffffff9c}
+ .fieldmode #arena #leap{right:89px;bottom:81px;width:54px;height:54px;background:var(--glass)}
+ .fieldmode #arena #dash{bottom:153px;width:54px;height:54px;background:var(--glass)}
+ .fieldmode #arena #drivePad{bottom:80px;width:106px;height:106px}
+ #field #aimZ{bottom:148px;right:80px;height:39px;font-size:10px;margin:0}
+ #field #radar{width:96px;height:96px}
+ #field #cargo{top:114px;font-size:9px;padding:0 9px;gap:5px;height:29px}
+ #hull,#gun{height:49px;width:calc(50% - 20px);max-width:220px;padding:9px 10px}
+ #hull em{margin-top:8px;height:7px}
+ #hull div,#ammoLine{font-size:9px;letter-spacing:0}
+ #hull b{font-size:10px}
+ #field #weaponTitle{font-size:13px;height:20px}
+ #field #mag{font-size:19px;top:4px;right:7px}
+ #field #mag small{font-size:10px}
+ #compass{font-size:10px}#compass:before,#compass:after{display:none}
+ #region strong{font-size:20px}#region div{font-size:9px}
+ #contacts{top:64px;font-size:9px;padding:6px}
+ #readings{top:93px;font-size:9px}
+ #notice{top:25%;font-size:11px}
+ #field #take{top:60%;font-size:12px}
+}
+@media(max-width:650px){
+ #mapLayout{display:block}#travelPanel,#side{width:auto}
+ #pause{padding:16px}#side{margin-top:18px}
+ #compass{display:none}#mapHead h2{font-size:22px}.brandline{font-size:8px;letter-spacing:.07em}
+ #pause #resume{white-space:nowrap}#pause button{font-size:12px}
+}
+@media(max-width:375px){#hull div{font-size:0}#hull b{float:none}#hull em{margin-top:4px}#field #weaponTitle{font-size:11px}#field #mag small{display:none}}
+@media(orientation:landscape) and (max-height:550px){
+ .fieldmode #arena #drivePad{bottom:15px;width:94px;height:94px}
+ .fieldmode #arena #shoot{bottom:16px}
+ .fieldmode #arena #leap{bottom:23px}
+ .fieldmode #arena #dash{bottom:89px}
+ #field #aimZ{bottom:87px}
+ #hull,#gun{width:164px;bottom:8px}
+ #hull{left:calc(50% - 168px)}#gun{right:calc(50% - 168px)}
+ #field #radar{width:72px;height:72px}
+ #field #cargo{right:94px;top:13px}
+ #readings{display:none}#notice{top:17%}
+}
+
+@media(min-width:1251px){#tips{bottom:12px;font-size:10px}}
+@media(min-width:836px) and (max-width:1250px) and (min-height:551px) and (pointer:fine){
+ #tips{display:block;width:calc(100vw - 560px);white-space:normal;text-align:center;padding:4px;font-size:10px;line-height:1.4}
+}
+
+@media(prefers-reduced-motion:reduce){#tint{transition:none}}
+
+/* The region map and graphics share a pause dialog and the Resume action. */
+#mapLayout[hidden],#graphicsPanel[hidden]{display:none!important}
+#mapHead{position:sticky;top:-24px;z-index:3;background:#112029;padding-block:12px;margin-bottom:8px}
+#menuTools,#graphicsFoot{display:flex;align-items:center;gap:8px}
+#pause #graphicsTab{border-color:#7999a2;color:#edfafb}
+#graphicSets{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+#graphicSets h3{font:700 12px monospace;text-transform:uppercase;letter-spacing:.12em;border-bottom:1px solid #354c58;padding-bottom:9px}
+#graphicSets label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-block:5px;font:14px Arial;margin:0}
+#graphicSets select{border:1px solid #4c6571;border-radius:2px;background:#20343f;color:#fff;padding:9px;width:47%;min-width:123px;font:700 13px Arial;min-height:39px}
+#pause :focus-visible{outline:2px solid #8fd9ef;outline-offset:2px}
+#pause #bufferStats{font:13px/1.55 monospace;color:#91dfef;border-top:1px solid #354c58;padding-top:12px}
+#graphicsFoot{justify-content:space-between;font:13px/1.4 Arial;color:#c4d6db}
+#graphicsFoot button{white-space:nowrap}
+@media(max-width:650px){
+ #graphicSets{grid-template-columns:1fr;gap:0}
+ #mapHead{top:-16px;gap:5px}
+ #menuTools{gap:4px}
+ #pause #mapHead button{padding:10px 8px}
+ #mapHead .brandline{display:none}
+ #mapHead h2{font-size:19px;margin:0}
+ #graphicSets h3{margin:10px 0 5px}
+ #graphicsFoot{font-size:12px}
+}
+@media(max-width:375px){#mapHead h2{font-size:16px}#menuTools button{font-size:11px}}
+
+/* The field camera and game HUD stay parked during a valley view. */
+.fieldmode.visiting #arena{display:none!important}
+#actions #lookRiver{grid-column:1/-1;color:#95e4f4}
+#scenic[hidden]{display:none}
+#scenic{
+ position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:max(15px,env(safe-area-inset-bottom));
+ display:flex;gap:12px;align-items:flex-end;padding:10px 12px;
+ background:#0b1822ed;border-top:2px solid #86d8ec;box-shadow:0 3px 12px #0004;
+ color:#a9d4e4;font:700 11px/1.4 monospace;letter-spacing:1.1px;text-transform:uppercase;
+}
+#scenic label{display:grid;gap:4px}
+#scenic select,#scenic button{
+ font:700 14px Arial;border:1px solid #54717d;color:#fff;background:#20343f;padding:0 12px;
+ height:42px;border-radius:2px;cursor:pointer;letter-spacing:0;text-transform:none
+}
+#scenic button{background:#ffbd61;color:#132631;border-color:transparent}
+#scenic :focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:480px){
+ #scenic{gap:6px;padding:8px}
+ #scenic select,#scenic button{font-size:13px;padding:0 6px}
+}
+@media(max-width:330px){
+ #scenic{gap:3px;padding:5px}
+ #scenic select,#scenic button{font-size:12px;padding:0 3px}
+}
+
+/* Deployment and field telemetry. Keep the arena HUD independent. */
+#launchField,#enter{width:132px}
+#launchField{min-height:42px;gap:3px;padding-inline:5px}
+#launchField:hover{background:#ae351c}
+#launchField:disabled{cursor:wait}
+#fieldSupport{position:absolute;left:var(--gap);bottom:calc(var(--gap) + 82px);background:var(--glass);padding:9px 12px;color:#80efc2;font:700 12px monospace}
+#thermal{position:absolute;bottom:0;left:0;height:3px;max-width:100%}
+#field #weaponTitle,#field #ammoLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 77px);display:block;text-align:left}
+#field #ammoLine{max-width:100%;letter-spacing:0}
+#field #mag{top:26px}
+#pause #fitted{color:#b6e5ee;font:13px/1.45 Arial;margin:12px 0 5px}
+#frameName{display:inline-block;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:835px),(pointer:coarse),(max-height:550px){
+ #field #mag{top:19px}
+ #field #weaponTitle{max-width:calc(100% - 58px)}
+ #fieldSupport{bottom:auto;top:117px;font-size:10px;padding:6px 8px}
+}
+@media(max-width:835px),(max-height:550px){
+ #launchField,#enter{width:114px}
+ #launchField{min-height:36px;right:57px;top:57px;font-size:12px}
+}
+@media(max-width:375px){
+ #field #weaponTitle{max-width:calc(100% - 38px)}
+ #field #mag{top:16px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #fieldSupport{top:80px;left:12px}
+}
+
+@media(max-width:490px){
+ #enter{top:14px;right:57px;width:106px}
+ #launchField{right:14px;top:57px;width:106px}
+}
+@media(max-width:375px){
+ #enter{font-size:11px;right:56px;width:85px;padding:0 5px}
+ #enter span,#launchField span{display:none}
+ #launchField{width:85px;top:57px}
+ header .eyebrow{font-size:8px;letter-spacing:.04em}
+ header h1{font-size:21px}
+}
+@media(max-width:720px) and (orientation:landscape) and (max-height:550px){
+ #launchField{right:14px;width:88px}
+ #launchField span{display:none}
+}

@@ -100,6 +100,7 @@ export function effects(scene,onHit){
   }
  }
  function finish(s,target){
+  s.ended=true
   const k=s.spec.kind
   for(const m of s.nodes){
    if(k==='beam'||k==='spread'||k==='tracer'||k==='blade')mark(m,k==='blade'?.19:k==='beam'?.145:.059,k==='blade'?1.15:1)

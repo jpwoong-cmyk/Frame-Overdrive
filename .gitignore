@@ -3,3 +3,8 @@ node_modules
 *.blend[0-9]*
 
 /offline/
+
+# Intermediate world files made by the Blender and texture scripts
+/art/Valley.glb
+/art/surfaces.bin
+/art/weather.bin

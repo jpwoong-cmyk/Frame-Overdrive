@@ -2,17 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frame Overdrive · FrameX Signature Armour Collection</title>
+<title>Frame Overdrive v0.5 · Garage &amp; Kestrel Valley</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
+<div id="loading" role="status" hidden><div><i></i> FRAME OVERDRIVE</div><p>Deploying to Kestrel Valley…</p></div>
 <main>
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
-  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE</div><h1 id="factionName">STEEL-02</h1><small id="status"></small></header>
+  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE · v0.5</div><h1 id="factionName">STEEL-02</h1><small id="status"></small></header>
   <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
+<button id="launchField" aria-label="Deploy to valley" disabled>Deploy<span> to valley</span></button>
 <button id="enter" aria-label="Enter test arena">Test arena <span>→</span></button>
 <section id="arena" aria-label="Test arena" hidden>
+ <section id="field" hidden>
+ <div id="tint"></div>
+ <canvas id="markers" aria-hidden="true"></canvas>
+ <button id="fieldMenu" aria-label="Pause and open field menu"><span></span></button>
+ <div id="region"><div><i></i>FRAME OVERDRIVE</div><strong id="location">Kestrel Valley</strong></div>
+ <div id="contacts"><span id="friendly">2</span> FRAMEX <small> / </small> FRAMEZ <span id="hostile">2</span></div>
+ <div id="compass"></div>
+ <button id="radar" aria-label="Open map and fast travel"><canvas width="320" height="320" id="mini"></canvas></button>
+ <button id="cargo">SALVAGE <b>00</b></button>
+ <div id="readings"></div>
+ <div id="hull"><div><strong id="frameName">STEEL-02</strong> <b id="hp" aria-label="Hull health"></b></div><em><span></span></em></div>
+ <div id="fieldSupport" hidden></div>
+ <div id="gun"><div id="thermal" hidden></div><div id="ammoLine"></div><button id="weaponTitle" title="Cycle weapon (E)" aria-label="Cycle weapon"></button><button id="mag" title="Reload (R)" aria-label="Reload"></button></div>
+ <div id="notice" aria-live="polite"></div>
+ <button id="take" hidden></button>
+ <button id="aimZ" title="Lock nearest FrameZ (Q)">Q &nbsp; LOCK</button>
+ <div id="tips"></div>
+</section>
  <div id="rangeBar">
   <button id="exitRange">← Garage</button>
   <button id="resupply">Storage</button>
@@ -109,6 +129,49 @@
   <div class="note">Select a name to inspect. L / R follow the robot.</div>
  </section></aside>
 </main>
+<section id="scenic" aria-label="Valley views, battle paused" hidden>
+ <label>View<select id="vantage"><option value="0">River bridge</option><option value="1">Pine grove</option><option value="2">Skyline</option><option value="3">Upstream</option></select></label>
+ <label>Wind<select id="scenicWind"><option value="0">Calm</option><option value="1">Breeze</option><option value="1.75">Gusts</option></select></label>
+ <button id="backToField" title="Return to the battle (V)">Return</button>
+</section>
+<dialog id="pause" aria-labelledby="mapTitle">
+ <div id="mapHead"><div><div class="brandline"><i></i> FRAME OVERDRIVE &nbsp; / &nbsp; v0.5</div><h2 id="mapTitle">Kestrel Valley</h2></div>
+ <div id="menuTools"><button id="graphicsTab" aria-controls="graphicsPanel" aria-expanded="false">Graphics</button>
+ <button id="resume">Resume &nbsp; ×</button></div></div>
+ <div id="mapLayout">
+  <div id="travelPanel"><canvas id="atlas" width="624" height="624" aria-label="Region map"></canvas><p>Fast travel to a numbered location to start a new skirmish.</p><div id="travel"></div></div>
+  <div id="side">
+   <div id="actions"><button id="recall">Return to HQ</button><button id="newBattle">Reset patrols</button><button id="workshop">Garage &amp; arena</button><button id="mute">Sound on</button><button id="lookRiver">Valley views &nbsp; · &nbsp; V</button></div>
+   <p id="fitted"></p>
+   <p id="perf"></p>
+   <h3>Salvage <strong id="countBag"></strong></h3><div id="bag"></div>
+   <h3>Field controls</h3><div id="guide"></div>
+  </div>
+ </div>
+ <section id="graphicsPanel" hidden aria-label="Field graphics settings">
+  <div id="graphicSets">
+   <section>
+    <h3>Rendering</h3>
+    <label>Frame rate<select data-option="fps" id="frameCap"><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label>
+    <label>Render quality<select data-option="render" id="resolution"><option value="0">Performance</option><option value="1">Balanced</option><option value="2">High</option></select></label>
+    <label>Smart smoothing<select data-option="smooth" id="smooth" aria-describedby="smoothHelp"><option value="1">Auto</option><option value="0">Off</option></select></label>
+    <label>Reflections<select data-option="reflections" id="reflections"><option value="0">Simple</option><option value="1">Live</option></select></label>
+    <label>Wind<select data-option="wind" id="wind"><option value="0">Calm</option><option value="1">Breeze</option><option value="1.75">Gusts</option></select></label>
+    <p id="smoothHelp"></p>
+   </section>
+   <section>
+    <h3>Environment</h3>
+    <label>Mesh detail<select data-option="mesh" id="meshDetail"><option value="0">Standard</option><option value="1">Detailed</option></select></label>
+    <label id="level">View distance<select data-option="distance" id="quality"><option value="0">Near</option><option value="1">Balanced</option><option value="2">Far</option></select></label>
+    <label>Backlight<select data-option="backlight" id="backlight"><option value="0">Off</option><option value="0.5">Low</option><option value="1">Natural</option><option value="1.35">Strong</option></select></label>
+    <label>Shading<select data-option="shading" id="surfaceShading"><option value="0">Basic</option><option value="1">Detailed</option></select></label>
+    <label>World shadows<select data-option="shadows" id="worldShadows"><option value="0">Off</option><option value="1">Crisp</option><option value="2">Soft</option></select></label>
+   </section>
+  </div>
+  <p id="bufferStats" aria-live="polite"></p>
+  <div id="graphicsFoot"><span>Saved on this device. Resume to see changes.</span><button id="restoreGraphics">Reset graphics</button></div>
+ </section>
+</dialog>
 <!--OFFLINE-->
 <script>/*SCRIPT*/</script>
 </body>
