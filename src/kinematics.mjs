@@ -10,6 +10,7 @@ const diff=(a,b)=>a.clone().sub(b)
 const delta=(a,b)=>new Q().setFromUnitVectors(a.normalize(),b.normalize())
 const down=new V(0,-1,0)
 const unit=new V(1,1,1)
+const upperBody=names.filter(k=>/^(Spine|Head|Guard|UpperArm|Forearm|Hand)/.test(k))
 export const modes={
  idle:{label:'Idle',frames:132,stride:0},walk:{label:'Walk',frames:66,stride:1.46},
  run:{label:'Run',frames:40,stride:3.04},aim:{label:'Aim',frames:120,stride:0},
@@ -33,11 +34,14 @@ export function solve(mode,t,gear={},live){
  }
  const link=(from,to)=>rest[to].clone().applyMatrix4(matrices[from])
  const swing=(k,end,at,to)=>put(k,at,delta(diff(rest[end],rest[k]),diff(to,at)))
- const run=mode==='run'||mode==='runFire',walk=mode==='walk',moving=run||walk
+ const run=mode==='run'||mode==='runFire',walk=mode==='walk'
+ const moving=run||walk||(mode==='idle'&&live?.sprintBlend!==undefined)
+ const sprint=moving?(live?.sprintBlend??Number(run)):0
+ const gait=(slow,fast)=>lerp(slow,fast,sprint)
  const cycle=(mode==='runFire'?2*t:t)%1
- const beat=tau*cycle,breath=sin(t*tau),stance=run?.34:.61
+ const beat=tau*cycle,breath=sin(t*tau),stance=gait(.61,.34)
  // Keep the same gait phase through acceleration, pivot, braking and aim.
- const weight=live?.runWeight??1,turn=live?.turn||0,look=live?.look||0
+ const weight=jumping?1:(live?.runWeight??1),turn=live?.turn||0,look=live?.look||0
  const restWave=live?.runWeight!==undefined?sin(live.time*tau/2.2):breath
  const firing=mode==='fire'||mode==='runFire'
  const trigger=mode==='runFire'?(t*2)%1:t
@@ -47,42 +51,36 @@ export function solve(mode,t,gear={},live){
  const recoil=(1-.25*(gear.damp||0))* (live?.recoil??(firing&&dt>=0?smooth(dt,0,.046)*Math.exp(-12*Math.max(0,dt-.046))*cos(18*(dt-.046))*(1-smooth(dt,.4,.53)):0))
  const swingWave=cos(beat+.14)
  const stand=1.358+.014*restWave-.051*brace+altitude-compress-.092*air
- const height=run?lerp(stand,1.234-.114*cos(2*beat-1.99),weight):walk?1.319-.031*cos(2*beat-.55):stand
- const hips=new V(moving?lerp(.015*restWave,(run?.048:.091)*sin(beat+.31),weight):.015*breath,height,.006-.043*recoil*(live&&moving?0:1))
- const hipYaw=moving?-(run?.15:.105)*swingWave*weight:-aimSide*brace*.086
+ const height=moving?lerp(stand,gait(1.319-.031*cos(2*beat-.55),1.234-.114*cos(2*beat-1.99)),weight):stand
+ const hips=new V(moving?lerp(.015*restWave,gait(.091,.048)*sin(beat+.31),weight):.015*breath,height,.006-.043*recoil*(live&&moving?0:1))
+ const hipYaw=moving?-gait(.105,.15)*swingWave*weight:-aimSide*brace*.086
  put('Hips',hips,rotate(0,hipYaw,moving?.038*sin(beat-.68)*weight:0))
- const lean=run?lerp(.026+.016*restWave,.36+.033*sin(beat*2),weight):walk?.112+.017*sin(beat*2):.026+.016*breath
- const twist=(moving?lerp(.033*restWave,(run?.3:.17)*swingWave,weight):.033*breath)*(1-.85*brace)-aimSide*(.34*brace-.15*recoil)+.24*look
+ const lean=moving?lerp(.026+.016*restWave,gait(.112+.017*sin(beat*2),.36+.033*sin(beat*2)),weight):.026+.016*breath
+ const twist=(moving?lerp(.033*restWave,gait(.17,.3)*swingWave,weight):.033*breath)*(1-.85*brace)-aimSide*(.34*brace-.15*recoil)+.24*look
  const chest=rotate(lean+compress*.89+brace*.065-.145*recoil,twist,moving?-.05*sin(beat)*weight-.085*turn:-.016*brace)
  put('Spine',link('Hips','Spine'),chest)
- put('Head',link('Spine','Head'),rotate((run?lerp(.02,.081,weight):.02)+.2*lean+.015*cos(2*beat)-.043*recoil-(live?.elevation||0)*.8,twist*.18+.08*brace*aimSide+.68*look,-.015*restWave-.03*turn))
+ put('Head',link('Spine','Head'),rotate(lerp(.02,.081,sprint*weight)+.2*lean+.015*cos(2*beat)-.043*recoil-(live?.elevation||0)*.8,twist*.18+.08*brace*aimSide+.68*look,-.015*restWave-.03*turn))
  for(const side of [1,-1]){
   const name=k=>k+(side===1?'.L':'.R')
   const thigh=name('Thigh'),shin=name('Shin'),foot=name('Foot')
   const hip=link('Hips',thigh)
   const phase=(cycle+(side===1?0:.5))%1
-  const stride=run?3.04:1.46,range=stride*stance
+  const stride=gait(1.46,3.04),range=stride*stance
   const u=clamp((phase-stance)/(1-stance),0,1)
   // Constant ground speed through support. Smooth swing with matched boundary velocity.
   const travel=range*.5-stride*phase+stride*smooth(u,0,1)
-  const lift=(run?.082:0)*sin(PI*u)+(run?.20:.17)*sin(PI*u)**2*(1+.77*cos(PI*u))
-  const toe=(run?.88:.44)*smooth(phase,stance*.62,stance+(1-stance)*.32)*(1-smooth(u,.24,.77))
-  const heel=(run?.07:.17)*(1-smooth(phase,0,.12)+smooth(u,.77,1))
-  const lateral=live?.stepSide||0,forward=live?.stepForward??1
-  const tilt=moving?(toe-heel)*Math.abs(forward)*weight:0
+  const lift=(.082*sprint)*sin(PI*u)+gait(.17,.20)*sin(PI*u)**2*(1+.77*cos(PI*u))
+  const toe=gait(.44,.88)*smooth(phase,stance*.62,stance+(1-stance)*.32)*(1-smooth(u,.24,.77))
+  const heel=gait(.17,.07)*(1-smooth(phase,0,.12)+smooth(u,.77,1))
+  const tilt=moving?(toe-heel)*weight:0
   const support=(tilt>0?.556:.32)*abs(sin(tilt))+.307*cos(tilt)
-  const ankle=new V(side*(run?.318:walk?.353:.498),support+(moving?lift:0)+altitude+air*(.063+.035*side),moving?travel-(run?.16:0)*sin(PI*u)**2:-aimSide*side*.13*brace+air*.113*side)
-  if(live?.runWeight!==undefined){
+  const ankle=new V(side*(moving?gait(.353,.318):.498),support+(moving?lift:0)+altitude+air*(.063+.035*side),moving?travel-(.16*sprint)*sin(PI*u)**2:-aimSide*side*.13*brace+air*.113*side)
+  if(moving&&live?.runWeight!==undefined){
    const pivot=abs(turn)*(1-weight)
    const swing=sin(PI*u)**2
    ankle.x=lerp(side*.427,ankle.x,weight)
    ankle.y=support+lift*weight+.135*pivot*swing
    ankle.z=lerp(-aimSide*side*.1*brace,ankle.z,weight)-side*turn*(1-weight)*travel*.32
-  }
-  // Short side steps let a strafing robot face its opponent without crossing its feet.
-  if(moving&&live?.stepForward!==undefined){
-   ankle.x+=.17*lateral*Math.tanh(ankle.z*4)
-   ankle.z*=forward
   }
   const lenA=rest[thigh].distanceTo(rest[shin]),lenB=rest[shin].distanceTo(rest[foot])
   const axis=diff(ankle,hip)
@@ -105,11 +103,11 @@ export function solve(mode,t,gear={},live){
   const wave=side*cos(beat-.33)
   const shot=side===aimSide||(gear.left&&gear.right)
   // Build the elbow and wrist from fixed length links. Keep the pauldron clear of the visor.
-  const raise=moving?(run?.91:.49)*wave+(run?.205:.11):.035+.04*breath+compress*2.4-air*(.53+.43*side)
-  const flex=run?1.4-.18*wave:walk?.52+.18*wave:.32+.036*breath+(.29+.27*side)*air
+  const raise=moving?gait(.49,.91)*wave+gait(.11,.205):.035+.04*breath+compress*2.4-air*(.53+.43*side)
+  const flex=moving?gait(.52+.18*wave,1.4-.18*wave):.32+.036*breath+(.29+.27*side)*air
   const arm=lerp(lerp(.035+.04*restWave,raise,weight),shot?-1.11+.41*recoil:.45,brace)
   const elbowAngle=lerp(lerp(-.285,raise-flex,weight),shot?-1.99+.126*recoil:-.67,brace)
-  const spread=lerp(run?.372:.332+air*.65,shot?.135:.45,brace)
+  const spread=lerp(gait(.332,.372)+air*.65,shot?.135:.45,brace)
   const aDir=down.clone().applyQuaternion(rotate(arm,twist*.4,side*spread))
   const fDir=down.clone().applyQuaternion(rotate(elbowAngle,twist*.43,side*.126))
   if(brace){
@@ -127,6 +125,17 @@ export function solve(mode,t,gear={},live){
   const handRot=delta(diff(rest[hand],rest[fore]),fDir.clone())
   put(hand,wrist,handRot)
   put(name('Guard'),shoulder,rotate(arm*.26,twist*.4,side*(.04+brace*.07)))
+ }
+ // Rotate the rigid upper assembly at the waist. Armour, hit volumes and
+ // muzzle transforms all use the same joint positions and matrices.
+ if(live?.swivel){
+  const pivot=p.Spine
+  const swivel=new M().makeRotationY(live.swivel)
+  swivel.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(swivel)))
+  for(const key of upperBody){
+   matrices[key].premultiply(swivel)
+   p[key].applyMatrix4(swivel)
+  }
  }
  return {matrices,p,brace,recoil,air}
 }

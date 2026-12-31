@@ -43,13 +43,6 @@ export function hitZones(state,model){
  }
  return boxes
 }
-export function strideDirection(state,angle){
- state.facing=angle
- const velocity=state.velocity,ratio=1/Math.max(.01,velocity.length())
- state.stepSide=(velocity.x*Math.cos(angle)-velocity.z*Math.sin(angle))*ratio
- state.stepForward=(velocity.x*Math.sin(angle)+velocity.z*Math.cos(angle))*ratio
-}
-
 export function createRival(rig,x=1.85){
  const bot=fighter(x,-5),arms=magazines(rig.gear.mounts())
  const {model,pose}=rig

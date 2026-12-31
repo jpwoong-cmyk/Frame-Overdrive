@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {Group,Vector3} from 'three'
 import {fitOpponent} from './equipment.mjs'
 import {rest,solve} from './kinematics.mjs'
-import {profiles,launch,stepShots,magazines,firstHit} from './range.mjs'
+import {drive,profiles,launch,stepShots,magazines,firstHit} from './range.mjs'
 import {fighter,damage,registerHit,maxHP,hitZones,createRival} from './combat.mjs'
 
 function rig(load,kit=2){
@@ -79,12 +79,65 @@ hitZones(hero,player.model)
 assert(!firstHit(new Vector3(0,1,0),new Vector3(0,1,20),hero.boxes))
 console.log('Passed KO, reset, no return fire in stationary mode and jumping over a shot.')
 
-for(const mode of ['walk','run'])for(let f=0;f<90;f++)for(let n=0;n<16;n++){
- const a=n*Math.PI/8
- const {p,matrices}=solve(mode,f/90,{}, {stepSide:Math.sin(a),stepForward:Math.cos(a),brace:.8,recoil:.4})
- for(const side of ['.L','.R']){
-  const point=rest['Shin'+side].clone().applyMatrix4(matrices['Thigh'+side])
-  assert(point.distanceTo(p['Shin'+side])<1e-6,'disconnected knee')
+// Check actual movement and posed joints together. A connected skeleton alone
+// won't catch a forward-facing character that slides sideways on the floor.
+const up=new Vector3(0,1,0)
+const forward=yaw=>new Vector3(Math.sin(yaw),0,Math.cos(yaw))
+for(const sprint of [false,true])for(const firing of [false,true])for(let n=0;n<16;n++){
+ const camera=2.94,dir=forward(camera+n*Math.PI/8),state=fighter(0,0)
+ let min=Infinity,max=-Infinity
+ for(let i=0;i<72;i++){
+  state.time+=1/60
+  const {mode,phase}=drive(state,1/60,dir,sprint,false,0,22,camera,firing)
+  state.brace=Number(firing)
+  const {p,matrices}=solve(mode,phase,{right:true},state)
+  for(const side of ['.L','.R']){
+   for(const [a,b] of [['Thigh','Shin'],['Shin','Foot'],['UpperArm','Forearm'],['Forearm','Hand']]){
+    assert(rest[b+side].clone().applyMatrix4(matrices[a+side]).distanceTo(p[b+side])<1e-6,a+' detached')
+   }
+  }
+  if(i<24)continue
+  assert(forward(state.heading).dot(dir)>.999,'legs not facing travel')
+  assert(forward(state.facing).dot(firing?forward(camera):dir)>.999,'torso facing error')
+  if(firing){
+   const barrel=p['Hand.R'].clone().sub(p['Forearm.R']).normalize().applyAxisAngle(up,state.heading)
+   assert(barrel.dot(forward(camera))>.96,'weapon off aim')
+  }
+  const stride=p['Foot.L'].clone().sub(p.Hips).applyAxisAngle(up,state.heading).dot(dir)
+  min=Math.min(min,stride);max=Math.max(max,stride)
  }
+ assert(max-min>.74,'shortened stride in direction '+n)
 }
-console.log('Passed walking and sprinting in 16 directions while firing.')
+console.log('Passed full player strides and independent weapon aim in 16 directions, walking and sprinting.')
+
+function reverse(hz){
+ const state=fighter(0,0),aim=Math.PI
+ let heading=aim
+ for(let i=0;i<hz*2;i++){
+  state.time+=1/hz
+  const dir=new Vector3(i<hz?1:-1,0,0)
+  drive(state,1/hz,dir,true,false,1,22,aim,true)
+  assert(forward(state.heading).angleTo(forward(heading))<=18/hz+1e-6,'abrupt pivot')
+  assert(forward(state.facing).dot(forward(aim))>.999,'aim drift on reversal')
+  heading=state.heading
+ }
+ assert(forward(heading).x<-.999)
+ for(let i=0;i<hz;i++){
+  state.time+=1/hz
+  drive(state,1/hz,new Vector3(),false,false,0,22,aim,false)
+ }
+ assert(forward(state.heading).dot(forward(aim))>.999,'idle facing')
+ return state.position
+}
+const reference=reverse(60)
+for(const hz of [20,30,120])assert(reverse(hz).distanceTo(reference)<.12)
+const jumper=fighter(0,0)
+let peak=0
+for(let i=0;i<80;i++){
+ jumper.time+=1/60
+ const move=drive(jumper,1/60,new Vector3(1,0,0),true,i===3,0,22,Math.PI,true)
+ const pose=solve(move.mode,move.phase,{jump:1},jumper)
+ peak=Math.max(peak,pose.p['Foot.L'].y)
+}
+assert(peak>3&&jumper.jump===null,'boosted jump while turning')
+console.log('Passed reversal, braking, idle, jump and aim stability at 20–120 Hz.')

@@ -46,6 +46,8 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | Reset | R | Reset |
 | Leave | Garage, or Esc outside mouse capture | Garage |
 
+Your frame turns into each step, including sideways and backward inputs. While firing, the upper body tracks the crosshair independently of the legs. Reversing direction triggers a short pivot.
+
 Entering the arena with a mouse starts free look. If the browser blocks pointer lock, moving across the canvas still turns the camera. Use Esc to reach the controls, then M or click the playfield to resume. The garage keeps its drag-to-rotate controls. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
 
 | Mount | Firing behaviour |

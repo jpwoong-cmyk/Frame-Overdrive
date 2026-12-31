@@ -5,7 +5,7 @@ import {magazines,drive,firstHit,launch,livePose} from './range.mjs'
 import {rangeInput} from './controls.mjs'
 import {effects} from './shots.mjs'
 import {studio} from './studio.mjs'
-import {fighter,createRival,hitZones,damage,strideDirection} from './combat.mjs'
+import {fighter,createRival,hitZones,damage} from './combat.mjs'
 import {damageUI} from './damage-ui.mjs'
 import {colours} from './equipment.mjs'
 const V=T.Vector3,$=id=>document.getElementById(id)
@@ -137,21 +137,17 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   const pad=input.read(),gear=shelf.effects()
   const forward=new V(Math.sin(angle),0,-Math.cos(angle)),right=new V(-forward.z,0,forward.x)
   const wish=forward.clone().multiplyScalar(pad.y).addScaledVector(right,pad.x)
-  const move=drive(state,dt,wish,pad.sprint,pad.jump,gear.speed,22)
+  const aimYaw=Math.atan2(forward.x,forward.z)
+  const firing=arms.length>0&&(pad.fire||arms.some(m=>m.queued))
+  const move=drive(state,dt,wish,pad.sprint,pad.jump,gear.speed,22,aimYaw,firing)
+  body.rotation.y=state.heading
   const pos=state.position
   state.flash*=Math.exp(-dt*13)
   rival.bot.flash*=Math.exp(-dt*13)
   if(!duel)stage.update(state.time,pos,dt)
   const selected=guns.value
   state.pitch=slope
-  const facing=Math.atan2(forward.x,forward.z)
-  const running=state.velocity.lengthSq()>.08
-  const desired=!look.enabled()&&running&&state.time>state.braceUntil&&!pad.fire?Math.atan2(state.velocity.x,state.velocity.z):facing
-  const turn=desired-body.rotation.y
-  body.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(look.enabled()||pad.fire||!state.gait?1:1-Math.exp(-dt*17))
-  state.gaze=Math.sin(facing-body.rotation.y)
   state.elevation=-slope
-  strideDirection(state,body.rotation.y)
   const live=livePose(state,arms,selected,gear,posePlayer,move,pad.fire,dt)
   body.position.copy(pos);body.updateMatrixWorld(true)
   if(duel){

@@ -1,3 +1,4 @@
+import {MathUtils} from 'three'
 import {animateEyes} from './optics.mjs'
 // Timing in seconds and distances in game units. Each physical mount has its own timer.
 export const profiles={
@@ -74,30 +75,63 @@ export function pathPoint(shot,t){
  return pos
 }
 
-// Player movement is measured on the floor. The skeleton supplies vertical motion.
-export function drive(state,delta,wish,sprint,jump,speed,limit){
+// Mouse yaw is the sight line. The legs steer into actual travel, even when
+// firing. Brake into a pivot on a reversal instead of sliding across the floor.
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const {clamp,lerp,smoothstep}=MathUtils
+export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=false){
  if(jump&&state.jump===null)state.jump=0
  if(state.jump!==null){
   state.jump+=delta/1.08
   if(state.jump>=1)state.jump=null
  }
- const throttle=Math.min(1,wish.length())
- const pace=sprint?7.25*(1+.12*speed):3.3
- const velocity=state.velocity
- velocity.lerp(wish.clone().normalize().multiplyScalar(throttle*pace),1-Math.exp(-delta*(state.jump===null?16:7)))
- if(velocity.lengthSq()<.0004)velocity.setScalar(0)
- const before=state.position.clone()
- state.position.addScaledVector(velocity,delta)
- for(const axis of ['x','z']){
-  if(Math.abs(state.position[axis])>limit){
-   state.position[axis]=Math.sign(state.position[axis])*limit
-   velocity[axis]=0
+ const {velocity,position}=state
+ const pace=sprint?7.25*(1+.12*boost):3.3
+ const goal=wish.clone().clampLength(0,1).multiplyScalar(pace)
+ const steps=Math.max(1,Math.ceil(delta*90)),dt=Math.max(delta,1e-6)/steps
+ state.heading??=aim
+ const airborne=state.jump!==null
+ let travel=0
+ for(let i=0;i<steps;i++){
+  velocity.lerp(goal,1-Math.exp(-dt*(airborne?7:16)))
+  for(const axis of ['x','z']){
+   if(Math.abs(position[axis])>=limit&&position[axis]*velocity[axis]>0)velocity[axis]=0
   }
+  if(velocity.lengthSq()<.0004)velocity.setScalar(0)
+  const speed=velocity.length()
+  const heading=speed>.18?Math.atan2(velocity.x,velocity.z):aim
+  const error=wrap(heading-state.heading)
+  const rotation=clamp(error*(1-Math.exp(-dt*28)),-18*dt,18*dt)
+  state.heading=wrap(state.heading+rotation)
+  state.turn=lerp(state.turn||0,clamp(rotation/dt/9,-1,1),1-Math.exp(-dt*16))
+  const aligned=Math.cos(error-rotation)
+  const push=airborne?1:smoothstep(aligned,0,.96)
+  const x=position.x,z=position.z
+  position.addScaledVector(velocity,dt*push).clampScalar(-limit,limit)
+  const distance=Math.hypot(position.x-x,position.z-z)
+  travel+=distance
+  const rate=distance/dt
+  state.runWeight=smoothstep(rate,0,1.9)
+  state.sprintBlend=smoothstep(rate,3.3,6.55)
+  const stride=lerp(1.46,3.04,state.sprintBlend)
+  const pivot=(1-state.runWeight)*Math.abs(rotation)/Math.PI
+  if(!airborne)state.gait=(state.gait+distance/stride+pivot)%1
+  // Swivel the upper assembly independently. Keep the barrel on target
+  // through recoil and the remaining rounds of a burst.
+  const tracking=firing||state.time<state.braceUntil
+  if(tracking){
+   const facing=state.facing??aim
+   state.swivel=wrap(facing+wrap(aim-facing)*(1-Math.exp(-dt*38))-state.heading)
+  }else state.swivel=(state.swivel||0)*Math.exp(-dt*16)
+  state.facing=state.heading+state.swivel
+  const look=wrap(aim-state.facing)
+  // Don't flick between left and right when running directly away from the sight line.
+  const glance=tracking?0:clamp(look,-1.05,1.05)*(1-smoothstep(Math.abs(look),2.1,3))
+  state.look=lerp(state.look||0,glance,1-Math.exp(-dt*14))
+  state.gaze=clamp(Math.sin(look-state.look*.75),-.45,.45)
  }
- const travel=before.distanceTo(state.position)
  const gait=travel>delta*4?'run':travel>delta*.12?'walk':'idle'
- state.gait=(state.gait+travel/(gait==='run'?3.04:1.46))%1
- return {mode:state.jump===null?gait:'jump',phase:state.jump??(gait==='idle'?state.time%2.2/2.2:state.gait)}
+ return {mode:airborne?'jump':gait,phase:state.jump??state.gait}
 }
 
 // Use the mount matrix after posing, including left/right mirroring and armour offsets.
