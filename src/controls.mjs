@@ -1,5 +1,5 @@
 // Track pointer IDs independently so movement, aim and fire work at the same time.
-export function rangeInput(surface,actions){
+export function rangeInput(actions){
  const $=id=>document.getElementById(id)
  const keys=new Set(),held=new Map(),stick=$('drivePad'),thumb=$('driveThumb')
  const input={x:0,y:0,pressed:false,jump:false}
@@ -45,7 +45,7 @@ export function rangeInput(surface,actions){
  window.addEventListener('keydown',e=>{
   if(document.getElementById('results').open||!actions.active()||e.ctrlKey||e.metaKey||e.altKey)return
   const k=e.code
-  if(k==='Escape'){if(document.pointerLockElement!==surface)actions.exit();return}
+  if(k==='Escape'){if(!e.repeat)actions.escape();return}
   if(e.target.tagName==='SELECT')return
   if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
   keys.add(k)

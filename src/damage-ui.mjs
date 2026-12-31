@@ -9,7 +9,6 @@ export function damageUI(){
   $(prefix+'HP').textContent=hp+' / '+maxHP
  }
  function showReport(){
-  if(document.pointerLockElement)document.exitPointerLock()
   $('outcome').textContent=!bot.hp?'Victory':!state.hp?'Defeat':'Damage report'
   $('balance').textContent='Dealt '+(maxHP-bot.hp)+' HP   ·   Took '+(maxHP-state.hp)+' HP   ·   '+state.time.toFixed(1)+' s'
   const rows=$('damageRows')
@@ -37,7 +36,7 @@ export function damageUI(){
  }
  function hit(shot,incoming){
   const amount=incoming?registerHit(bot,state,shot):registerHit(state,bot,shot)
-  if(!amount)return
+  if(!amount)return 0
   if(incoming){
    received=state.time+1
    health('own',state.hp)
@@ -50,6 +49,7 @@ export function damageUI(){
    health('bot',bot.hp)
    $('dealt').textContent=profiles[shot.id].name+'  −'+previous
   }
+  return amount
  }
  function update(camera){
   if(received&&received<state.time){$('received').textContent='';received=0}

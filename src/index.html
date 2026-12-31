@@ -31,6 +31,7 @@
   <div class="life" id="opponent"><div><b>RIVAL 01</b><span id="botHP"></span></div><meter id="botBar" min="0" max="1000" value="1000" aria-label="Enemy HP"></meter></div>
  </div>
  <div id="combatRead"><span id="received"></span><span id="dealt"></span></div>
+ <div id="damageCloud" aria-hidden="true"></div>
  <div id="bearing" hidden></div>
  <dialog id="results" aria-labelledby="outcome">
   <h2 id="outcome">Damage report</h2>
@@ -46,12 +47,12 @@
   <div id="picker"><label for="guns" id="gunZone">Weapon</label><select id="guns" aria-label="Selected weapon"></select><div id="reload"></div></div>
   <button id="nextGun" aria-label="Next weapon">›</button>
  </div>
- <button id="mouseAim" title="Toggle mouse look (M)">Mouse aim</button>
+ <button id="mouseAim" title="Toggle mouse look (M)">Mouse look</button>
  <button id="leap">Jump</button>
  <button id="shoot">Fire</button>
  <div id="drivePad"><div id="driveThumb"></div></div>
  <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Storage</button></div>
- <div id="keyGuide">WASD move　 Shift run　 Space jump　 Drag to aim　 M mouse aim　 Q / E weapon　 0 all　 F fire</div>
+ <div id="keyGuide">WASD move　 Shift run　 Space jump　 Mouse aim　 Esc cursor　 M resume　 Q / E weapon　 0 all　 F fire</div>
 </section>
   <div id="error" hidden></div>
   <footer>

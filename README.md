@@ -38,7 +38,7 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | Walk | WASD or arrows | Move the joystick partway |
 | Run | Hold Shift while moving | Push the joystick to the outer edge |
 | Jump | Space | Jump |
-| Aim | Right-drag, or press M to capture the mouse | Drag on open space |
+| Aim | Move the mouse freely. Esc releases the cursor, M resumes aiming. | Drag on open space |
 | Fire | Hold the primary mouse button or F | Hold Fire |
 | Cycle fitted weapons | Q / E or mouse wheel | Weapon arrows or menu |
 | Choose individual mount | 1–8 in menu order | Weapon menu |
@@ -46,7 +46,7 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | Reset | R | Reset |
 | Leave | Garage, or Esc outside mouse capture | Garage |
 
-Mouse capture is optional. Escape releases it. Browser support varies when running inside an embedded viewer. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
+Entering the arena with a mouse starts free look. If the browser blocks pointer lock, moving across the canvas still turns the camera. Use Esc to reach the controls, then M or click the playfield to resume. The garage keeps its drag-to-rotate controls. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
 
 | Mount | Firing behaviour |
 | --- | --- |
@@ -61,6 +61,8 @@ Equipped foreleg bonuses apply in the arena. Ammo is unlimited. The garage retai
 ## Rival 01
 
 **Live duel** starts both robots at 1,000 HP. Rival 01 uses the same black frame and skeleton as the player. It turns into each run, brakes to aim and fires in bursts. Its head and eyes follow your movement independently of its legs. Both robots narrow their eyes to fire and flinch when hit. Each burst aims at your position when the attack begins, so moving or jumping can dodge it. An arrow indicates when the rival leaves the camera view.
+
+Gold numbers rise over the rival when you land a hit. Pink numbers show incoming damage. Hits that arrive together share a number, while the report tracks each contact separately. Holograms show the base damage of landed shots.
 
 **Stationary** keeps the rival in place without return fire. Use Q and E to compare mounts. **Damage** pauses the duel to show hits, base damage per contact and actual damage dealt for each fitted weapon. The report also opens at zero HP. Choose **Rematch** for another round with the same gear.
 
@@ -99,6 +101,8 @@ Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoi
 Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
 
 Run `node validate-movement.mjs` from `src/` for turning, stride alignment, eye reactions and frame rate consistency.
+
+Run `node validate-feedback.mjs` from `src/` for mouse look, pointer release and floating damage.
 
 Run `node validate-combat.mjs` from `src/` for combat damage, AI movement, knockout and jump checks.
 
