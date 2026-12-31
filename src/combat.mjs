@@ -1,3 +1,4 @@
+import {protectedByDash,recovery} from './dash.mjs'
 import {onImpact} from './optics.mjs'
 import {Vector3 as V} from 'three'
 import {pursuit} from './pursuit.mjs'
@@ -13,7 +14,7 @@ export function fighter(x,z){
   braceUntil:0,flashes:{},hp:maxHP,flash:0,boxes:[],ledger:new Map()}
 }
 export function registerHit(attacker,victim,shot){
- if(!attacker.hp||!victim.hp)return 0
+ if(!attacker.hp||!victim.hp||protectedByDash(victim))return 0
  const amount=Math.min(victim.hp,damage[shot.id])
  victim.hp-=amount
  victim.flash=.63
@@ -58,7 +59,7 @@ export function createRival(rig,x=1.85){
   const selected=arms[(burst+(phase>3.3?1:0))%arms.length]
   const move=travel(player,model,dt,live)
   bot.preAim=live&&((bot.time>1.1&&bot.time<1.45)||phase>3.3)
-  bot.facing=model.rotation.y
+  bot.facing=model.rotation.y+(bot.swivel||0)
   const fire=live&&bot.time>=1.45&&phase<(selected.id==='salvo'?.1:.72)
   // Commit to a point at the start of a burst so the player can dodge it.
   if(fire&&lastBurst!==burst){
@@ -72,5 +73,10 @@ export function createRival(rig,x=1.85){
   hitZones(bot,model)
   if(live)for(const [mount,seq] of take.events)launch(mount,seq,aim,spawn)
  }
- return {bot,step}
+ // React to an actual aimed volley after a short delay. Faster rounds can
+ // land first, and repeated shots don't postpone the same dodge.
+ function threatened(){
+  if(bot.dodgeAt==null&&recovery(bot)===0)bot.dodgeAt=bot.time+.18
+ }
+ return {bot,step,threatened}
 }

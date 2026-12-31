@@ -1,3 +1,4 @@
+import {dashing,advanceDash} from './dash.mjs'
 import {MathUtils} from 'three'
 import {animateEyes} from './optics.mjs'
 // Timing in seconds and distances in game units. Each physical mount has its own timer.
@@ -80,7 +81,7 @@ export function pathPoint(shot,t){
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const {clamp,lerp,smoothstep}=MathUtils
 export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=false){
- if(jump&&state.jump===null)state.jump=0
+ if(jump&&state.jump===null&&!dashing(state))state.jump=0
  if(state.jump!==null){
   state.jump+=delta/1.08
   if(state.jump>=1)state.jump=null
@@ -93,29 +94,33 @@ export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=fals
  const airborne=state.jump!==null
  let travel=0
  for(let i=0;i<steps;i++){
-  velocity.lerp(goal,1-Math.exp(-dt*(airborne?7:16)))
+  const boostStep=dashing(state)
+  if(!boostStep)velocity.lerp(goal,1-Math.exp(-dt*(airborne?7:16)))
   for(const axis of ['x','z']){
    if(Math.abs(position[axis])>=limit&&position[axis]*velocity[axis]>0)velocity[axis]=0
   }
   if(velocity.lengthSq()<.0004)velocity.setScalar(0)
   const speed=velocity.length()
-  const heading=speed>.18?Math.atan2(velocity.x,velocity.z):aim
+  const direction=boostStep?state.dash.dir:velocity
+  const heading=boostStep||speed>.18?Math.atan2(direction.x,direction.z):aim
   const error=wrap(heading-state.heading)
-  const rotation=clamp(error*(1-Math.exp(-dt*28)),-18*dt,18*dt)
+  const maxTurn=(boostStep?34:18)*dt
+  const rotation=clamp(error*(1-Math.exp(-dt*(boostStep?44:28))),-maxTurn,maxTurn)
   state.heading=wrap(state.heading+rotation)
   state.turn=lerp(state.turn||0,clamp(rotation/dt/9,-1,1),1-Math.exp(-dt*16))
   const aligned=Math.cos(error-rotation)
   const push=airborne?1:smoothstep(aligned,0,.96)
   const x=position.x,z=position.z
-  position.addScaledVector(velocity,dt*push).clampScalar(-limit,limit)
+  if(boostStep)advanceDash(state,dt,limit)
+  else position.addScaledVector(velocity,dt*push).clampScalar(-limit,limit)
   const distance=Math.hypot(position.x-x,position.z-z)
   travel+=distance
-  const rate=distance/dt
+  const rate=boostStep?Math.min(distance/dt,7.25):distance/dt
   state.runWeight=smoothstep(rate,0,1.9)
   state.sprintBlend=smoothstep(rate,3.3,6.55)
   const stride=lerp(1.46,3.04,state.sprintBlend)
   const pivot=(1-state.runWeight)*Math.abs(rotation)/Math.PI
-  if(!airborne)state.gait=(state.gait+distance/stride+pivot)%1
+  if(!airborne)state.gait=(state.gait+(boostStep?distance/11:distance/stride)+pivot)%1
   // Swivel the upper assembly independently. Keep the barrel on target
   // through recoil and the remaining rounds of a burst.
   const tracking=firing||state.time<state.braceUntil

@@ -1,3 +1,5 @@
+import {startDash,dashCooldown,recovery,protectedByDash} from './dash.mjs'
+import {boostTrail} from './boost-trail.mjs'
 import {floatingDamage} from './floating-damage.mjs'
 import {mouseLook} from './mouse-look.mjs'
 import * as T from 'three'
@@ -15,6 +17,15 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.09,100)
  const guns=$('guns'),reticle=$('reticle')
  const stage=studio(scene)
+ const playerTrail=boostTrail(scene,0x30eaff),enemyTrail=boostTrail(scene,0xff355a)
+ const dashButton=$('dash')
+ function showDash(){
+  const left=recovery(state)
+  dashButton.style.setProperty('--charge',1-left/dashCooldown)
+  dashButton.classList.toggle('boosting',protectedByDash(state))
+  const text=left>0?(Math.ceil(left*10-1e-8)/10).toFixed(1)+'s':'Dash'
+  if(dashButton.firstElementChild.textContent!==text)dashButton.firstElementChild.textContent=text
+ }
  let opened=false,arms=[],state,last=0,angle=0,slope=0,score=0,hitTime=0
  const shoulderOffset=aspect=>aspect<.83?Math.min(1.25,aspect*2.65):1.85
  const active=()=>opened
@@ -26,7 +37,9 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  })
  const fx=effects(scene,(target,shot)=>{
   if(duel){
-   numbers.add(rival.bot.boxes[0],ui.hit(shot,false))
+   const amount=ui.hit(shot,false)
+   if(!amount)return
+   numbers.add(rival.bot.boxes[0],amount)
    hitTime=.14
    return
   }
@@ -51,6 +64,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   rival=createRival(enemy,shoulderOffset(canvas.clientWidth/canvas.clientHeight))
   arms=magazines(shelf.mounts())
   ui.reset(state,rival.bot,arms,duel)
+  showDash();playerTrail(null);enemyTrail(null)
   numbers.clear();finishAt=0
   incoming.clear()
   last=0;score=0;hitTime=0;$('hitCount').textContent='0'
@@ -74,7 +88,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   $('gunZone').textContent='No weapon mounts in use'
   choose(0)
   scene.add(body)
-  canvas.setAttribute('aria-label','Test arena. Move with WASD, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
+  canvas.setAttribute('aria-label','Test arena. Move with WASD, double-tap a direction to dash, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
   canvas.focus({preventScroll:true})
   look.capture(event)
   size();draw()
@@ -133,12 +147,16 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
    if(now>=finishAt){finishAt=0;report()}
    return
   }
-  state.time+=dt
   const pad=input.read(),gear=shelf.effects()
   const forward=new V(Math.sin(angle),0,-Math.cos(angle)),right=new V(-forward.z,0,forward.x)
   const wish=forward.clone().multiplyScalar(pad.y).addScaledVector(right,pad.x)
   const aimYaw=Math.atan2(forward.x,forward.z)
   const firing=arms.length>0&&(pad.fire||arms.some(m=>m.queued))
+  if(pad.dash){
+   const [x,y]=pad.dash
+   startDash(state,forward.clone().multiplyScalar(y).addScaledVector(right,x))
+  }
+  state.time+=dt
   const move=drive(state,dt,wish,pad.sprint,pad.jump,gear.speed,22,aimYaw,firing)
   body.rotation.y=state.heading
   const pos=state.position
@@ -154,6 +172,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
    hitZones(state,body)
    rival.step(state,dt,practice.value==='duel',incoming.spawn)
   }
+  showDash();playerTrail(state);enemyTrail(duel?rival.bot:null)
   const targets=duel?rival.bot.boxes:stage.targets
   const aspect=w/h
   camera.aspect=aspect;camera.fov=aspect<.83?67:58
@@ -172,9 +191,10 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   // Converge on the exact point under the crosshair. No aim magnetism.
   const aim=hit?hit.point.clone().addScaledVector(ray.direction,.08):end
   for(const [m,seq] of live.events)launch(m,seq,aim,fx.spawn)
-  fx.tick(dt,targets)
+  if(practice.value==='duel'&&hit&&live.events.length)rival.threatened()
+  fx.tick(dt,duel&&protectedByDash(rival.bot)?[]:targets)
   if(duel){
-   incoming.tick(dt,state.boxes)
+   incoming.tick(dt,protectedByDash(state)?[]:state.boxes)
    ui.update(camera)
   }
   hitTime=Math.max(0,hitTime-dt)

@@ -51,13 +51,14 @@ export function solve(mode,t,gear={},live){
  const recoil=(1-.25*(gear.damp||0))* (live?.recoil??(firing&&dt>=0?smooth(dt,0,.046)*Math.exp(-12*Math.max(0,dt-.046))*cos(18*(dt-.046))*(1-smooth(dt,.4,.53)):0))
  const swingWave=cos(beat+.14)
  const stand=1.358+.014*restWave-.051*brace+altitude-compress-.092*air
- const height=moving?lerp(stand,gait(1.319-.031*cos(2*beat-.55),1.234-.114*cos(2*beat-1.99)),weight):stand
+ const boost=live?.boostPose||0
+ const height=-.13*boost+(moving?lerp(stand,gait(1.319-.031*cos(2*beat-.55),1.234-.114*cos(2*beat-1.99)),weight):stand)
  const hips=new V(moving?lerp(.015*restWave,gait(.091,.048)*sin(beat+.31),weight):.015*breath,height,.006-.043*recoil*(live&&moving?0:1))
  const hipYaw=moving?-gait(.105,.15)*swingWave*weight:-aimSide*brace*.086
  put('Hips',hips,rotate(0,hipYaw,moving?.038*sin(beat-.68)*weight:0))
  const lean=moving?lerp(.026+.016*restWave,gait(.112+.017*sin(beat*2),.36+.033*sin(beat*2)),weight):.026+.016*breath
  const twist=(moving?lerp(.033*restWave,gait(.17,.3)*swingWave,weight):.033*breath)*(1-.85*brace)-aimSide*(.34*brace-.15*recoil)+.24*look
- const chest=rotate(lean+compress*.89+brace*.065-.145*recoil,twist,moving?-.05*sin(beat)*weight-.085*turn:-.016*brace)
+ const chest=rotate(lean+.22*boost+compress*.89+brace*.065-.145*recoil,twist,moving?-.05*sin(beat)*weight-.085*turn:-.016*brace)
  put('Spine',link('Hips','Spine'),chest)
  put('Head',link('Spine','Head'),rotate(lerp(.02,.081,sprint*weight)+.2*lean+.015*cos(2*beat)-.043*recoil-(live?.elevation||0)*.8,twist*.18+.08*brace*aimSide+.68*look,-.015*restWave-.03*turn))
  for(const side of [1,-1]){
@@ -79,7 +80,7 @@ export function solve(mode,t,gear={},live){
    const pivot=abs(turn)*(1-weight)
    const swing=sin(PI*u)**2
    ankle.x=lerp(side*.427,ankle.x,weight)
-   ankle.y=support+lift*weight+.135*pivot*swing
+   ankle.y=support+lift*weight+.135*pivot*swing+.09*boost
    ankle.z=lerp(-aimSide*side*.1*brace,ankle.z,weight)-side*turn*(1-weight)*travel*.32
   }
   const lenA=rest[thigh].distanceTo(rest[shin]),lenB=rest[shin].distanceTo(rest[foot])

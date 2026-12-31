@@ -37,6 +37,7 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | --- | --- | --- |
 | Walk | WASD or arrows | Move the joystick partway |
 | Run | Hold Shift while moving | Push the joystick to the outer edge |
+| Dash | Double-tap W, A, S or D | Aim the joystick and tap Dash |
 | Jump | Space | Jump |
 | Aim | Move the mouse freely. Esc releases the cursor, M resumes aiming. | Drag on open space |
 | Fire | Hold the primary mouse button or F | Hold Fire |
@@ -47,6 +48,8 @@ Choose **Test arena** in the garage to take the current frame, armour and equipm
 | Leave | Garage, or Esc outside mouse capture | Garage |
 
 Your frame turns into each step, including sideways and backward inputs. While firing, the upper body tracks the crosshair independently of the legs. Reversing direction triggers a short pivot.
+
+Double-tap the same movement key within 260 ms for a ground dash. It travels up to 4.6 arena units over 220 ms in the direction you chose. You can aim and fire throughout. The first 140 ms block damage. The Dash button lights up during protection and counts down the 1.6-second cooldown from launch. On touch, tapping Dash with the joystick centred boosts forward. Reduced motion hides the neon trails.
 
 Entering the arena with a mouse starts free look. If the browser blocks pointer lock, moving across the canvas still turns the camera. Use Esc to reach the controls, then M or click the playfield to resume. The garage keeps its drag-to-rotate controls. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
 
@@ -63,6 +66,8 @@ Equipped foreleg bonuses apply in the arena. Ammo is unlimited. The garage retai
 ## Rival 01
 
 **Live duel** starts both robots at 1,000 HP. Rival 01 uses the same black frame and skeleton as the player. It turns into each run, brakes to aim and fires in bursts. Its head and eyes follow your movement independently of its legs. Both robots narrow their eyes to fire and flinch when hit. Each burst aims at your position when the attack begins, so moving or jumping can dodge it. An arrow indicates when the rival leaves the camera view.
+
+Rival 01 can dash sideways in response to aimed shots after a 180 ms reaction delay. It also uses boosts to reposition. It shares your range, protection and cooldown. Watch for the red trail and aim at its landing point. Your own trail is cyan.
 
 Gold numbers rise over the rival when you land a hit. Pink numbers show incoming damage. Hits that arrive together share a number, while the report tracks each contact separately. Holograms show the base damage of landed shots.
 
@@ -103,6 +108,8 @@ Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoi
 Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
 
 Run `node validate-movement.mjs` from `src/` for turning, stride alignment, eye reactions and frame rate consistency.
+
+Run `node validate-dash.mjs` from `src/` for input timing, dash distance, invincibility, cooldown and rival dodges.
 
 Run `node validate-feedback.mjs` from `src/` for mouse look, pointer release and floating damage.
 

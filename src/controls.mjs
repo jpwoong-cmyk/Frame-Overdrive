@@ -1,13 +1,18 @@
+const directions={KeyW:[0,1],KeyA:[-1,0],KeyS:[0,-1],KeyD:[1,0]}
+const doubleTapMs=260
+
 // Track pointer IDs independently so movement, aim and fire work at the same time.
 export function rangeInput(actions){
  const $=id=>document.getElementById(id)
  const keys=new Set(),held=new Map(),stick=$('drivePad'),thumb=$('driveThumb')
  const input={x:0,y:0,pressed:false,jump:false}
+ const taps=new Map()
+ let dash=null
  const down=(...codes)=>codes.some(c=>keys.has(c))
  const has=action=>Array.from(held.values()).includes(action)
  const clearPad=()=>{input.x=input.y=0;thumb.style.transform=''}
  function release(){
-  keys.clear();held.clear();clearPad();input.jump=input.pressed=false
+  keys.clear();held.clear();taps.clear();dash=null;clearPad();input.jump=input.pressed=false
   for(const n of document.querySelectorAll('#arena .held'))n.classList.remove('held')
  }
  function bindHold(id,action){
@@ -27,6 +32,23 @@ export function rangeInput(actions){
  }
  bindHold('shoot','fire')
  bindHold('leap','jump')
+ const boost=$('dash')
+ function axes(){
+  const x=input.x+Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft'))
+  const y=input.y+Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown'))
+  return [x,y]
+ }
+ function requestBoost(){
+  const [x,y]=axes()
+  dash=Math.hypot(x,y)>.1?[x,y]:[0,1]
+  taps.clear()
+ }
+ boost.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.preventDefault()
+  requestBoost()
+ }
+ boost.onclick=e=>{if(!e.detail)requestBoost()}
  const handleStick=e=>{
   const box=stick.getBoundingClientRect(),radius=box.width*.34
   const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2
@@ -48,8 +70,17 @@ export function rangeInput(actions){
   if(k==='Escape'){if(!e.repeat)actions.escape();return}
   if(e.target.tagName==='SELECT')return
   if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
+  if(e.repeat||keys.has(k))return
   keys.add(k)
-  if(e.repeat)return
+  if(directions[k]){
+   // Only two distinct presses of the same key count. Capture the second
+   // press even if it is released before the next animation frame.
+   const elapsed=e.timeStamp-taps.get(k)
+   if(elapsed>=0&&elapsed<=doubleTapMs){
+    dash=directions[k]
+    taps.clear()
+   }else taps.set(k,e.timeStamp)
+  }
   if(k==='Space')input.jump=true
   if(k==='KeyF')input.pressed=true
   if(k==='KeyQ'||k==='KeyE')actions.cycle(k==='KeyE'?1:-1)
@@ -60,12 +91,12 @@ export function rangeInput(actions){
  window.addEventListener('blur',release)
  document.addEventListener('visibilitychange',release)
  return {release,held,tap(){input.pressed=true},read(){
-  const x=input.x+Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft'))
-  const y=input.y+Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown'))
+  const [x,y]=axes()
   const sprint=down('ShiftLeft','ShiftRight')||Math.hypot(input.x,input.y)>.8
   const fire=down('KeyF')||has('fire')||input.pressed
-  const jump=input.jump
+  const jump=input.jump,burst=dash
+  dash=null
   input.jump=input.pressed=false
-  return {x,y,sprint,fire,jump}
+  return {x,y,sprint,fire,jump,dash:burst}
  }}
 }

@@ -164,3 +164,21 @@ main.range{display:block}
 .damageNumber.heavy{font-size:clamp(25px,min(5vh,7.4vw),40px)}
 #rangeBar,#battleTools,#combatRead,#vitals,#bearing,#station,#arena #score,#unarmed{z-index:1}
 @media(pointer:fine){.range #view:active{cursor:crosshair}}
+
+/* Dash charge doubles as the touch control. */
+#arena #dash{--charge:1;position:absolute;bottom:58px;right:calc(var(--gap) + 192px);width:88px;height:55px;overflow:hidden;background:var(--ink);color:var(--neon);border:1px solid #41bdcf;border-radius:9px;font-variant-numeric:tabular-nums}
+#dash:before{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:var(--neon);transform-origin:left;transform:scaleX(var(--charge))}
+#arena #dash.boosting{color:#08192f;background:var(--neon)}
+@media(pointer:fine) and (min-width:836px) and (min-height:551px){
+ #arena #mouseAim{right:calc(var(--gap) + 288px)}
+ #keyGuide{font-size:clamp(10px,1.13vw,12px)}
+}
+@media(pointer:coarse),(max-width:835px),(max-height:550px){
+ #arena #dash{width:56px;height:56px;padding:0;right:18px;bottom:160px;border-radius:50%;font-size:13px}
+ #arena #mouseAim{right:85px;bottom:173px}
+ #dash:before{bottom:7px;left:12px;right:12px;height:3px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #arena #dash{bottom:89px}
+ #arena #mouseAim{bottom:96px}
+}
