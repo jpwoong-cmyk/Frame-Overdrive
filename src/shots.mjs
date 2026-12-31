@@ -51,7 +51,9 @@ export function effects(scene,onHit){
   s.colour=c;s.nodes=[];shots.push(s)
   if(kind!=='spread')glow(s.from,c,.76,.125)
   mark(blob(s.from,.11+s.spec.kick*.19,c),.105,.1)
-  if(kind==='beam'){
+  if(kind==='blade'){
+   const slash=take('ring',c,.65);slash.position.copy(s.from);s.nodes.push(slash)
+  }else if(kind==='beam'){
    for(const [w,col,opacity] of [[.17,c,.27],[.075,c,1],[.029,0xffffff,1]]){
     const laser=bar(take('bar',col,opacity),s.from,s.to,w)
     s.nodes.push(laser)
@@ -69,7 +71,8 @@ export function effects(scene,onHit){
   const n=s.nodes,k=s.spec.kind,c=s.colour
   const dir=p.clone().sub(s.point).normalize()
   const at=d=>p.clone().addScaledVector(dir,d)
-  if(k==='beam'){
+  if(k==='blade'){const m=n[0];m.position.lerpVectors(s.from,p,.5);m.scale.setScalar(Math.max(.15,s.from.distanceTo(p)*.48));m.quaternion.setFromUnitVectors(Z,s.to.clone().sub(s.from).normalize())}
+  else if(k==='beam'){
    for(const m of n)bar(m,s.from,p,m.scale.x)
   }else if(k==='orb'){
    for(const m of n)m.position.copy(p)
@@ -99,7 +102,7 @@ export function effects(scene,onHit){
  function finish(s,target){
   const k=s.spec.kind
   for(const m of s.nodes){
-   if(k==='beam'||k==='spread'||k==='tracer')mark(m,k==='beam'?.145:.059)
+   if(k==='beam'||k==='spread'||k==='tracer'||k==='blade')mark(m,k==='blade'?.19:k==='beam'?.145:.059,k==='blade'?1.15:1)
    else drop(m)
   }
   if(!target){

@@ -1,5 +1,6 @@
 // Right-handed, Y up, +Z faces forward. All transforms are rigid rest-to-pose deltas.
 import {Vector3 as V,Quaternion as Q,Matrix4 as M,Euler,MathUtils} from 'three'
+import {heavyOffset,heavyWrists,heavySpeed} from './arm-arsenal.mjs'
 import data from './skeleton.json' with {type:'json'}
 export const names=Object.keys(data.p),ranges=data.groups
 export const rest=Object.fromEntries(names.map(key=>[key,new V(...data.p[key])]))
@@ -18,7 +19,71 @@ export const modes={
  eyes:{label:'Eye reactions',frames:180,stride:0}
 }
 export function clipPace(mode,gear={}){
- return mode==='run'||mode==='runFire'?1+.12*(gear.speed||0):1
+ return (mode==='run'||mode==='runFire'?1+.12*(gear.speed||0):1)*(gear.heavy&&['walk','run','runFire'].includes(mode)?heavySpeed:1)
+}
+// Colossus is attached to the dominant forearm. The right wrist stays on
+// its mounting grip through the whole deployment; the left hand catches the
+// support grip only near the end of the raise.
+export function heavyDeployment(mode,t,live){
+ if(live)return clamp(live.heavyDeploy||0,0,1)
+ if(mode==='fire')return smooth(t,.025,.285)*(1-smooth(t,.72,.99))
+ if(mode==='runFire')return smooth(t,0,.23)*(1-smooth(t,.78,1))
+ if(mode==='aim')return smooth(t,.04,.30)*(1-smooth(t,.75,1))
+ return 0
+}
+export function braceHeavy(matrices,p,deployment=0){
+ const spine=matrices.Spine,spineQ=new Q().setFromRotationMatrix(spine)
+ const u=smooth(clamp(deployment,0,1),0,1)
+ const base=rest.Spine.clone().add(new V(...heavyOffset)).applyMatrix4(spine)
+ const anchorR=new V(...heavyWrists.R),anchorL=new V(...heavyWrists.L)
+ const shoulderR=rest['UpperArm.R'].clone().applyMatrix4(spine)
+ const lenA=rest['UpperArm.R'].distanceTo(rest['Forearm.R']),lenB=rest['Forearm.R'].distanceTo(rest['Hand.R'])
+ const facing=new V(0,0,1).transformDirection(spine).setY(0).normalize()
+ const yawQ=delta(new V(0,0,1),facing)
+ const idleUpper=new V(-.35,-.925,-.14).normalize().applyQuaternion(yawQ)
+ const idleFore=new V(-.055,-.31,.95).normalize().applyQuaternion(yawQ)
+ const idleElbow=shoulderR.clone().addScaledVector(idleUpper,lenA)
+ const idleWrist=idleElbow.clone().addScaledVector(idleFore,lenB)
+ // A half-roll parks the receiver outside the right wrist, rather than
+ // intersecting the torso; the barrel points diagonally down and forward.
+ const idleQ=delta(new V(0,0,1),idleFore.clone())
+ const gunQ=idleQ.clone().slerp(spineQ,u).multiply(new Q().setFromAxisAngle(new V(0,0,1),Math.PI*(1-u)))
+ const battleWrist=anchorR.clone().applyQuaternion(spineQ).add(base)
+ const desiredR=idleWrist.clone().lerp(battleWrist,u)
+ const pose=(k,at,q)=>{p[k]=at;matrices[k]=new M().compose(at,q,unit).multiply(new M().makeTranslation(...rest[k].clone().negate().toArray()))}
+ function armIK(side,wrist,bendHint,handQ){
+  const upper='UpperArm.'+side,fore='Forearm.'+side,hand='Hand.'+side,guard='Guard.'+side
+  const shoulder=rest[upper].clone().applyMatrix4(spine)
+  const A=rest[upper].distanceTo(rest[fore]),B=rest[fore].distanceTo(rest[hand])
+  const dir=wrist.clone().sub(shoulder),dist=clamp(dir.length(),.01,A+B-.0001)
+  dir.normalize();wrist=shoulder.clone().addScaledVector(dir,dist)
+  const bend=bendHint.clone().addScaledVector(dir,-dir.dot(bendHint)).normalize()
+  const along=(A*A-B*B+dist*dist)/(2*dist)
+  const elbow=shoulder.clone().addScaledVector(dir,along).addScaledVector(bend,sqrt(Math.max(0,A*A-along*along)))
+  pose(upper,shoulder,delta(diff(rest[fore],rest[upper]),diff(elbow,shoulder)))
+  pose(fore,elbow,delta(diff(rest[hand],rest[fore]),diff(wrist,elbow)))
+  pose(hand,wrist,handQ||delta(diff(rest[hand],rest[fore]),diff(wrist,elbow)))
+  pose(guard,shoulder,spineQ)
+  return wrist
+ }
+ const forward=new V(0,0,1).applyQuaternion(gunQ)
+ const rightQ=delta(diff(rest['Hand.R'],rest['Forearm.R']),forward.clone())
+ const rightBend=idleUpper.clone().lerp(new V(-.4,-1,-.10).transformDirection(spine),u)
+ const wrist=armIK('R',desiredR,rightBend,rightQ)
+ const root=wrist.clone().sub(anchorR.clone().applyQuaternion(gunQ))
+ matrices.HeavyWeapon=new M().compose(root,gunQ,unit)
+ p.HeavyWeapon=root
+ // Free arm retains its normal gait until it reaches out to catch the support.
+ const reach=smooth(u,.18,1)
+ if(reach>0){
+  const leftTarget=anchorL.clone().applyQuaternion(gunQ).add(root)
+  const leftWrist=p['Hand.L'].clone().lerp(leftTarget,reach)
+  const shoulderL=rest['UpperArm.L'].clone().applyMatrix4(spine)
+  const bend=p['Forearm.L'].clone().sub(shoulderL).normalize().lerp(new V(.4,-1,-.10).transformDirection(spine),reach)
+  const prior=new Q().setFromRotationMatrix(matrices['Hand.L'])
+  const leftQ=prior.slerp(delta(diff(rest['Hand.L'],rest['Forearm.L']),forward.clone()),reach)
+  armIK('L',leftWrist,bend,leftQ)
+ }
 }
 export function solve(mode,t,gear={},live){
  const jumping=mode==='jump'
@@ -120,6 +185,18 @@ export function solve(mode,t,gear={},live){
    aDir.applyAxisAngle(axis,live.pitch*brace*.68)
    fDir.applyAxisAngle(axis,live.pitch*brace)
   }
+  const suffix=side===1?'Left':'Right',key=side===1?'armL':'armR'
+  const preview=(mode==='fire'||mode==='aim')?smooth(t,.02,.24)*(1-smooth(t,.70,1)):0
+  const guard=gear['boulder'+suffix]?(live?live.utilities?.[key]?.pose||0:preview):0
+  const service=gear['tech'+suffix]?(live?live.utilities?.[key]?.pose||0:preview):0
+  if(guard){
+   aDir.lerp(new V(side*.10,-.48,.87),guard).normalize()
+   fDir.lerp(new V(-side*(gear.boulderLeft&&gear.boulderRight?.35:.55),.73,.45),guard).normalize()
+  }
+  if(service){
+   aDir.lerp(new V(side*.15,-.53,.83),service).normalize()
+   fDir.lerp(new V(-side*.08,.12,.99),service).normalize()
+  }
   const elbow=shoulder.clone().addScaledVector(aDir,rest[fore].distanceTo(rest[upper]))
   const wrist=elbow.clone().addScaledVector(fDir,rest[hand].distanceTo(rest[fore]))
   swing(upper,fore,shoulder,elbow);swing(fore,hand,elbow,wrist)
@@ -127,13 +204,14 @@ export function solve(mode,t,gear={},live){
   put(hand,wrist,handRot)
   put(name('Guard'),shoulder,rotate(arm*.26,twist*.4,side*(.04+brace*.07)))
  }
+ if(gear.heavy)braceHeavy(matrices,p,heavyDeployment(mode,t,live))
  // Rotate the rigid upper assembly at the waist. Armour, hit volumes and
  // muzzle transforms all use the same joint positions and matrices.
  if(live?.swivel){
   const pivot=p.Spine
   const swivel=new M().makeRotationY(live.swivel)
   swivel.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(swivel)))
-  for(const key of upperBody){
+  for(const key of gear.heavy?[...upperBody,'HeavyWeapon']:upperBody){
    matrices[key].premultiply(swivel)
    p[key].applyMatrix4(swivel)
   }

@@ -2,8 +2,10 @@ import {Vector3} from 'three'
 import assert from 'node:assert/strict'
 import {catalogue} from './equipment.mjs'
 import {profiles,muzzle,magazines,trigger,firstHit,pathPoint} from './range.mjs'
-const weapons=catalogue.filter(([zone])=>zone!=='shin').flatMap(([,title,...items])=>items.map(([id])=>id))
-assert.deepEqual(weapons.sort(),Object.keys(profiles).sort())
+// Legacy instant-fire fixtures remain for backwards compatibility; Grade 01 has separate charge/heat tests.
+const equipped=catalogue.filter(([zone])=>zone!=='shin').flatMap(([,title,...items])=>items.map(([id])=>id))
+assert(equipped.every(id=>profiles[id]))
+const weapons=Object.keys(profiles).filter(id=>!profiles[id].heat&&!['guard','repair'].includes(profiles[id].kind))
 for(const id of weapons){
  const spec=profiles[id]
  for(let i=0;i<12;i++)assert(muzzle(id,i).every(Number.isFinite))

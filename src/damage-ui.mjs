@@ -10,7 +10,7 @@ export function damageUI(){
  }
  function showReport(){
   $('outcome').textContent=!bot.hp?'Victory':!state.hp?'Defeat':'Damage report'
-  $('balance').textContent='Dealt '+(maxHP-bot.hp)+' HP   ·   Took '+(maxHP-state.hp)+' HP   ·   '+state.time.toFixed(1)+' s'
+  $('balance').textContent='Dealt '+(maxHP-bot.hp)+' HP   ·   Took '+(maxHP-state.hp)+' HP   ·   Blocked '+state.blockedTotal+' HP   ·   Repaired allies '+state.repairedAllies+' HP   ·   '+state.time.toFixed(1)+' s'
   const rows=$('damageRows')
   rows.replaceChildren()
   for(const m of arms){
@@ -40,7 +40,7 @@ export function damageUI(){
   if(incoming){
    received=state.time+1
    health('own',state.hp)
-   $('received').textContent='−'+amount+'  '+profiles[shot.id].name
+   $('received').textContent='−'+amount+'  '+profiles[shot.id].name+(state.lastBlocked?' · Blocked '+state.lastBlocked:'')
   }else{
    // Combine pellets and paired rockets that landed in the same instant.
    previous=lastKey===shot.key&&state.time-lastTime<.06?previous+amount:amount

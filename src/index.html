@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frame Overdrive · Motion studio</title>
+<title>Frame Overdrive · FrameX Signature Armour Collection</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <main>
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="STEEL-02. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
-  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE</div><h1>STEEL-02</h1><small id="status"></small></header>
+  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE</div><h1 id="factionName">STEEL-02</h1><small id="status"></small></header>
   <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
 <button id="enter" aria-label="Enter test arena">Test arena <span>→</span></button>
 <section id="arena" aria-label="Test arena" hidden>
@@ -23,6 +23,7 @@
    <option value="duel">Live duel</option>
    <option value="still">Stationary</option>
    <option value="targets">Targets</option>
+   <option value="support">Support drill</option>
   </select>
   <button id="report">Damage</button>
  </div>
@@ -30,6 +31,7 @@
   <div class="life" id="pilot"><div><b>YOU</b><span id="ownHP"></span></div><meter id="ownBar" min="0" max="1000" value="1000" aria-label="Your HP"></meter></div>
   <div class="life" id="opponent"><div><b>RIVAL 01</b><button type="button" id="targetLock" aria-pressed="false" aria-label="Lock on to Rival 01" title="Toggle rival lock (Q)">Lock</button><span id="botHP"></span></div><meter id="botBar" min="0" max="1000" value="1000" aria-label="Enemy HP"></meter></div>
  </div>
+ <div id="utilityRead" hidden></div>
  <div id="combatRead"><span id="received"></span><span id="dealt"></span></div>
  <div id="damageCloud" aria-hidden="true"></div>
  <div id="bearing" hidden></div>
@@ -55,7 +57,7 @@
  <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Storage</button></div>
  <div id="keyGuide">WASD move · Double-tap to dash　 Shift run　 Space jump　 Mouse aim　 Esc cursor　 M resume　 Q lock　 E/Shift+E weapon　 0 all　 F fire</div>
 </section>
-  <div id="error" hidden></div>
+  <div id="error" role="alert" hidden></div>
   <footer>
    <div id="tools">
     <button id="left" title="Rotate left" aria-label="Rotate left"></button>
@@ -78,7 +80,7 @@
      <button id="undoGear">Undo</button><button id="stow">Clear gear</button>
     </div>
     <div id="stock"></div>
-    <div id="rackFoot"><span>L / R follow the robot.<br>Tap again to remove.</span><button id="gearTest">Test motion</button></div>
+    <div id="rackFoot"><span>Colossus occupies both forearms.<br>Tap again to remove.</span><div class="gearActions"><button id="headZoom" aria-pressed="false">Equipment detail</button><button id="gearTest">Test motion</button></div></div>
   </section>
   <section id="motion">
    <div class="mhead"><h2>Motion study</h2><button id="bones" aria-pressed="false">Skeleton off</button></div>
@@ -92,7 +94,7 @@
     <select aria-label="Playback speed" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
    </div>
    <h3>Full sets</h3>
-   <div id="presetsMotion"><button data-kit="0">Bare</button><button data-kit="1">Steel</button><button data-kit="2">Racing</button><button data-kit="3">Cobalt</button></div>
+   <div id="presetsMotion"><select id="motionSet" aria-label="Full armour set in motion"></select></div>
    <p>Choose Armour to mix individual parts. Fire tests the aiming stance and recoil without a projectile.</p>
    <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 8</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
   </section>
@@ -100,17 +102,14 @@
   <div class="summary">
    <div class="title"><h2>Armour</h2><div id="count" aria-live="polite"></div></div>
    <div id="meter" aria-hidden="true"></div>
-   <div class="presets" role="group" aria-label="Equip a full set">
-    <button data-set="1"><em style="--dye:#8897a8"></em>Steel</button>
-    <button data-set="2"><em style="--dye:#de3327"></em>Racing</button>
-    <button data-set="3"><em style="--dye:#195bd0"></em>Cobalt</button>
-   </div>
+   <div class="presets"><label for="fullSet">Full armour set</label><select id="fullSet" aria-label="Equip a full armour set"></select></div>
    <div class="actions"><button id="undo">Undo</button><button id="equip">Equip all</button><button id="clear">Remove all</button></div>
   </div>
   <div id="list"></div>
   <div class="note">Select a name to inspect. L / R follow the robot.</div>
  </section></aside>
 </main>
+<!--OFFLINE-->
 <script>/*SCRIPT*/</script>
 </body>
 </html>

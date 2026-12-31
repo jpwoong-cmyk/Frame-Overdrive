@@ -1,1 +1,11 @@
-{"private":true,"scripts":{"build":"node build.cjs"},"dependencies":{"three":"0.174.0","esbuild":"0.28.2"}}
+{
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "build:offline": "node build.cjs --offline"
+  },
+  "dependencies": {
+    "three": "0.174.0",
+    "esbuild": "0.28.2"
+  }
+}

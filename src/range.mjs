@@ -1,8 +1,15 @@
 import {dashing,advanceDash} from './dash.mjs'
 import {MathUtils} from 'three'
+import {syncUtilities,poseUtilities} from './utility.mjs'
 import {animateEyes} from './optics.mjs'
 // Timing in seconds and distances in game units. Each physical mount has its own timer.
+import {headGrade01} from './head-arsenal.mjs'
+import {sideGrade01,sideMuzzle} from './side-arsenal.mjs'
+import {armGrade01,armMuzzle,heavySpeed,isUtility} from './arm-arsenal.mjs'
+import {shoulderGrade01,shoulderMuzzle} from './shoulder-arsenal.mjs'
+const grade01={...headGrade01,...sideGrade01,...armGrade01,...shoulderGrade01}
 export const profiles={
+ ...grade01,
  rockets:{name:'Mini rocket',period:.94,speed:22,kick:.48,kind:'rocket',count:2,arc:1.55},
  rotary:{name:'Mini guns',period:.075,speed:83,kick:.12,kind:'tracer'},
  laser:{name:'Laser',period:.09,kick:.05,kind:'beam'},
@@ -18,7 +25,14 @@ export const profiles={
  impact:{name:'Burst impact',period:1.28,speed:34,kick:.86,kind:'wave'}
 }
 export const muzzle=(id,i=0)=>{
+ if(shoulderGrade01[id])return shoulderMuzzle(id,i)
+ if(armGrade01[id])return armMuzzle(id,i)
+ if(sideGrade01[id])return sideMuzzle(id,i)
  switch(id){
+  case 'rattler01':case 'ironfang01':{const n=id==='rattler01'?6:4,a=i*Math.PI*2/n,r=id==='rattler01'?.069:.081;return [r*Math.cos(a),r*Math.sin(a),id==='rattler01'?.505:.575]}
+  case 'spark01':return [0,0,.405]
+  case 'ember01':return [0,0,.465]
+  case 'pulse01':return [0,0,.611]
   case 'rockets':case 'rotary':return [i%2?.366:-.366,0,id==='rotary'?.496:.37]
   case 'salvo':return [((i%3)-1)*.123,i%2?.06:-.06,.43]
   case 'tube':return [0,0,.53]
@@ -32,10 +46,30 @@ export const muzzle=(id,i=0)=>{
  }
 }
 export function magazines(mounts){
- return mounts.filter(m=>profiles[m.id]).map(m=>({...m,spec:profiles[m.id],ready:0,sequence:0,queued:0}))
+ return mounts.filter(m=>profiles[m.id]).map(m=>({...m,spec:profiles[m.id],ready:0,sequence:0,queued:0,heat:0,thermalTime:0,locked:false,chargeUntil:0,charging:false,spunUp:false}))
 }
+export const isSelected=(key,selected)=>!selected||selected===key||(selected==="capPair"&&(key==="capL"||key==="capR"))||(selected==="templePair"&&(key==="templeL"||key==="templeR"))
 export function trigger(mounts,time,pressed,selected,emit){
  for(const m of mounts){
+  if(isUtility(m.spec))continue
+  if(grade01[m.id]){
+ let dt=Math.max(0,time-m.thermalTime);m.thermalTime=time;
+ let active=isSelected(m.key,selected)&&pressed;
+ // Cooling during pause or shutdown. Each physical emitter manages its own heat.
+ m.heat=Math.max(0,m.heat-(m.locked||!active?m.spec.cooling:m.spec.cooling*(m.spec.kind==="tracer"?.18:.30))*dt);
+ if(m.locked&&m.heat<40)m.locked=false;
+ if(!active||m.locked){m.charging=false;m.spunUp=false;m.chargeUntil=0;continue}
+ if(time<m.ready)continue;
+ if(!m.spunUp||!(m.spec.barrels||m.spec.sustain)){
+  if(!m.charging){m.charging=true;m.chargeUntil=time+m.spec.charge;continue}
+  if(time<m.chargeUntil)continue;
+  m.spunUp=!!(m.spec.barrels||m.spec.sustain);
+ }
+ m.charging=false;m.ready=time+m.spec.period;
+ m.heat=Math.min(100,m.heat+m.spec.heat);
+ if(m.heat>=100)m.locked=true;
+ emit(m,m.sequence++);continue
+ }
   if(selected&&selected!==m.key){m.queued=0;continue}
   if(!m.queued&&(!pressed||time<m.ready))continue
   if(!m.queued){
@@ -87,7 +121,8 @@ export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=fals
   if(state.jump>=1)state.jump=null
  }
  const {velocity,position}=state
- const pace=sprint?7.25*(1+.12*boost):3.3
+ const mobility=state.mobility||1
+ const pace=(sprint?7.25*(1+.12*boost):3.3)*mobility
  const goal=wish.clone().clampLength(0,1).multiplyScalar(pace)
  const steps=Math.max(1,Math.ceil(delta*90)),dt=Math.max(delta,1e-6)/steps
  state.heading??=aim
@@ -115,7 +150,7 @@ export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=fals
   else position.addScaledVector(velocity,dt*push).clampScalar(-limit,limit)
   const distance=Math.hypot(position.x-x,position.z-z)
   travel+=distance
-  const rate=boostStep?Math.min(distance/dt,7.25):distance/dt
+  const rate=(boostStep?Math.min(distance/dt,7.25):distance/dt)/mobility
   state.runWeight=smoothstep(rate,0,1.9)
   state.sprintBlend=smoothstep(rate,3.3,6.55)
   const stride=lerp(1.46,3.04,state.sprintBlend)
@@ -135,15 +170,16 @@ export function drive(state,delta,wish,sprint,jump,boost,limit,aim=0,firing=fals
   state.look=lerp(state.look||0,glance,1-Math.exp(-dt*14))
   state.gaze=clamp(Math.sin(look-state.look*.75),-.45,.45)
  }
- const gait=travel>delta*4?'run':travel>delta*.12?'walk':'idle'
+ const gait=travel>delta*4*mobility?'run':travel>delta*.12?'walk':'idle'
  return {mode:airborne?'jump':gait,phase:state.jump??state.gait}
 }
 
 // Use the mount matrix after posing, including left/right mirroring and armour offsets.
 export function launch(mount,sequence,aim,spawn){
  const {id,mesh,spec}=mount
+ if(isUtility(spec))return
  const pellets=spec.kind==='spread'
- const count=pellets||id==='rockets'?spec.count:1
+ const count=pellets||id==='rockets'||spec.volley?spec.count:1
  const up=aim.clone().set(0,1,0)
  for(let i=0;i<count;i++){
   const barrel=count>1?i:sequence
@@ -159,9 +195,10 @@ export function launch(mount,sequence,aim,spawn){
   if(spec.kind==='tracer'&&sequence%4!==0){
    to.addScaledVector(side,Math.sin(sequence*1.461)*.36).addScaledVector(up,Math.cos(sequence*3.71)*.3)
   }
+  if(spec.range&&from.distanceTo(to)>spec.range)to.sub(from).normalize().multiplyScalar(spec.range).add(from)
   const arc=spec.arc||0
   const curve=arc?(barrel%2?-1:1)*(id==='rockets'?.85:.34+.38*(sequence%3)):0
-  const duration=spec.kind==='beam'?0:Math.max(.04,from.distanceTo(to)/spec.speed)
+  const duration=spec.kind==='beam'||spec.kind==='blade'?0:Math.max(.04,from.distanceTo(to)/spec.speed)
   spawn({from,to,side,arc,curve,duration,spec,id,key:mount.key,elapsed:0,point:from.clone()})
  }
 }
@@ -182,12 +219,17 @@ export function stepShots(shots,delta,targets,onMove,onEnd){
  }
 }
 export function livePose(state,mounts,selected,effects,posePlayer,move,fire,delta){
- const enabled=mounts.filter(m=>!selected||m.key===selected)
+ syncUtilities(state,mounts)
+ poseUtilities(state,delta)
+ const enabled=mounts.filter(m=>!isUtility(m.spec)&&isSelected(m.key,selected))
  const active=enabled.map(m=>m.key)
+ const heavyActive=!!(effects.heavy&&fire&&active.includes('armHeavy'))
+ state.heavyDeploy=MathUtils.clamp((state.heavyDeploy||0)+(heavyActive?delta/.42:-delta/.48),0,1)
  const events=[]
- trigger(mounts,state.time,fire,selected,(m,i)=>events.push([m,i]))
+ trigger(mounts,state.time,fire,selected,(m,i)=>{if(m.key!=='armHeavy'||state.heavyDeploy>=.999)events.push([m,i])})
  for(const k in state.flashes)state.flashes[k]*=Math.exp(-delta*12)
  state.recoil*=Math.exp(-delta*13)
+ for(const m of mounts)if(grade01[m.id]&&m.charging)state.flashes[m.key]=Math.max(state.flashes[m.key]||0,.12+.65*Math.max(0,1-(m.chargeUntil-state.time)/m.spec.charge))
  for(const [m] of events){
   state.recoil=Math.max(state.recoil,m.spec.kick)
   state.flashes[m.key]=1
@@ -195,7 +237,7 @@ export function livePose(state,mounts,selected,effects,posePlayer,move,fire,delt
  }
  // Keep raised arms steady during sustained fire, even between shots.
  const braced=state.time<state.braceUntil||(fire&&enabled.length)
- const arms={...effects,left:active.includes('armL'),right:active.includes('armR')}
+ const arms={...effects,left:active.includes('armL')||heavyActive,right:active.includes('armR')||heavyActive}
  const aimArm=arms.left||arms.right
  if(state.runWeight!==undefined){
   const goal=(braced||state.preAim)&&aimArm?1:0

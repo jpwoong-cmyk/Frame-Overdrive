@@ -1,3 +1,4 @@
+import {absorbBoulder} from './utility.mjs'
 import {protectedByDash,recovery} from './dash.mjs'
 import {onImpact} from './optics.mjs'
 import {Vector3 as V} from 'three'
@@ -6,17 +7,24 @@ import {livePose,launch,magazines} from './range.mjs'
 
 export const maxHP=1000
 // HP per contact. A pellet, a laser tick, and each rocket are separate contacts.
-export const damage={rockets:42,rotary:7,laser:8,scatter:11,ion:36,auto:12,
+import {headGrade01} from './head-arsenal.mjs'
+import {sideGrade01} from './side-arsenal.mjs'
+import {armGrade01} from './arm-arsenal.mjs'
+import {shoulderGrade01} from './shoulder-arsenal.mjs'
+export const damage={...Object.fromEntries(Object.entries({...headGrade01,...sideGrade01,...armGrade01,...shoulderGrade01}).map(([id,v])=>[id,v.damage])),rockets:42,rotary:7,laser:8,scatter:11,ion:36,auto:12,
  salvo:27,tube:158,rattle:9,pulse:52,twin:10,reactor:136,impact:150}
 
 export function fighter(x,z){
  return {position:new V(x,0,z),velocity:new V(),time:0,gait:0,jump:null,brace:0,recoil:0,
-  braceUntil:0,flashes:{},hp:maxHP,flash:0,boxes:[],ledger:new Map()}
+  braceUntil:0,flashes:{},hp:maxHP,flash:0,boxes:[],ledger:new Map(),utilities:{},blockedTotal:0,damageTaken:0,repairedAllies:0}
 }
 export function registerHit(attacker,victim,shot){
  if(!attacker.hp||!victim.hp||protectedByDash(victim))return 0
- const amount=Math.min(victim.hp,damage[shot.id])
- victim.hp-=amount
+ let raw=damage[shot.id]
+ const blocked=absorbBoulder(victim,raw);raw-=blocked
+ victim.lastBlocked=blocked
+ const amount=Math.min(victim.hp,raw)
+ victim.hp-=amount;victim.damageTaken+=amount
  victim.flash=.63
  onImpact(victim,shot.from||attacker.position)
  const row=attacker.ledger.get(shot.key)||{hits:0,total:0}

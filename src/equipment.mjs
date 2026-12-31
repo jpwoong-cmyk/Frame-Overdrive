@@ -2,26 +2,31 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {headGrade01,crownPair,crownPlacement} from './head-arsenal.mjs'
+import {sideGrade01,sidePair,legacySide,buildSideWeapon} from './side-arsenal.mjs'
+import {armGrade01,heavyGun,heavyOffset,heavySpeed,buildArmWeapon,isUtility} from './arm-arsenal.mjs'
+import {shoulderGrade01,buildShoulderWeapon} from './shoulder-arsenal.mjs'
+const grade01={...headGrade01,...sideGrade01,...armGrade01,...shoulderGrade01}
 export const catalogue=[
- ['cap','Head',['rockets','Mini rocket'],['rotary','Mini guns']],
- ['temple','Side head',['laser','Laser'],['scatter','Shotgun'],['ion','Plasma gun'],['auto','Machine gun']],
- ['shoulder','Shoulders',['salvo','Rocket launcher'],['tube','Bazooka']],
- ['arm','Forearms',['rattle','Machine gun'],['pulse','Plasma'],['twin','Shotgun']],
+ ['cap','Head · Grade 01',['rattler01','Rattler'],['ironfang01','Ironfang'],['spark01','Spark'],['ember01','Ember'],['pulse01','Pulse']],
+ ['temple','Side Head · Grade 01',...Object.entries(sideGrade01).map(([id,v])=>[id,v.name])],
+ ['shoulder','Shoulders · Grade 01',...Object.entries(shoulderGrade01).map(([id,v])=>[id,v.name])],
+ ['arm','Forearms · Grade 01',...Object.entries(armGrade01).map(([id,v])=>[id,v.name])],
  ['core','Chest',['reactor','Plasma'],['impact','Burst impact']],
- ['shin','Forelegs',['speed','Speed'],['damp','Recoil damper'],['jump','Jump']]
+ ['shin','Forelegs · Sets',['speed','Speed'],['damp','Recoil damper'],['jump','Jump']]
 ]
 const steel=0xbcc9d7,white=0xeaf1f4,iron=0x59687b,carbon=0x263040,dark=0x101625
 const red=0xff4424,cyan=0x21e8ff,gold=0xffae24,violet=0xb06aff,lime=0x50ffc3
-export const colours={rockets:red,rotary:gold,laser:cyan,scatter:red,ion:violet,auto:gold,salvo:red,tube:gold,rattle:gold,pulse:violet,twin:red,reactor:violet,impact:gold,speed:lime,damp:gold,jump:cyan}
+export const colours={...Object.fromEntries(Object.entries({...sideGrade01,...armGrade01,...shoulderGrade01}).map(([id,v])=>[id,v.accent])),rattler01:0xe9aa44,ironfang01:0xff8e45,spark01:0x37d4fa,ember01:0xffa23e,pulse01:0xb58aff,rockets:red,rotary:gold,laser:cyan,scatter:red,ion:violet,auto:gold,salvo:red,tube:gold,rattle:gold,pulse:violet,twin:red,reactor:violet,impact:gold,speed:lime,damp:gold,jump:cyan}
 const material=new T.ShaderMaterial({
- uniforms:{ghost:{value:0},pulse:{value:0}},
+ uniforms:{ghost:{value:0},pulse:{value:0},spin:{value:0},wear:{value:0}},
  vertexShader:`
- attribute vec3 paint;attribute float lightBand;
+ attribute vec3 paint;attribute float lightBand;attribute float rotor;uniform float spin;
  varying vec3 hue;varying vec3 n;varying float hot;
- void main(){hue=paint;n=normalMatrix*normal;hot=lightBand;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ void main(){float a=spin*rotor;mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 p=vec3(turn*position.xy,position.z);vec3 no=vec3(turn*normal.xy,normal.z);hue=paint;n=normalMatrix*no;hot=lightBand;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
  `,
  fragmentShader:`
- varying vec3 hue;varying vec3 n;varying float hot;uniform float ghost,pulse;
+ varying vec3 hue;varying vec3 n;varying float hot;uniform float ghost,pulse,wear;
  void main(){
  vec3 v=normalize(n);float lambert=dot(v,normalize(vec3(-.45,.76,.68)));
  float band=.58+.18*lambert+.18*smoothstep(-.12,-.09,lambert)+.08*smoothstep(.55,.58,lambert);
@@ -30,12 +35,12 @@ const material=new T.ShaderMaterial({
  float rim=pow(1.-abs(v.z),3.);
  vec3 c=hue*band+(.13+.28*hue)*shine+.18*rim;
  if(hot>.5)c=hue*(1.+pulse*.38)+vec3(.035+.34*pulse);
- gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
+ c=mix(c,c*vec3(.47,.43,.37),wear*.75);gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
 })
 // Bake the metal, trims and luminous inserts into one draw call per mount.
 function build(id){
- const parts=[],e=colours[id]
+ const parts=[],exportParts=[],e=colours[id];let rotating=0
  function add(g,c,x,y,z,rx=0,ry=0,rz=0){
   if(g.index)g=g.toNonIndexed()
   g.deleteAttribute('uv')
@@ -45,6 +50,8 @@ function build(id){
   for(let i=0;i<count;i++)rgb.toArray(colors,3*i)
   g.setAttribute('paint',new T.BufferAttribute(colors,3))
   g.setAttribute('lightBand',new T.BufferAttribute(new Float32Array(count).fill(c===e?1:0),1))
+  g.setAttribute('rotor',new T.BufferAttribute(new Float32Array(count).fill(rotating),1))
+  if(typeof window==='undefined')exportParts.push({paint:c,rotor:rotating,vertices:Array.from(g.attributes.position.array),normals:Array.from(g.attributes.normal.array)})
   parts.push(g)
  }
  const block=(c,x,y,z,w,h,l,r=.012,rx=0,ry=0,rz=0)=>add(new RoundedBoxGeometry(w,h,l,1,r),c,x,y,z,rx,ry,rz)
@@ -74,8 +81,67 @@ function build(id){
   tube(e,x,y,z+.287*k,.098*k,.014*k,12)
   tube(iron,x,y,z+.304*k,.101*k,.022*k,12)
  }
- if(id==='rockets'||id==='rotary'){
-  // The central channel leaves room for the Racing crest.
+ const baseBlock=block,baseTube=tube;
+ if(shoulderGrade01[id]){buildShoulderWeapon(id,{add,block,tube})}else if(armGrade01[id]){buildArmWeapon(id,{add,block,tube,rotate:value=>rotating=value})}else if(sideGrade01[id]){buildSideWeapon(id,{add,block,tube})}else if(headGrade01[id]){
+ const steel=0xb4c0cc,bright=0xe3eaf0,gun=0x4a5664,dark=0x242d36,black=0x10171e,brass=0x987a52;
+ const block=(paint,x,y,z,w,h,d,bevel=.02,rx=0,ry=0,rz=0)=>baseBlock(paint,x,y,z,w,h,d,bevel,rx,ry,rz);
+ const tube=(paint,x,y,z,rad,len,sides=16,other=rad)=>baseTube(paint,x,y,z,rad,len,sides,other);
+ const bolt=(x,y,z,rad=.016)=>tube(black,x,y,z,rad,.016,6);
+ const ring=(paint,x,y,z,rad,thick)=>add(new T.TorusGeometry(rad,thick,6,24),paint,x,y,z);
+ const vent=(x,y,z,w,depth=.021)=>block(black,x,y,z,w,.012,depth,.004);
+ const crownBase=(w=.20)=>{block(dark,0,-.127,-.10,w,.075,.28,.026);block(gun,0,-.086,-.10,w*.8,.085,.215,.021);block(steel,0,-.158,-.10,w*.88,.03,.246,.012);};
+ const topBase=(w=.27)=>{block(gun,0,-.137,-.16,w,.078,.36,.022);block(dark,0,-.094,-.17,w*.8,.085,.26,.022);for(let x of [-1,1])block(steel,x*w*.43,-.13,-.16,.043,.075,.29,.012);};
+ if(id==="rattler01"){
+  topBase(.285);block(dark,0,0,-.125,.245,.232,.355,.045);block(steel,0,.018,-.127,.238,.185,.29,.038);
+  block(gun,0,.123,-.175,.158,.047,.196,.012);block(bright,0,.149,-.175,.118,.013,.143,.005);
+  for(let x of [-1,1]){block(gun,x*.123,-.013,-.132,.028,.112,.253,.01);for(let j=0;j<5;j++)vent(x*.140,.034-j*.022,-.132,.013,.17);block(e,x*.141,.062,-.202,.016,.026,.071,.005)}
+  tube(gun,0,0,.055,.125,.075,16);tube(bright,0,0,.104,.115,.035,16);tube(black,0,0,.139,.097,.039,16);
+  rotating=1;
+  tube(dark,0,0,.30,.031,.35,12);
+  for(let j=0;j<6;j++){let a=j*Math.PI/3,x=.069*Math.cos(a),y=.069*Math.sin(a);tube(gun,x,y,.302,.026,.36,12);tube(steel,x,y,.32,.021,.305,12);tube(bright,x,y,.478,.028,.043,12);tube(black,x,y,.503,.016,.009,14)}
+  for(let z of [.172,.372]){tube(dark,0,0,z,.108,.038,16);ring(steel,0,0,z+.024,.095,.009);}
+  tube(gun,0,0,.448,.030,.04,12);
+  rotating=0;
+ }else if(id==="ironfang01"){
+  topBase(.345);block(dark,0,0,-.15,.318,.28,.40,.048);block(steel,0,.073,-.13,.31,.17,.32,.035);
+  block(bright,0,.143,-.17,.217,.049,.26,.015);block(gun,0,-.105,-.08,.285,.075,.24,.018);
+  for(let x of [-1,1]){block(gun,x*.15,.004,-.13,.073,.224,.32,.027);block(bright,x*.181,.047,-.12,.024,.11,.22,.01);for(let j=0;j<4;j++)block(black,x*.198,-.01,-.21+j*.05,.012,.077,.021,.005);block(e,x*.187,.094,-.18,.012,.028,.09,.005);}
+  block(gun,0,0,.14,.295,.263,.14,.035);
+  // open-sided shroud with four distinct angular armour rails
+  for(let x of [-1,1]){block(steel,x*.143,0,.294,.071,.24,.289,.025);block(dark,x*.148,0,.422,.072,.196,.06,.014)}
+  rotating=1;tube(black,0,0,.356,.041,.38,12);
+  for(let j=0;j<4;j++){let a=j*Math.PI/2,x=.081*Math.cos(a),y=.081*Math.sin(a);tube(gun,x,y,.326,.038,.43,14);tube(steel,x,y,.402,.033,.30,14);tube(bright,x,y,.54,.044,.06,14);tube(black,x,y,.574,.024,.011,16)}
+  for(let z of [.237,.462]){tube(dark,0,0,z,.135,.047,12);ring(brass,0,0,z+.028,.12,.008)}
+  rotating=0;
+ }else if(id==="spark01"){
+  crownBase(.195);block(dark,0,0,-.145,.214,.205,.34,.039);block(steel,.012,.038,-.153,.188,.133,.29,.035);
+  block(bright,.098,.035,-.14,.039,.104,.22,.014);
+  tube(gun,0,0,.095,.093,.22);tube(e,0,0,.175,.071,.185);
+  for(let z of [.10,.18,.259]){tube(dark,0,0,z,.099,.036,12);ring(steel,0,0,z+.02,.089,.008)}
+  for(let x of [-1,1])block(bright,x*.101,0,.207,.035,.082,.258,.015);
+  tube(steel,0,0,.348,.104,.102,12,.086);tube(dark,0,0,.397,.078,.014,14);ring(e,0,0,.404,.057,.009);tube(black,0,0,.407,.038,.008,16);
+  for(let j=0;j<3;j++)block(black,.12,.045,-.24+j*.068,.014,.07,.029,.005);
+ }else if(id==="ember01"){
+  crownBase(.25);block(dark,.014,0,-.118,.275,.25,.36,.047);block(steel,.026,.061,-.135,.255,.15,.298,.038);
+  block(bright,.109,.105,-.151,.13,.057,.23,.015);
+  block(gun,.144,-.018,-.11,.055,.173,.285,.018);
+  for(let j=0;j<5;j++)block(black,.177,-.01,-.235+j*.055,.012,.093,.026,.004);
+  tube(gun,0,0,.102,.122,.185,12);tube(e,0,0,.205,.083,.20,16);
+  for(let z of [.132,.187,.242,.296]){tube(brass,0,0,z,.109,.025,12);ring(gun,0,0,z+.01,.101,.008)}
+  for(let x of [-1,1])block(steel,x*.115,.025,.205,.045,.134,.29,.022);
+  tube(dark,0,0,.351,.132,.14,12,.113);tube(steel,0,0,.419,.135,.057,12);
+  tube(black,0,0,.452,.102,.015,16);ring(e,0,0,.46,.084,.015);tube(black,0,0,.465,.055,.015,18);
+ }else{
+  crownBase(.19);block(dark,.012,0,-.148,.205,.205,.36,.027);block(steel,.012,.04,-.14,.195,.147,.31,.023);
+  block(bright,.105,.056,-.143,.043,.126,.247,.01);
+  for(let j=0;j<3;j++)block(black,.131,.02,-.22+j*.068,.012,.076,.03,.004);
+  tube(dark,0,0,.117,.071,.26,12);tube(e,0,0,.224,.047,.30,16);
+  for(let z of [.10,.216,.328]){tube(gun,0,0,z,.088,.037,12);ring(steel,0,0,z+.02,.076,.008)}
+  for(let x of [-1,1]){block(steel,x*.081,.018,.279,.041,.071,.475,.009);block(dark,x*.089,-.023,.365,.035,.044,.306,.006);block(e,x*.104,.017,.263,.007,.026,.205,.004)}
+  tube(gun,0,0,.508,.071,.131,12);tube(steel,0,0,.573,.078,.051,12);tube(black,0,0,.601,.057,.014,12);ring(e,0,0,.608,.043,.009);tube(black,0,0,.611,.025,.008,16);
+ }
+ }else if(id==='rockets'||id==='rotary'){
+  // The central channel leaves room for raised crown crests.
   block(iron,0,-.104,-.17,.74,.062,.116,.018)
   for(const s of [-1,1]){
    const x=.366*s
@@ -190,20 +256,32 @@ function build(id){
    for(let i=-2;i<=2;i++)add(new T.CylinderGeometry(.079,.079,.026,16),i%2?iron:e,.094,i*.048,0)
   }
  }
- const g=mergeGeometries(parts);g.computeBoundingBox()
+ const g=mergeGeometries(parts);g.computeBoundingBox();if(typeof window==='undefined')g.userData.parts=exportParts
  for(const part of parts)part.dispose()
  return g
 }
 const meshes=new Map()
 export function item(id){
  if(!meshes.has(id))meshes.set(id,build(id))
- return new T.Mesh(meshes.get(id),material.clone())
+ const mesh=new T.Mesh(meshes.get(id),material.clone());return mesh
 }
 
 const gearKey='frame-overdrive.equipment.v1'
-const paired=zone=>!['cap','core'].includes(zone)
+const paired=zone=>!['cap','core','temple','shin'].includes(zone)
 const sides=zone=>paired(zone)?['L','R']:['']
 const slots=catalogue.flatMap(([zone,label,...entries])=>sides(zone).map(side=>({zone,side,key:zone+side,entries})))
+// Resolve the logical loadout into independently posed, independently firing meshes.
+// capL and capR exist only while the single head-slot selection is a two-cannon set.
+export function physicalMounts(load){
+ const heavy=load.armL===heavyGun&&load.armR===heavyGun
+ return slots.flatMap(({zone,side,key})=>{
+  const id=load[key];if(!id)return [];if(zone==='arm'&&id===heavyGun)return heavy&&side==='R'?[{zone,side:'',key:'armHeavy',id}]:[]
+  if(zone==='cap'&&crownPair(id))return ['L','R'].map(side=>({zone,side,key:'cap'+side,id}))
+  if(zone==='shin')return ['L','R'].map(side=>({zone,side,key:'shin'+side,id}))
+  if(zone==='temple'&&sidePair(id))return ['L','R'].map(side=>({zone,side,key:'temple'+side,id}))
+  return [{zone,side,key,id}]
+ })
+}
 const $=id=>document.getElementById(id)
 export function storage({renderer,body,rest,draw,armour,trial}){
  const held={},controls=[],undo=[]
@@ -213,6 +291,13 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  const savedLoad=saved()
  let load={}
  for(const {key,entries} of slots)if(entries.some(([id])=>id===savedLoad[key]))load[key]=savedLoad[key]
+ // Recover earlier crown prototypes; convert an old temple selection into its matching named pair.
+ if(!load.cap){const x=[savedLoad.templeL,savedLoad.templeR].find(crownPair);if(x)load.cap=x}
+ if(!load.temple){const legacy=[savedLoad.templeL,savedLoad.templeR].find(x=>legacySide[x]);if(legacy)load.temple=legacySide[legacy]}
+ for(const key of ['armL','armR'])if(!load[key]&&savedLoad[key]){const mapped={rattle:'striker01',pulse:'nova01',aegis01:'boulder01',sever01:'technician01'}[savedLoad[key]];if(mapped)load[key]=mapped}
+ if(load.armL===heavyGun||load.armR===heavyGun){load.armL=load.armR=heavyGun}
+ for(const key of ['shoulderL','shoulderR'])if(!load[key]){const mapped={salvo:'hail01',tube:'vanguard01'}[savedLoad[key]];if(mapped)load[key]=mapped}
+ if(!load.shin){const mapped=[savedLoad.shinL,savedLoad.shinR].find(id=>['speed','damp','jump'].includes(id));if(mapped)load.shin=mapped}
  const count=id=>Object.values(load).filter(x=>x===id).length
  const summary={}
  let lastItem=''
@@ -221,24 +306,24 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   load=next;sync()
  }
  function sync(){
-  for(const {key} of slots){
-   if(held[key]?.name===load[key])continue
-   if(held[key]){
-    body.remove(held[key]);held[key].material.dispose();delete held[key]
-   }
-   if(load[key]){
-    const obj=item(load[key]);obj.name=load[key];obj.matrixAutoUpdate=false
-    held[key]=obj;body.add(obj)
-   }
+  const desired=Object.fromEntries(physicalMounts(load).map(({key,id})=>[key,id]))
+  for(const key of Object.keys(held)){
+   if(held[key].name===desired[key])continue
+   body.remove(held[key]);held[key].traverse(o=>{if(o.material)o.material.dispose();if(o!==held[key]&&o.geometry)o.geometry.dispose()});delete held[key]
+  }
+  for(const [key,id] of Object.entries(desired)){
+   if(held[key])continue
+   const obj=item(id);obj.name=id;obj.matrixAutoUpdate=false
+   held[key]=obj;body.add(obj)
   }
   for(const {btn,key,id,side,label} of controls){
-   const on=load[key]===id
+   const on=side==='Both'?load.armL===id&&load.armR===id:load[key]===id
    btn.setAttribute('aria-pressed',on)
-   btn.textContent=side?(on?'✓ ':'')+side:on?'Remove':'Equip'
+   btn.textContent=side==='Both'?(on?'Remove both':'Equip both'):side==='Pair'?(on?'Remove pair':'Equip pair'):side?(on?'✓ ':'')+side:on?'Remove':'Equip'
    btn.title=(on?'Remove ':'Equip ')+label
   }
   const used=Object.keys(load).length
-  $('gearCount').textContent=used+' / 10'
+  $('gearCount').textContent=used+' / 8 slots'
   $('stow').disabled=!used;$('undoGear').disabled=!undo.length
   for(const [zone,el] of Object.entries(summary))el.textContent=sides(zone).filter(s=>load[zone+s]).length+' / '+sides(zone).length
   try{localStorage.setItem(gearKey,JSON.stringify(load))}catch{}
@@ -247,15 +332,21 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  // Use the same geometry and shader as the mounted item.
  function portrait(id){
   const tmp=new T.Scene(),obj=item(id),pivot=new T.Group()
-  obj.position.copy(obj.geometry.boundingBox.getCenter(new T.Vector3())).negate()
-  pivot.add(obj);tmp.add(pivot);pivot.rotation.set(.32,-.88,0)
+  if(crownPair(id)){
+   const right=item(id)
+   for(const [node,side] of [[obj,'L'],[right,'R']]){const place=crownPlacement(side);node.position.set(place.x,place.y,0);node.rotation.z=place.roll;node.scale.x=place.sign}
+   pivot.add(obj,right)
+   const box=new T.Box3().setFromObject(pivot,true);const center=box.getCenter(new T.Vector3())
+   obj.position.sub(center);right.position.sub(center)
+  }else{obj.position.copy(obj.geometry.boundingBox.getCenter(new T.Vector3())).negate();pivot.add(obj)}
+  tmp.add(pivot);pivot.rotation.set(.32,-.88,0)
   const size=new T.Box3().setFromObject(pivot,true).getSize(new T.Vector3())
   const r=Math.max(size.x/1.42,size.y)*.56
   const cam=new T.OrthographicCamera(-r*1.42,r*1.42,r,-r,.1,10);cam.position.z=3
   renderer.render(tmp,cam)
   const image=document.createElement('canvas');image.width=180;image.height=127
   image.getContext('2d').drawImage(renderer.domElement,0,0,180,127)
-  obj.material.dispose()
+  pivot.traverse(o=>{if(o.material)o.material.dispose();if(o!==pivot&&o!==obj&&o.parent===obj&&o.geometry)o.geometry.dispose()})
   return image
  }
  renderer.setSize(180,127,false)
@@ -265,26 +356,40 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   const section=document.createElement('section'),h=document.createElement('h3')
   section.dataset.zone=zone;h.textContent=title
   summary[zone]=document.createElement('small');h.append(summary[zone]);section.append(h)
+  let lastType=''
   for(const [id,name] of entries){
+   if(sideGrade01[id]&&sideGrade01[id].type!==lastType){
+    lastType=sideGrade01[id].type
+    const sub=document.createElement('div');sub.className='weaponGroup';sub.textContent=lastType+' · 2 sets';section.append(sub)
+   }
    const row=document.createElement('div')
    row.className='gear';row.dataset.item=id
    const info=document.createElement('div')
    const titleNode=document.createElement('strong')
    titleNode.textContent=name;info.append(titleNode)
+   if(grade01[id]){
+    const q=grade01[id],label=armGrade01[id]||shoulderGrade01[id]||sidePair(id)?q.variant:(crownPair(id)?'Crown pair':'Centre mount'),rate=(1/(q.period+(q.barrels||q.sustain?0:q.charge))).toFixed(1)
+    const hit=q.kind==='spread'||q.volley?q.damage+'×'+q.count+' dmg':q.damage+' dmg'
+    const lines=q.kind==='guard'?[label,'50% damage absorption at full durability','300 durability · automatic guard']:q.kind==='repair'?[label,'30 HP/s · 4.5u range','360 repair reserve · allies only']: [label+' · Range '+q.range+'u',hit+' · '+rate+'/s · '+Math.round(q.charge*1000)+'ms charge','Heat +'+q.heat+'% / shot'];if(q.heavy)lines.push('Right forearm · both slots reserved · −42% movement');
+    for(const [j,x] of lines.entries()){
+     const el=document.createElement('small');if(j)el.className='gradeStats';el.textContent=x;info.append(el)
+    }
+   }
    if(zone==='shin'){
     const extra=document.createElement('small')
-    extra.textContent={speed:'+12% sprint speed',damp:'−25% recoil',jump:'+30% jump height'}[id]
+    extra.textContent={speed:'+24% sprint speed / set',damp:'−50% recoil / set',jump:'+60% jump height / set'}[id]
     info.append(extra)
    }
    row.append(portrait(id),info)
-   for(const side of sides(zone)){
-    const key=zone+side,btn=document.createElement('button')
-    const label=[title,name,side==='L'?'left':side==='R'?'right':''].join(' ').trim()
+   for(const side of id===heavyGun?['Both']:crownPair(id)||sidePair(id)||zone==='shin'?['Pair']:sides(zone)){
+    const key=side==='Both'?'armHeavy':zone+(side==='Pair'?'':side),btn=document.createElement('button')
+    const label=[title,name,side==='L'?'left':side==='R'?'right':side==='Pair'?'pair':side==='Both'?'both forearms':''].join(' ').trim()
     btn.dataset.slot=key;btn.setAttribute('aria-label',label)
     btn.onclick=()=>{
      const next={...load}
-     if(next[key]===id)delete next[key];else next[key]=id
-     lastItem=next[key]||''
+     if(id===heavyGun){if(next.armL===id&&next.armR===id){delete next.armL;delete next.armR}else next.armL=next.armR=id}
+     else{if(zone==='arm'&&(next.armL===heavyGun||next.armR===heavyGun)){delete next.armL;delete next.armR}if(next[key]===id)delete next[key];else next[key]=id}
+     lastItem=id
      commit(next)
     }
     controls.push({btn,key,id,side,label});row.append(btn)
@@ -296,6 +401,7 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  filter.onchange=()=>{
   for(const part of $('stock').children)part.hidden=!!filter.value&&part.dataset.zone!==filter.value
   $('stock').scrollTop=0
+  $('rackFoot').firstElementChild.textContent=filter.value==='shin'?'Forelegs equip as a matched set.':filter.value==='arm'?'Colossus reserves both forearms.':filter.value==='shoulder'?'Equip each shoulder independently.':'Tap equipped gear again to remove.'
  }
  $('stow').onclick=()=>commit({})
  $('undoGear').onclick=()=>{if(undo.length){load=undo.pop();sync()}}
@@ -305,6 +411,7 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   if(count(lastItem)&&(!filter.value||preview[lastItem]))return trial(preview[lastItem]||'fire')
   trial(count('jump')?'jump':count('speed')?'run':'fire')
  }
+ filter.value='arm';filter.onchange()
  sync()
  return fitted(held,()=>load,armour,rest)
 }
@@ -312,9 +419,9 @@ export function storage({renderer,body,rest,draw,armour,trial}){
 // Both combatants use the same sockets, with separate meshes and independent poses.
 export function fitOpponent(body,load,outfit,rest){
  const held={}
- for(const [key,id] of Object.entries(load)){
+ for(const {key,id} of physicalMounts(load)){
   const node=item(id)
-  node.matrixAutoUpdate=false
+  node.matrixAutoUpdate=false;node.name=id
   held[key]=node
   body.add(node)
  }
@@ -322,7 +429,7 @@ export function fitOpponent(body,load,outfit,rest){
 }
 
 function fitted(held,read,armour,rest){
- const count=id=>Object.values(read()).filter(x=>x===id).length
+ const count=id=>Object.values(read()).filter(x=>x===id).length+(read().shin===id?1:0)
  const axis=new T.Vector3(0,0,1)
  const attach=(node,bone,offset,rot,size,side,pose)=>{
   const p=offset.add(rest[bone])
@@ -331,23 +438,35 @@ function fitted(held,read,armour,rest){
  }
  const v=(...xyz)=>new T.Vector3(...xyz)
  return {
-  mounts:()=>slots.filter(s=>held[s.key]&&s.zone!=='shin').map(s=>({
-   key:s.key,id:read()[s.key],mesh:held[s.key],
-   label:catalogue.find(row=>row[0]===s.zone)[1]+(s.side?' '+s.side:'')
+  mounts:()=>physicalMounts(read()).filter(s=>held[s.key]&&s.zone!=='shin').map(s=>({
+   key:s.key,id:s.id,mesh:held[s.key],
+   label:(s.zone==='cap'?(s.side?'Crown':'Top head'):s.zone==='temple'?'Side head':catalogue.find(row=>row[0]===s.zone)[1])+(s.side?' '+s.side:'')
   })),
-  effects:()=>({speed:count('speed'),damp:count('damp'),jump:count('jump'),left:!!read().armL,right:!!read().armR}),
+  effects:()=>({speed:count('speed'),damp:count('damp'),jump:count('jump'),left:!!read().armL&&!isUtility(armGrade01[read().armL]),right:!!read().armR&&!isUtility(armGrade01[read().armR]),heavy:read().armL===heavyGun&&read().armR===heavyGun,boulderLeft:read().armL==='boulder01',boulderRight:read().armR==='boulder01',techLeft:read().armL==='technician01',techRight:read().armR==='technician01',mobility:read().armL===heavyGun?heavySpeed:1}),
   active:()=>Object.keys(read()).length>0,
-  update(pose,ghost,recoil,air,running,flashes){
+  update(pose,ghost,recoil,air,running,flashes,utilities){
    const set=armour()
-   for(const {zone,key,side} of slots){
+   for(const {zone,key,side} of physicalMounts(read())){
     const n=held[key];if(!n)continue
     const s=side==='R'?-1:1,b=side==='R'?1:0,q=new T.Quaternion()
     n.material.uniforms.ghost.value=ghost
+    if(grade01[n.name]?.barrels)n.material.uniforms.spin.value+=(n.name===heavyGun&&flashes?(flashes[key]||0):(flashes?.[key]||recoil||0))*.48
     n.material.uniforms.pulse.value=zone==='shin'?(n.name==='jump'?air:n.name==='speed'?running:recoil):flashes?flashes[key]||0:Math.max(0,recoil)
-    if(zone==='cap')attach(n,'Head',v(0,set[0]===2?1.135:set[0]?1.045:.956,.05),q,1,1,pose)
+    const u=utilities?.[key];n.material.uniforms.wear.value=n.name==='boulder01'&&u?1-u.remaining/u.spec.capacity:0
+    if(u)n.material.uniforms.pulse.value=u.pose*(n.name==='boulder01'?u.remaining/u.spec.capacity:1)
+    if(zone==='cap'){
+     // Twin crown sockets straddle the crest; never use the temple/ear anchor.
+     if(side){
+      const place=crownPlacement(side)
+      q.setFromAxisAngle(axis,place.roll)
+      attach(n,'Head',v(place.x,(set[0]===2?1.04:set[0]>=3?1.055:set[0]?1.015:.955)+place.y,.05),q,1,place.sign,pose)
+     }
+     else attach(n,'Head',v(0,set[0]===2?1.135:set[0]>=3?1.13:set[0]?1.045:.956,.05),q,1,1,pose)
+    }
     if(zone==='temple')attach(n,'Head',v(s*(set[1+b]?.822:.682),.462,.146),q,.88,s,pose)
     if(zone==='core')attach(n,'Spine',v(0,.628,set[4]?.496:.352),q,1,1,pose)
     if(zone==='shoulder')attach(n,'Guard.'+side,v(s*(set[5+b]?.457:.369),set[5+b]?.196:.099,-.063),q,.94,s,pose)
+    if(key==='armHeavy'){if(pose.HeavyWeapon){n.matrix.copy(pose.HeavyWeapon);n.matrixWorldNeedsUpdate=true}else attach(n,'Spine',v(...heavyOffset),q,1,1,pose);continue}
     if(zone==='arm'||zone==='shin'){
      const arm=zone==='arm',bone=(arm?'Forearm.':'Shin.')+side,end=(arm?'Hand.':'Foot.')+side
      const down=rest[end].clone().sub(rest[bone]).normalize()

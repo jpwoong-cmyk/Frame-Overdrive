@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
-const pack=Buffer.concat(['steel.gz','extra.gz'].map(f=>gunzipSync(readFileSync(f))))
+const pack=Buffer.concat(JSON.parse(readFileSync('set-meta.json')).slice(1).map(kit=>kit.file).map(f=>gunzipSync(readFileSync(f))))
 let ptr=0
 const probes=[]
-assert.equal(ranges.length,40)
-for(let g=0;g<40;g++){
+assert.equal(ranges.length,183)
+for(let g=0;g<ranges.length;g++){
  const n=pack.readUInt32LE(ptr),count=pack.readUInt32LE(ptr+4)
  ptr+=8
  assert.equal(ranges[g][0][1],0)
@@ -56,16 +56,16 @@ for(const [mode,{frames}] of Object.entries(modes)){
 // All visible shelf choices must have independent, renderable geometry.
 const {catalogue,item}=await import('./equipment.mjs')
 const models=catalogue.flatMap(([,label,...entries])=>entries.map(([id])=>id))
-assert.equal(new Set(models).size,16)
+assert.equal(new Set(models).size,26)
 const geometries=new Set()
 for(const id of models){
  const mesh=item(id),g=mesh.geometry
  assert(!g.boundingBox.isEmpty()&&g.attributes.position.array.every(Number.isFinite),id)
- for(const key of ['paint','normal','lightBand'])assert.equal(g.attributes[key].count,g.attributes.position.count)
+ for(const key of ['paint','normal','lightBand','rotor'])assert.equal(g.attributes[key].count,g.attributes.position.count)
  geometries.add(g)
  mesh.material.dispose()
 }
-assert.equal(geometries.size,16)
+assert.equal(geometries.size,26)
 for(const [key] of Object.entries(modes)){
  for(const speed of [0,1,2])assert.equal(clipPace(key,{speed}),['run','runFire'].includes(key)?1+.12*speed:1)
 }
@@ -84,4 +84,4 @@ for(const side of ['L','R']){
   }
  }
 }
-console.log('Checked 16 equipment models, stationary feet, jump boosts, dampers and aim sides')
+console.log('Checked 26 equipment models, stationary feet, jump boosts, dampers and aim sides')

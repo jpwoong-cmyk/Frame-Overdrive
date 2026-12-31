@@ -28,7 +28,7 @@ function draw(){
   moveRobot(now)
   frame=0
   const jumpView=clip==='jump'&&!statue
-  const fit=jumpView?1.26:shelf?.active()?1.09:1
+  const fit=jumpView?1.26:shelf?.effects().heavy?1.22:shelf?.active()?1.09:1
   const h=span/zoom*fit,w=h*width/height
   Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
   camera.updateProjectionMatrix()
@@ -103,43 +103,101 @@ const fragmentShader=`
  if(s==6.)c=vec3(.035,.064,.103)+vec3(.24,.27,.30)*reflection+.12*edge;
  if(s==7.)c=mix(vec3(.94,1.,1.),vec3(.08,.96,1.),optics.z);
  if(s==8.)c=mix(vec3(.57,.88,1.),vec3(.05,.51,1.),optics.z);
- if(s>=11.){
-   vec3 paint=s==11.?vec3(.99,.11,.075):s==13.?vec3(.046,.295,.962):s==15.?vec3(.54,.065,.068):vec3(.045,.123,.33);
-   c=paint*(.04+steel*1.05)+vec3(.56)*reflection+.23*edge;
-   if(s==12.||s==14.)c=(s==12.?vec3(1.,.945,.791):vec3(.88,.955,1.))*(.53+.55*shade+.24*reflection+.06*edge);
+ if(s>=17.){
+   vec3 matte=s==17.?vec3(.46,.48,.51):s==18.?vec3(.57,.59,.62):s==19.?vec3(.23,.25,.28):vec3(.37,.39,.42);
+   c=matte*(.47+.61*shade)+.085*reflection+.035*edge;
  }
- if(s<5.||s>=11.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
+ if(s>=21.&&s<30.){
+   vec3 paint=s==21.?vec3(.56,.105,.15):s==22.?vec3(.88,.18,.14):s==23.?vec3(.88,.65,.26):s==24.?vec3(.31,.055,.09):vec3(1.,.40,.085);
+   c=paint*(.34+.98*steel)+vec3(.26,.22,.18)*reflection+.10*edge;
+   if(s==23.)c=paint*(.62+.75*shade)+vec3(.33,.24,.10)*reflection+.11*edge;
+   if(s==25.)c=paint*(.83+.22*shade)+.10*edge;
+ }
+ if(s>=40.){
+   vec3 paint=vec3(.5);float gloss=.4;float part=mod(s-40.,5.);
+   if(s<45.){paint=part<.5?vec3(0.6745,0.1490,0.2118):part<1.5?vec3(0.9020,0.2902,0.2039):part<2.5?vec3(0.7098,0.4745,0.2824):part<3.5?vec3(0.1608,0.1686,0.2000):vec3(1.0000,0.5882,0.2471);gloss=0.420;}
+   else if(s<50.){paint=part<.5?vec3(0.3451,0.4157,0.2235):part<1.5?vec3(0.5255,0.5647,0.2980):part<2.5?vec3(0.6588,0.5412,0.3216):part<3.5?vec3(0.2039,0.2353,0.1765):vec3(0.8431,0.6431,0.3216);gloss=0.270;}
+   else if(s<55.){paint=part<.5?vec3(0.8471,0.8392,0.7765):part<1.5?vec3(0.2353,0.2431,0.2745):part<2.5?vec3(0.8980,0.7961,0.2118):part<3.5?vec3(0.0902,0.1059,0.1333):vec3(1.0000,0.9294,0.3294);gloss=0.400;}
+   else if(s<60.){paint=part<.5?vec3(0.8588,0.8941,0.9059):part<1.5?vec3(0.2157,0.3294,0.4353):part<2.5?vec3(0.7255,0.7961,0.8235):part<3.5?vec3(0.1216,0.2039,0.2863):vec3(0.3882,0.7725,0.8588);gloss=0.630;}
+   else if(s<65.){paint=part<.5?vec3(0.7569,0.6980,0.5804):part<1.5?vec3(0.9333,0.9137,0.8471):part<2.5?vec3(0.4902,0.5843,0.4627):part<3.5?vec3(0.3216,0.3529,0.3137):vec3(0.7020,0.8157,0.6353);gloss=0.320;}
+   else if(s<70.){paint=part<.5?vec3(0.8157,0.7373,0.6078):part<1.5?vec3(0.9412,0.8941,0.8392):part<2.5?vec3(0.7608,0.5529,0.5020):part<3.5?vec3(0.4000,0.3569,0.3686):vec3(0.9765,0.8353,0.7412);gloss=0.680;}
+   else if(s<75.){paint=part<.5?vec3(0.1412,0.1294,0.1765):part<1.5?vec3(0.3922,0.1451,0.2431):part<2.5?vec3(0.5882,0.4000,0.7608):part<3.5?vec3(0.0745,0.0863,0.1137):vec3(0.7098,0.5255,0.9608);gloss=0.200;}
+   else if(s<80.){paint=part<.5?vec3(0.1882,0.2471,0.5137):part<1.5?vec3(0.3255,0.3961,0.6588):part<2.5?vec3(0.8941,0.4902,0.1961):part<3.5?vec3(0.1020,0.1608,0.2941):vec3(1.0000,0.6314,0.2314);gloss=0.540;}
+   else if(s<85.){paint=part<.5?vec3(0.2510,0.2902,0.2941):part<1.5?vec3(0.3922,0.4431,0.4196):part<2.5?vec3(0.6824,0.5373,0.3216):part<3.5?vec3(0.1490,0.1765,0.1804):vec3(0.4941,0.6980,0.4706);gloss=0.220;}
+   else if(s<90.){paint=part<.5?vec3(0.1216,0.4353,0.6275):part<1.5?vec3(0.1529,0.7098,0.7333):part<2.5?vec3(0.7725,0.8314,0.8745):part<3.5?vec3(0.1059,0.2314,0.3529):vec3(0.4588,0.9529,0.9137);gloss=0.530;}
+   else if(s<95.){paint=part<.5?vec3(0.5451,0.4745,0.7373):part<1.5?vec3(0.2902,0.6353,0.6275):part<2.5?vec3(0.8863,0.8745,0.9294):part<3.5?vec3(0.3137,0.3098,0.4510):vec3(0.7412,0.9137,0.8549);gloss=0.580;}
+   c=paint*(.40+.83*shade)+vec3(.22)*reflection*gloss+.075*edge;
+   if(part>1.5&&part<2.5)c=paint*(.54+.73*shade)+paint*.30*reflection+.075*edge;
+   if(part>3.5)c=paint*(.82+.24*shade)+.045*edge;
+ }
+ if(s<5.||s>=17.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
  c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
  gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
-async function load(){
- // Each block stores a shared mesh for one Blender collection.
- const bytes=Uint8Array.from(atob('STEELDATA'),x=>x.charCodeAt(0))
- const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+const modelLoads=new Map(),meshOffsets=[]
+function geometryAt(i){
+ if(library[i])return library[i]
+ const {start,packedModels}=meshOffsets[i],reader=new DataView(packedModels,start),nv=reader.getUint32(0,true),ni=reader.getUint32(4,true)
+ const packed=new Int16Array(packedModels,start+8,nv*7)
+ const p=new Float32Array(nv*3),n=new Float32Array(nv*3),m=new Float32Array(nv)
+ for(let v=0;v<nv;v++){
+  for(let k=0;k<3;k++){p[v*3+k]=packed[v*7+k]/8000;n[v*3+k]=packed[v*7+k+3]/32760}
+  m[v]=packed[v*7+6]
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setAttribute('finish',new T.BufferAttribute(m,1))
+ const indexStart=start+8+nv*14
+ // Copy index bytes into an aligned array; packed block boundaries need not be 4-byte aligned.
+ g.setIndex(new T.BufferAttribute(new Uint32Array(packedModels.slice(indexStart,indexStart+ni*4)),1))
+ const joints=new Float32Array(nv)
+ ranges[i].forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,ranges[i][k+1]?.[1]??nv))
+ g.setAttribute('joint',new T.BufferAttribute(joints,1));g.computeBoundingBox()
+ library[i]=g;return g
+}
+// Steel includes the chassis. Each subsequent set contributes 13 armour slots.
+async function loadSet(id){
+ const file=setMeta[id].file
+ let bytes
+ if(window.FRAME_ASSETS){
+  const raw=atob(window.FRAME_ASSETS[file])
+  bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ }else{
+  const response=await fetch(new URL('src/'+file,document.baseURI))
+  if(!response.ok)throw new Error(file+' HTTP '+response.status)
+  bytes=new Uint8Array(await response.arrayBuffer())
+ }
+ // Some hosts already decompress .gz responses in transit.
+ const packedModels=bytes[0]===31&&bytes[1]===139
+  ?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  :bytes.buffer
+ const first=id===1?0:1+13*(id-1)
  let start=0
- for(let i=0;i<40;i++){
-  const reader=new DataView(data,start),nv=reader.getUint32(0,true),ni=reader.getUint32(4,true)
-  start+=8
-  const packed=new Int16Array(data,start,nv*7)
-  start+=nv*14
-  let p=new Float32Array(nv*3),n=new Float32Array(nv*3),m=new Float32Array(nv)
-  for(let v=0;v<nv;v++){
-   for(let k=0;k<3;k++){p[v*3+k]=packed[v*7+k]/8000;n[v*3+k]=packed[v*7+k+3]/32760}
-   m[v]=packed[v*7+6]
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.BufferAttribute(p,3))
-  g.setAttribute('normal',new T.BufferAttribute(n,3))
-  g.setAttribute('finish',new T.BufferAttribute(m,1))
-  g.setIndex(new T.BufferAttribute(new Uint32Array(data.slice(start,start+ni*4)),1));start+=ni*4
-  const joints=new Float32Array(nv)
-  ranges[i].forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,ranges[i][k+1]?.[1]??nv))
-  g.setAttribute('joint',new T.BufferAttribute(joints,1))
-  g.computeBoundingBox();library.push(g)
-  if(i>13)continue
+ for(let i=first;i<=id*13;i++){
+  meshOffsets[i]={start,packedModels}
+  const reader=new DataView(packedModels,start)
+  start+=8+reader.getUint32(0,true)*14+reader.getUint32(4,true)*4
+ }
+ if(start!==packedModels.byteLength)throw new Error('Armour asset table mismatch for '+file)
+}
+function ensureSet(id){
+ if(!id)return
+ if(!modelLoads.has(id))modelLoads.set(id,loadSet(id).catch(err=>{modelLoads.delete(id);throw err}))
+ return modelLoads.get(id)
+}
+async function load(){
+ $('status').textContent='Loading armour…'
+ await Promise.all([ensureSet(1),ensureSet(2)])
+ try{await Promise.all([...new Set(outfit)].map(ensureSet))}
+ catch(err){
+  console.error(err)
+  outfit.fill(1)
+  $('error').textContent='Saved armour unavailable. Showing Steel. Select the set again to retry.'
+  $('error').hidden=false
+ }
+ for(let i=0;i<14;i++){
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
-  const obj=new T.Mesh(g,mat)
-  obj.frustumCulled=false;pieces.push(obj);body.add(obj)
+  const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;pieces.push(obj);body.add(obj)
  }
 }
 function shadow(x,z,w,d,opacity){
@@ -150,8 +208,8 @@ function shadow(x,z,w,d,opacity){
  }))
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.003,z);body.add(mesh);shadows.push(mesh)
 }
-function thumbnail(target,id){
- const obj=pieces[id].clone(),box=obj.geometry.boundingBox
+function thumbnail(target,id,g){
+ const obj=pieces[id].clone();obj.geometry=g||obj.geometry;obj.visible=true;obj.material=obj.material.clone();obj.material.uniforms.bones.value=names.map(()=>new T.Matrix4());const box=obj.geometry.boundingBox
  const tmp=new T.Scene(),pivot=new T.Group()
  obj.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-1)
  tmp.add(pivot);pivot.add(obj)
@@ -161,7 +219,7 @@ function thumbnail(target,id){
  const cam=new T.OrthographicCamera(-r,r,r,-r,.01,8);cam.position.z=4
  renderer.render(tmp,cam)
  target.width=target.height=112
- target.getContext('2d').drawImage(canvas,0,0,112,112)
+ target.getContext('2d').drawImage(canvas,0,0,112,112);obj.material.dispose()
 }
 function setZoom(next,x=0,y=0){
  const old=zoom
@@ -189,17 +247,32 @@ function inspect(ids){
  if(ids[0]===12)pitch=18
  draw()
 }
-const variants=['Bare','Steel','Racing','Cobalt'],palette=['#d6dce1','#8897a8','#de3327','#195bd0']
+import setMeta from './set-meta.json'
+const variants=setMeta.map(x=>x.name),palette=setMeta.map(x=>x.color)
 const thumbs=[],rows=[],history=[]
 let outfit=Array(13).fill(1),last=outfit.slice()
-const key='steel02.garage.v2'
-const valid=x=>Array.isArray(x)&&x.length===13&&x.every(i=>[0,1,2,3].includes(i))
+const key='frame-overdrive.signature-preview.v1'
+const valid=x=>Array.isArray(x)&&x.length===13&&x.every(i=>Number.isInteger(i)&&i>=0&&i<variants.length)
 try{
  const data=JSON.parse(localStorage.getItem(key))
  if(valid(data?.outfit)&&valid(data?.last)){outfit=data.outfit;last=data.last}
 }catch{}
-function apply(next){
+async function apply(next){
  if(next.every((v,i)=>v===outfit[i]))return
+ $('error').hidden=true
+ $('panel').inert=true
+ $('status').textContent='Loading armour…'
+ try{await Promise.all([...new Set(next)].map(ensureSet))}
+ catch(err){
+  console.error(err)
+  refresh()
+  $('error').textContent='Could not load this set. Select it again to retry.'
+  $('error').hidden=false
+  return
+ }finally{
+  $('panel').inert=false
+  updateTransport()
+ }
  history.push([outfit,last.slice()])
  if(history.length>50)history.shift()
  outfit=next
@@ -207,12 +280,14 @@ function apply(next){
  refresh()
 }
 function refresh(){
- for(const el of document.querySelectorAll('[data-kit]'))el.setAttribute('aria-pressed',outfit.every(v=>v===+el.dataset.kit))
+ const full=outfit.every(v=>v===outfit[0])?outfit[0]:-1
+ $('factionName').textContent=full===1?'STEEL-02':full===0?'BARE FRAME':full<0?'CUSTOM FRAME':variants[full].toUpperCase()
+ for(const id of ['fullSet','motionSet'])$(id).value=String(full)
 
  let total=0
  for(let i=1;i<=13;i++){
   const v=outfit[i-1],select=checks[i]
-  pieces[i].geometry=library[i+13*Math.max(0,v-1)]
+  pieces[i].geometry=geometryAt(i+13*Math.max(0,v-1))
   pieces[i].visible=!!v
   select.value=String(v)
   select.parentElement.style.setProperty('--dye',palette[v])
@@ -220,6 +295,7 @@ function refresh(){
   if(v)total++
  }
  for(const {label,ids} of counts)label.textContent=ids.filter(x=>pieces[x].visible).length+' / '+ids.length
+ const previousSize=renderer.getSize(new T.Vector2());let thumbnailSized=false
  for(const {ids,thumb} of rows){
   const ctx=thumb.getContext('2d')
   ctx.clearRect(0,0,112,112)
@@ -227,13 +303,15 @@ function refresh(){
   unique.forEach((v,k)=>{
    ctx.globalAlpha=v?1:.28
    const w=unique.length===1?112:73
-   ctx.drawImage(thumbs[ids[0]+13*Math.max(0,v-1)],k*39,k*16+(112-w)*.25,w,w)
+   const idx=ids[0]+13*Math.max(0,v-1)
+   if(!thumbs[idx]){if(!thumbnailSized){renderer.setSize(112,112,false);thumbnailSized=true}const tmp=document.createElement('canvas');thumbnail(tmp,ids[0],geometryAt(idx));thumbs[idx]=tmp}
+   ctx.drawImage(thumbs[idx],k*39,k*16+(112-w)*.25,w,w)
   })
  }
+ if(thumbnailSized)renderer.setSize(previousSize.x,previousSize.y,false)
  $('count').innerHTML='<strong>'+total+'</strong> / 13'
  $('equip').disabled=total===13;$('clear').disabled=total===0
  $('undo').disabled=!history.length
- for(const el of document.querySelectorAll('[data-set]'))el.setAttribute('aria-pressed',outfit.every(v=>v===Number(el.dataset.set)))
  try{localStorage.setItem(key,JSON.stringify({outfit,last}))}catch{}
  draw()
 }
@@ -252,12 +330,6 @@ function panel(){
    inspectBtn.setAttribute('aria-label',inspectBtn.title)
    inspectBtn.append(thumb,name);thumb.width=thumb.height=112
    rows.push({thumb,ids})
-   for(let kit=0;kit<3;kit++){
-    const idx=ids[0]+13*kit
-    const tmp=document.createElement('canvas')
-    pieces[ids[0]].geometry=library[idx]
-    thumbnail(tmp,ids[0]);thumbs[idx]=tmp
-   }
    inspectBtn.onclick=()=>inspect(ids)
    inspectBtn.onpointerenter=e=>{if(e.pointerType==='mouse'){ids.forEach(i=>pieces[i].material.uniforms.accent.value=.6);draw()}}
    inspectBtn.onpointerleave=()=>{ids.forEach(i=>pieces[i].material.uniforms.accent.value=0);draw()}
@@ -269,7 +341,7 @@ function panel(){
     const label=(side==='L'?'Left ':side==='R'?'Right ':'')+name.toLowerCase()
     el.setAttribute('aria-label',label)
     box.innerHTML=(side?'<b>'+side+'</b>':'')+'<em></em>'
-    for(const j of [1,2,3,0])el.add(new Option(variants[j],j))
+    for(const j of [...variants.keys()].slice(1).concat(0))el.add(new Option(variants[j],j))
     el.onchange=()=>apply(outfit.map((v,i)=>i===id-1?Number(el.value):v))
     checks[id]=el;box.append(el);row.append(box)
     bars[id]=document.createElement('div');$('meter').append(bars[id])
@@ -277,7 +349,7 @@ function panel(){
    $('list').append(row)
   }
  }
- for(const el of document.querySelectorAll('[data-set]'))el.onclick=()=>apply(Array(13).fill(Number(el.dataset.set)))
+ for(const id of ['fullSet','motionSet']){const el=$(id);el.add(new Option('Mixed armour',-1,true,false));el.options[0].disabled=true;const bases=document.createElement('optgroup');bases.label='Base armour';for(const j of [1,2,0])bases.append(new Option(variants[j],j));el.append(bases);const signature=document.createElement('optgroup');signature.label='FrameX signature armour';for(let j=3;j<variants.length;j++)signature.append(new Option(variants[j],j));el.append(signature);el.onchange=()=>{if(+el.value>=0)apply(Array(13).fill(+el.value))}}
  $('clear').onclick=()=>apply(Array(13).fill(0))
  $('equip').onclick=()=>apply(last.slice())
  $('undo').onclick=()=>{if(history.length){[outfit,last]=history.pop();refresh()}}
@@ -338,7 +410,7 @@ function controls(){
   e.preventDefault();draw()
  })
 }
-import {names,rest,ranges,solve,modes,clipPace} from './kinematics.mjs'
+import {names,rest,ranges,solve,modes,clipPace,braceHeavy} from './kinematics.mjs'
 const transforms=names.map(()=>new T.Matrix4())
 let clip='walk',phase=0,lastTick=0,rate=1,overlay=false,statue=false
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -397,7 +469,8 @@ function moveRobot(now){
  const eyes=pieces[0].material.uniforms.optics.value
  if(statue)eyes.setScalar(0)
  else previewEyes(eyes,clip,phase,brace,recoil)
- names.forEach((k,i)=>{if(statue){transforms[i].identity();matrices[k]=transforms[i];p[k]=rest[k]}else transforms[i].copy(matrices[k])})
+ if(statue){for(const k of names){matrices[k]=new T.Matrix4();p[k]=rest[k].clone()}if(effects.heavy)braceHeavy(matrices,p);}
+ names.forEach((k,i)=>transforms[i].copy(matrices[k]))
  const pose=(name,x,y,z)=>new T.Vector3(x,y,z).add(rest[name]).applyMatrix4(transforms[names.indexOf(name)])
  p.Crown=pose('Head',0,.55,0)
  for(const side of ['.L','.R']){
@@ -430,7 +503,7 @@ function buildOpponent(kit,load){
  const parts=[]
  for(let i=0;i<=(kit?13:0);i++){
   const part=pieces[i].clone()
-  part.geometry=library[i?i+13*(kit-1):0]
+  part.geometry=geometryAt(i?i+13*(kit-1):0)
   part.visible=true
   part.material=pieces[i].material.clone()
   part.material.uniforms.bones.value=bones
@@ -459,7 +532,7 @@ function combatPose(bones,parts,pads,equipment){
    pad.position.x=foot.x;pad.position.z=foot.z+.055
    pad.material.uniforms.a.value=.78*Math.exp(-5*Math.max(0,foot.y-.307))
   }
-  equipment.update(matrices,0,recoil,air,mode==='run'?.7:0,live.flashes)
+  equipment.update(matrices,0,recoil,air,mode==='run'?.7:0,live.flashes,live.utilities)
   live.joints=p
   return p.Hips.y
  }
@@ -509,8 +582,9 @@ function motionControls(){
   $('storage').hidden=false
   $('showStorage').setAttribute('aria-pressed',true)
   for(const id of ['showMotion','showArmour'])$(id).setAttribute('aria-pressed',false)
-  statue=true;reset(24);updateTransport()
+  statue=true;$('headZoom').setAttribute('aria-pressed',false);reset(24);updateTransport()
  }
+ $('headZoom').onclick=()=>{const btn=$('headZoom'),on=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',on);reset(24);if(on){statue=true;const loc=$('zone').value,detail={arm:[1.95,.45,1.72,3.4],shoulder:[2.35,.12,2.0,3.35],shin:[.62,.07,2.15,2.9],core:[1.95,.15,2.4,2.8]}[loc]||[3.17,.13,2.9,2.08];focus=new T.Vector3(0,detail[0],detail[1]).add(body.position);zoom=Math.min(detail[2],span*width/height/detail[3]);draw()}}
  for(const [key,mode] of Object.entries(modes)){
   const btn=document.createElement('button')
   btn.dataset.clip=key;btn.textContent=mode.label;btn.onclick=()=>changeClip(key)
@@ -527,9 +601,6 @@ function motionControls(){
   if(step>=total)floorOffset=(floorOffset+modes[clip].stride)%1
   phase=((step+total)%total)/total
   playing=false;updateTransport()
- }
- $('presetsMotion').onclick=e=>{
-  const s=e.target.closest('button');if(s)apply(Array(13).fill(+s.dataset.kit))
  }
  window.addEventListener('keydown',e=>{
   if(arena?.active())return
@@ -558,5 +629,13 @@ async function boot(){
  })
  new ResizeObserver(size).observe(canvas)
  canvas.addEventListener('webglcontextrestored',draw)
+ $('showArmour').click()
 }
-boot().catch(e=>{console.error(e);$('error').hidden=false;$('error').textContent='The 3D viewer could not start. Open this file in a current browser with WebGL 2 and hardware acceleration enabled.'})
+boot().catch(e=>{
+ console.error(e)
+ $('status').textContent='Garage unavailable'
+ $('error').hidden=false
+ $('error').textContent=location.protocol==='file:'&&!window.FRAME_ASSETS
+  ?'Use the hosted garage or the offline build. This page needs a web server to read the armour files.'
+  :'Unable to start the garage. Check the armour files, reload, and make sure WebGL 2 is available.'
+})

@@ -15,10 +15,10 @@ function rig(load,kit=2){
  }
  return {model,gear,pose}
 }
-const slots={cap:['rockets','rotary'],templeL:['laser','scatter','ion','auto'],shoulderR:['tube','salvo'],armR:['rattle','pulse','twin'],core:['reactor','impact']}
+const slots={cap:['rockets','rotary'],temple:['lumen01','lance01','breach01','scatterjaw01','arc01','furnace01','needle01','jackal01'],shoulderR:['tube','salvo'],armR:['rattle','pulse','twin'],core:['reactor','impact']}
 assert.deepEqual(Object.keys(profiles).sort(),Object.keys(damage).sort())
 for(const [key,ids] of Object.entries(slots))for(const id of ids){
- const player=fighter(0,0),enemy=fighter(0,15)
+ const player=fighter(0,0),enemy=fighter(0,key==='temple'?9:15)
  const shooter=rig({[key]:id},1)
  const target=rig({})
  target.model.position.copy(enemy.position)
@@ -34,7 +34,7 @@ for(const [key,ids] of Object.entries(slots))for(const id of ids){
  for(let i=0;i<100;i++)stepShots(shots,1/60,enemy.boxes,()=>{},(shot,part)=>{
   if(part)registerHit(player,enemy,shot)
  })
- const row=player.ledger.get(key)
+ const row=player.ledger.get(m.key)
  assert(row&&row.hits>0,id)
  assert.equal(maxHP-enemy.hp,damage[id]*row.hits)
  assert.equal(player.hp,maxHP)

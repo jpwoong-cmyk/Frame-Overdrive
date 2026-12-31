@@ -11,7 +11,7 @@ export function startDash(state,direction,limit=22,now=state.time){
  const dir=direction.clone().setY(0).normalize()
  if(!dir.lengthSq())return false
  // Keep a straight line at an oblique wall. Don't spend a charge when pinned.
- let length=dashDistance
+ let length=dashDistance*(state.mobility||1)
  for(const axis of ['x','z']){
   if(Math.abs(dir[axis])<1e-8)continue
   const edge=Math.sign(dir[axis])*limit

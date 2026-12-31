@@ -1,4 +1,11 @@
-const fs=require('fs'),read=f=>fs.readFileSync(f,'utf8')
+const fs=require('node:fs'),read=f=>fs.readFileSync(f,'utf8')
 const result=require('esbuild').buildSync({entryPoints:['main.js'],bundle:true,minify:true,legalComments:'inline',write:false,format:'iife'})
-const script=result.outputFiles[0].text.replace('STEELDATA',require('zlib').gzipSync(Buffer.concat(['steel.gz','extra.gz'].map(f=>require('zlib').gunzipSync(fs.readFileSync(f))))).toString('base64')).replace(/<\/script/gi,'<\\/script')
-fs.writeFileSync('../index.html',read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->')
+const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
+const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->'
+if(process.argv.includes('--offline')){
+ const assets={}
+ for(const {file} of require('./set-meta.json').slice(1))assets[file]=fs.readFileSync(file).toString('base64')
+ fs.mkdirSync('../offline',{recursive:true})
+ fs.writeFileSync('../offline/armour-assets.js','window.FRAME_ASSETS='+JSON.stringify(assets)+';')
+ fs.writeFileSync('../offline/index.html',html.replace('<!--OFFLINE-->','<script src="armour-assets.js"></script>'))
+}else fs.writeFileSync('../index.html',html.replace('<!--OFFLINE-->',''))

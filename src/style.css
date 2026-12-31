@@ -258,3 +258,17 @@ kbd{background:#f0f2f3;padding:2px 8px;border-radius:4px;color:#313943;font-size
  #rackFoot{padding:3px 0}
  #panel nav{gap:12px}
 }
+
+.gearActions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.gearActions button{padding:0 8px;white-space:nowrap}.gear .gradeStats{margin-top:2px;font-size:10px;line-height:1.3}.gear[data-item$="01"]{min-height:86px!important;padding:6px 0}.gear[data-item$="01"] strong{font-size:13px}#stock .gear[data-item$="01"] button{min-width:76px;width:auto;padding:0 7px}#stock .gear[data-item$="01"] canvas{flex-shrink:0}#headZoom[aria-pressed=true]{background:#20262c;color:white}@media(max-width:680px){.gear[data-item$="01"]{min-height:76px!important}.gear .gradeStats{font-size:9px}#rackFoot{gap:5px}.gearActions button{font-size:11px}}
+
+.weaponGroup{font-size:11px;font-weight:700;letter-spacing:.055em;color:#52616d;padding:12px 0 5px;border-bottom:1px solid #e7eaed;text-transform:uppercase;line-height:1.2}
+
+#presetsMotion,.presets{flex-wrap:wrap}#presetsMotion button{min-width:58px}.presets button{min-width:65px}
+
+.presets button{min-width:calc(50% - 4px);white-space:nowrap}#presetsMotion button{min-width:85px}
+@media(min-width:1200px){.presets button{min-width:0;font-size:11px}}
+
+.presets{display:flex;flex-direction:column;gap:5px;align-items:stretch;margin-bottom:8px}
+.presets label{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.06em}
+#fullSet,#motionSet{width:100%;min-width:0;font:600 15px Arial,sans-serif;background:#f6f8fa;border:1px solid #cdd4dc;border-radius:6px;padding:10px;color:#19232d;cursor:pointer}
+#presetsMotion{display:block}.choice select{max-width:100%}

@@ -1,0 +1,76 @@
+[
+  {
+    "name": "Bare",
+    "color": "#d6dce1"
+  },
+  {
+    "name": "Steel",
+    "color": "#8897a8",
+    "file": "steel.gz"
+  },
+  {
+    "name": "FrameZ",
+    "color": "#747982",
+    "file": "framez.gz"
+  },
+  {
+    "name": "Sovereign X",
+    "color": "#a82031",
+    "file": "sovereign-x.gz"
+  },
+  {
+    "name": "Breaker",
+    "color": "#AC2636",
+    "file": "breaker.gz"
+  },
+  {
+    "name": "Bastion",
+    "color": "#586A39",
+    "file": "bastion.gz"
+  },
+  {
+    "name": "Duplex",
+    "color": "#D8D6C6",
+    "file": "duplex.gz"
+  },
+  {
+    "name": "Carapace",
+    "color": "#DBE4E7",
+    "file": "carapace.gz"
+  },
+  {
+    "name": "Precision",
+    "color": "#C1B294",
+    "file": "precision.gz"
+  },
+  {
+    "name": "Equinox",
+    "color": "#D0BC9B",
+    "file": "equinox.gz"
+  },
+  {
+    "name": "Requiem",
+    "color": "#24212D",
+    "file": "requiem.gz"
+  },
+  {
+    "name": "Stratos",
+    "color": "#303F83",
+    "file": "stratos.gz"
+  },
+  {
+    "name": "Dominion",
+    "color": "#404A4B",
+    "file": "dominion.gz"
+  },
+  {
+    "name": "Aether",
+    "color": "#1F6FA0",
+    "file": "aether.gz"
+  },
+  {
+    "name": "Mirage",
+    "color": "#8B79BC",
+    "file": "mirage.gz"
+  }
+]

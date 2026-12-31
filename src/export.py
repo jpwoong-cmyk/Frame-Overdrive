@@ -1,28 +1,47 @@
-import bpy as b,struct,gzip
-base,steel,racing,cobalt,studio=b.context.scene.collection.children
-for kit in [steel,racing,cobalt]:
- kit.hide_viewport=False
- assert len(kit.children)==13
-b.context.view_layer.update()
-for path,collections in [('steel.gz',[base,*steel.children]),('extra.gz',[*racing.children,*cobalt.children])]:
- d=b.context.evaluated_depsgraph_get()
- buf=bytearray()
+# Run with Blender: blender -b Frame-Overdrive-Signature-Collection-01.blend --python src/export.py
+import bpy as b, struct, gzip, json
+from pathlib import Path
+sc=b.context.scene
+p=Path(__file__).resolve().parent
+s=json.loads((p/'skeleton.json').read_text())
+s['groups']=[]
+def get(prefix):return next(c for c in sc.collection.children if c.name.startswith(prefix))
+base,steel,zkit,xkit=[get(x) for x in ('00 |','01 |','02 |','03 |')]
+kits=sorted([c for c in sc.collection.children if c.get('Faction')=='FrameX' and c.name[:2].isdigit() and int(c.name[:2])>=4],key=lambda c:int(c.name[:2]))
+assert len(kits)==11
+for kit in (base,steel,zkit,xkit,*kits):kit.hide_viewport=False
+b.context.view_layer.update();d=b.context.evaluated_depsgraph_get()
+def bone(o):
+ p=o
+ while p and (p.type=='MESH' or p.name.startswith('Shell carrier')):p=p.parent
+ name=p.name
+ if name.startswith('UNIT'):return 'Hips'
+ if name.startswith('Head'):return 'Head'
+ if name=='Spine':return name
+ return {'Shoulder':'UpperArm','Elbow':'Forearm','Wrist':'Hand','Hip':'Thigh','Knee':'Shin','Ankle':'Foot','Floating pauldron':'Guard'}[name.split(' | ')[1]]+'.'+name[0]
+
+for filename,collections in [('steel.gz',[base,*steel.children]),('framez.gz',list(zkit.children)),('sovereign-x.gz',list(xkit.children)),*[(k['Set name'].lower()+'.gz',list(k.children)) for k in kits]]:
+ buf=bytearray();mapping=[]
  for c in collections:
-  vertices={};ids=[]
+  vertices={};ids=[];joints=[]
   for obj in c.all_objects:
    if obj.type!='MESH':continue
-   ev=obj.evaluated_get(d);m=ev.data;M=ev.matrix_world;N=M.inverted().transposed().to_3x3()
+   joint=bone(obj);ev=obj.evaluated_get(d);m=ev.data;M=ev.matrix_world;N=M.inverted().transposed().to_3x3()
    m.calc_loop_triangles()
-   points=[M@v.co for v in m.vertices]
-   normals=[(N@n.vector).normalized() for n in m.corner_normals]
+   points=[M@v.co for v in m.vertices];normals=[(N@n.vector).normalized() for n in m.corner_normals]
    mats=[int(s.material.name[:2]) for s in ev.material_slots]
    for t in m.loop_triangles:
     for v,l in zip(t.vertices,t.loops):
      x,y,z=points[v];i,j,k=normals[l]
      key=tuple(round(w*8000) for w in (x,z,-y))+tuple(round(w*32760) for w in (i,k,-j))+(mats[t.material_index],)
-     ids.append(vertices.setdefault(key,len(vertices)))
-  print(c.name,len(vertices),len(ids)//3)
-  buf+=struct.pack('<II',len(vertices),len(ids))
+     if key not in vertices:
+      if not joints or joints[-1][0]!=joint:joints.append([joint,len(vertices)])
+      vertices[key]=len(vertices)
+     ids.append(vertices[key])
+  mapping.append(joints);buf+=struct.pack('<II',len(vertices),len(ids))
   for v in vertices:buf+=struct.pack('<7h',*v)
   buf+=struct.pack('<%dI'%len(ids),*ids)
- open(path,'wb').write(gzip.compress(buf))
+  print(c.name,len(vertices),len(ids)//3)
+ (p/filename).write_bytes(gzip.compress(buf));s['groups']+=mapping
+assert len(s['groups'])==183
+(p/'skeleton.json').write_text(json.dumps(s,separators=(',',':')))
