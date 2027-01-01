@@ -1,3 +1,4 @@
+import {enterBase,inSession} from './base.mjs'
 import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
 import * as T from 'three'
 import {readPack} from './assets.mjs'
@@ -68,10 +69,12 @@ for(let i=-4;i<=4;i++){
  box(i*1.2,1.27,.025,1.196,.043,.04,rust)
  for(let j=0;j<9;j++)box(i*1.2,-.06,j*1.2+.6,1.194,.12,1.194,0x4b5358)
 }
+const west=new T.Group();room.add(west)
 for(const sign of [-1,1]){
- box(sign*4.58,2.5,4.5,.18,5,9,steel)
- for(let i=0;i<9;i++)box(sign*4.46,.72,i+.5,.08,1.41,.99,edge)
- for(let i=0;i<3;i++)box(sign*4.36,3.1+i*.14,4.5,.1,.09,9,i?edge:rust)
+ const side=sign===-1?west:room
+ box(sign*4.58,2.5,4.5,.18,5,9,steel,side)
+ for(let i=0;i<9;i++)box(sign*4.46,.72,i+.5,.08,1.41,.99,edge,side)
+ for(let i=0;i<3;i++)box(sign*4.36,3.1+i*.14,4.5,.1,.09,9,i?edge:rust,side)
 }
 for(const x of [-3.8,-.5,3.94]){
  box(x,2.45,.12,.31,4.9,.35,edge);box(x,2.45,.31,.16,4.9,.055,steel)
@@ -101,7 +104,7 @@ function shade(x,z,w,h){
  const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.set(x,.012,z);room.add(o);return o
 }
 const contact=[shade(0,0,1.19,1.53),shade(0,0,1.19,1.53)]
-shade(2.42,1.51,4,3.1);shade(-2,.73,4.3,2.7)
+const baseShade=shade(2.42,1.51,4,3.1);shade(-2,.73,4.3,2.7)
 for(let i=0;i<19;i++)box(1+i*.18,.006,3.34,.098,.006,.31,0xe5a444).rotation.y=-.44
 for(let x of [.75,4.37])box(x,.005,1.89,.043,.007,3.1,0xd49c4c)
 function wire(points,r,col){
@@ -136,8 +139,9 @@ const previous=readPaint(window)
 const original=previous.outfit.map((v,i)=>v||previous.last[i]||1)
 const draft=original.slice()
 const saved=()=>readPaint(window).outfit
-let kit=saved()
+let kit=saved(),baseRender=null
 function render(){
+ if(baseRender)return baseRender()
  const mobile=matchMedia("(max-aspect-ratio: 4/5)").matches,wide=camera.aspect
  const mix=T.MathUtils.lerp,step=T.MathUtils.smoothstep
  const approach=step(view,0,1),open=step(view,.68,1.34),low=step(view,1.36,2.2),awake=step(start,.1,.55),rise=step(start,1.1,2.19)
@@ -291,12 +295,26 @@ async function activate(){
  if(view)await anim(0,0,1850)
  $('state').textContent='01   /   ACTIVATING'
  await anim(0,reduced.matches?7:onlineAt,onlineAt*1000)
+ online()
+}
+function online(){
  panel('hq','Welcome, '+account.id)
  syncIdle()
  info('FRAME   /   Systems online')
- button(info('','nav'),'Open garage',()=>location.assign('garage.html'),true)
+ button(info('','nav'),'Open garage',()=>walk(false),true)
  button($('detail'),'Power down',login).className='link'
 }
+function walk(returning){
+ if(baseRender||mode!=='hq')return
+ mode='base';cancelAnimationFrame(idleFrame)
+ baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,
+  home:{skeleton,names,restore(){
+   baseRender=null;start=7;resize();online();$('detail').querySelector('.primary').focus()
+  }}})
+}
+window.addEventListener('pageshow',e=>{
+ if(e.persisted&&baseRender){kit.splice(0,13,...saved());resize()}
+})
 $('access').onsubmit=async e=>{
  e.preventDefault()
  if(busy)return
@@ -318,7 +336,8 @@ $('access').onsubmit=async e=>{
 }
 resize()
 $('pilot').value=account?.id||''
-if(!account&&(location.hash==='#register'||(location.pathname.endsWith('registerframe.html')&&!location.hash)))await register()
+if(inSession(account)){start=7;render();online();walk(true)}
+else if(!account&&(location.hash==='#register'||(location.pathname.endsWith('registerframe.html')&&!location.hash)))await register()
 else panel('login')
 }
 init().catch(e=>{

@@ -6,15 +6,15 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
-<div id="loading" role="status" hidden><div><i></i> FRAME OVERDRIVE</div><p>Deploying to Kestrel Valley…</p></div>
+<div id="loading" role="status" hidden><div><i></i> FRAME OVERDRIVE</div><p>Preparing world mission…</p></div>
 <main>
  <section id="studio" aria-label="Robot inspection">
   <canvas id="view" tabindex="0" aria-label="FRAME. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
   <header><div class="eyebrow"><i></i>FRAME OVERDRIVE · v0.6</div><h1 id="factionName">FRAME</h1><small id="status"></small></header>
   <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
-<button id="launchField" aria-label="Deploy to world" disabled>Deploy<span> to world</span></button>
-<button id="enter" aria-label="Enter test arena">Test arena <span>→</span></button>
-<section id="arena" aria-label="Test arena" hidden>
+<button id="launchField" aria-label="Enter world" disabled>World</button>
+<button id="enter" aria-label="Enter practice">Practice <span>→</span></button>
+<section id="arena" aria-label="Practice" hidden>
  <section id="field" hidden>
  <div id="tint"></div>
  <canvas id="markers" aria-hidden="true"></canvas>
@@ -30,16 +30,16 @@
  <div id="gun"><div id="thermal" hidden></div><div id="ammoLine"></div><button id="weaponTitle" title="Cycle weapon (E)" aria-label="Cycle weapon"></button><button id="mag" title="Reload (R)" aria-label="Reload"></button></div>
  <div id="notice" aria-live="polite"></div>
  <button id="take" hidden></button>
- <button id="aimZ" title="Lock nearest FrameZ (Q)">Q &nbsp; LOCK</button>
+ <button id="aimZ" title="Lock target (Q)">Q &nbsp; LOCK</button>
  <div id="tips"></div>
 </section>
  <div id="rangeBar">
   <button id="exitRange">← Garage</button>
   <button id="resupply">Storage</button>
-  <button id="restart" title="Reset arena (R)">Reset</button>
+  <button id="restart" title="Reset practice (R)">Reset</button>
  </div>
  <div id="battleTools">
-  <select id="practice" aria-label="Arena mode">
+  <select id="practice" aria-label="Practice mode">
    <option value="duel">Live duel</option>
    <option value="still">Stationary</option>
    <option value="targets">Targets</option>
@@ -140,13 +140,19 @@
  <button id="resume">Resume &nbsp; ×</button></div></div>
  <div id="mapLayout">
   <div id="travelPanel">
-   <div class="mapTools"><select id="mapRegion" aria-label="Map region"><option value="-1">All regions</option></select><button id="overview">Overview</button></div>
-   <canvas id="atlas" width="880" height="880" aria-label="World map. Choose a region from the list to access its destinations."></canvas>
+   <div class="mapTools"><select id="mapRegion" aria-label="Map region"><option value="-1">Select region</option></select></div>
+   <button id="landHere" disabled>Choose a region</button>
+   <canvas id="atlas" width="880" height="880" aria-label="World map. Choose a region to land."></canvas>
    <div id="mapPosition"></div><p id="chartHint" role="status"></p>
-   <button id="landHere" hidden>Land here</button><div id="travel"></div>
+
   </div>
   <div id="side">
-   <div id="actions"><button id="recall">Return to HQ</button><button id="newBattle">Reset patrols</button><button id="workshop">Garage &amp; arena</button><button id="mute">Sound on</button><button id="lookRiver">World views &nbsp; · &nbsp; V</button></div>
+   <section id="brief" aria-live="polite">
+    <h3 id="phase"></h3>
+    <div id="strength"><span id="totalX"></span><span id="totalZ"></span></div>
+    <p id="objective"></p><p id="reward"></p><p id="exitRule"></p>
+   </section>
+   <div id="actions"><button id="recall">Return to HQ</button><button id="mute">Sound on</button><button id="lookRiver">World views &nbsp; · &nbsp; V</button></div>
    <p id="fitted"></p>
    <p id="perf"></p>
    <h3>Salvage <strong id="countBag"></strong></h3><div id="bag"></div>
@@ -179,5 +185,6 @@
 </dialog>
 <!--OFFLINE-->
 <script>/*SCRIPT*/</script>
+<script src="hangar-return.js"></script>
 </body>
 </html>

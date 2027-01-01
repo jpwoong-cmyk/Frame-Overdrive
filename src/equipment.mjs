@@ -321,7 +321,7 @@ export function storage({renderer,body,rest,draw,armour,trial}){
   }
   for(const [key,id] of Object.entries(desired)){
    if(held[key])continue
-   const obj=item(id);obj.name=id;obj.matrixAutoUpdate=false
+   const obj=item(id);obj.name=id;obj.visible=false;obj.matrixAutoUpdate=false
    held[key]=obj;body.add(obj)
   }
   for(const {btn,key,id,side,label} of controls){
@@ -421,7 +421,9 @@ export function storage({renderer,body,rest,draw,armour,trial}){
  }
  filter.value='arm';filter.onchange()
  sync()
- return fitted(held,()=>load,armour,rest)
+ const rack=fitted(held,()=>load,armour,rest)
+ rack.inCombat=on=>{for(const m of Object.values(held))m.visible=on}
+ return rack
 }
 
 // Both combatants use the same sockets, with separate meshes and independent poses.

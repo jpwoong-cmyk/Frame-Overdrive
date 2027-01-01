@@ -13,9 +13,11 @@ export const capacities={
 export const bootLoad={armR:'striker01'}
 export const recoveryIds=['striker01','nova01']
 export function fieldLoad(saved){
- // A module-only pilot can take a support role. Lend a starter gun only
- // if the frame has no active gear above the legs. Do not edit the shelf.
- return Object.keys(saved).some(k=>k!=='shin')?{...saved}:{...saved,...bootLoad}
+ // Support-only pilots need a weapon to choose a side. Leave the shelf untouched.
+ const keys=Object.keys(saved).filter(k=>k!=='shin'&&saved[k])
+ if(!keys.length)return {...saved,...bootLoad}
+ if(keys.every(k=>isUtility(profiles[saved[k]])))return {...saved,cap:'rattler01'}
+ return {...saved}
 }
 export function fitRight(load,id){
  if(!recoveryIds.includes(id))return false

@@ -8,6 +8,7 @@ import {fighter,registerHit} from './combat.mjs'
 import {isUtility,heavySpeed} from './arm-arsenal.mjs'
 import {lightRig,npcGear} from './field-rig.mjs'
 import {active,setMounts,fitRight,fieldLoad,readSalvage,capacities} from './field-loadout.mjs'
+import {streetCapacity} from './mission.mjs'
 import {sortie} from './patrols.mjs'
 import {profiles,livePose,launch} from './range.mjs'
 import {readPack} from './assets.mjs'
@@ -56,7 +57,8 @@ for(const [zone,label,...items] of catalogue){
    continue
   }
   if(isUtility(profiles[id])){
-   assert.equal(f.arms.length,0)
+   assert.equal(f.arms[0].id,'rattler01')
+   assert.deepEqual(readGear(),gear)
    assert.equal(f.modules.length,1)
    assert.equal(f.utilities[key].remaining,profiles[id].capacity)
    continue
@@ -97,7 +99,13 @@ assert.equal(pilot.arms[0].ammo,2);assert.equal(pilot.arms[0].heat,76)
 assert.equal(pilot.arms.at(-2).id,'nova01')
 const support={armL:'boulder01',armR:'technician01'}
 const rig=lightRig(support),noop=()=>{}
-const sim=sortie({scene:new T.Scene(),player:rig,npc:npcGear.map(lightRig),notice:noop,sound:noop,number:noop,bag:[],saveBag:noop})
+const sim=sortie({scene:new T.Scene(),player:rig,npc:Array.from({length:streetCapacity*2},(_,i)=>lightRig(npcGear[i%4])),notice:noop,sound:noop,number:noop,bag:[],saveBag:noop})
+for(let i=0;i<25;i++){
+ sim.travel(0)
+ if(!sim.site.road&&new Set(sim.troops.map(t=>t.side)).size===2)break
+}
+assert(sim.mission.hit('Z'))
+sim.me.side=sim.mission.ally
 const ally=sim.troops.find(b=>b.side==='X'),enemy=sim.troops.find(b=>b.side==='Z')
 sim.me.position.copy(ally.position).add(new V(0,0,1.7))
 ally.hp=210;enemy.hp=170

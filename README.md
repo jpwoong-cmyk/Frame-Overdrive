@@ -1,8 +1,8 @@
 # Frame Overdrive v0.6 · Single-player continent
 
-This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 03 uses a local pilot profile and requires no online account.
+This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
 
-## HQ 03
+## HQ 05
 
 Open the site root. The jDeaMouse intro plays before the login screen once per browser tab session. It respects reduced motion. Use **Skip intro** to proceed or open [Replay intro](./?boot=replay). Both video orientations are included locally.
 
@@ -12,11 +12,21 @@ Save the recovery key when it appears. **Recover Frame Code** works on the same 
 
 FRAME wakes, stands and inspects the plates as they attach. While in HQ, it shifts its weight, scans the bay and occasionally checks its wrists. Reduced motion skips assembly and idling. Steel is the default armour finish.
 
-After **Activate** or **Enter HQ**, choose **Open garage** to enter v0.6. The original game lives at [garage.html](./garage.html). Old direct world links still work. The HQ page and game share the original local paint and equipment keys.
+After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the shared hangar. Move with WASD or click the floor. Press **M** for the floor plan and **E** to use a nearby station. The [original garage](./garage.html) and [World](./?mode=valley) also have direct entry points.
 
-## First flight
+## Hangar and companions
 
-Choose **Deploy to world** from the garage. Press **P** or tap the radar. Select a region by name, then a numbered site to jump directly into a patrol encounter. To explore the wilderness, tap a clear spot on either map and choose **Land here**. Orange marks the proposed drop. Cyan marks your Frame. **H** returns to the protected hangar. **V** opens the photo views while the simulation is paused.
+- **Recruit** is a temporary terminal. Start with an empty hangar and recruit up to four companions. They roam, rest, study or train according to their personalities.
+- **Armoury** shows your Frame and recruited companions. Select a Frame to edit its battle gear. Loadouts are saved separately. Weapons stay stowed in HQ.
+- **Repair** uses the reclining service bed. **Practice** opens the original simulator.
+- **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved locally.
+- **World** starts your own mission. Companion deployment is independent.
+
+## World missions
+
+Choose one of the nine regions on the map or in the list, then confirm the landing. Each mission begins with 100 FrameX and 100 FrameZ troops. The first faction you damage becomes the enemy. Destroy all of its troops while keeping your allies alive.
+
+Open the map with **P** or the radar to pause and travel. Choose the same region again to reach another patrol. The regional counts include moving road patrols. A jump preserves damage and casualties. A win awards one OD coin per surviving allied faction troop, excluding your pilot and companions. Your balance is stored locally per pilot. **Return to HQ** or **H** ends the mission and takes an active pilot to the shared hangar. Withdrawing, losing your Frame or losing your allies earns no OD. Reopening World starts fresh.
 
 The map covers a 100 × 100 km square including coastal water. Kestrel Valley retains its central 2 × 2 km road grid and seven named sites, including the original buildings, bridges and hangar. Each of eight outer regions contains four additional installations. Some wilderness and coastlines have long stretches without settlements. Procedural terrain and modular outposts reuse the existing scenery kit. This is a geography and combat playtest. Named story encounters, base building, ownership and online play are future work.
 
@@ -36,8 +46,8 @@ The map covers a 100 × 100 km square including coastal water. Kestrel Valley re
 
 - `src/world.mjs` defines geography, river, coastline, four lakes, seven bridge spans, regions, site positions and roads. Coordinates are metres east and south of the central deployment point.
 - `src/region.mjs` generates terrain, obstacles, facility layouts and vegetation. `src/landscape.mjs` streams 80 m tiles around the viewer. Render distance selects 81, 169 or 225 active tiles. Terrain sample spacing increases from 2 m to 4 m and 8 m with distance. The mesh uses world coordinates within ±50 km.
-- `src/atlas.mjs` draws the world overview and local maps. Relief is illustrative on the larger maps. Roads, coastlines and points come from the world data. The Kestrel inset focuses on the seven original sites. `src/landing.mjs` searches up to 68 m from a pick for open, dry terrain.
-- `src/encounters.mjs` sets roadside contact positions per deployment. `src/patrols.mjs` activates one nearby engagement at a time. Each faction rolls independently from one to three troops on desktop or one to two on touch devices. Travel starts a fresh encounter at the destination. This prototype does not save the condition of the world between sessions.
+- `src/atlas.mjs` draws the regional selector and troop totals. `src/mission.mjs` owns the 200-unit roster and distant encounters. `src/highways.mjs` follows existing road segments across regional borders. `src/patrols.mjs` runs nearby combat with animated models.
+- Missions run while the field is active. Distant engagements use simplified combat. No server or offline simulation is required.
 
 ## Player garage
 
@@ -57,20 +67,19 @@ Serve the root over HTTP or build the single-file offline edition below. Use a W
 
 ## Kestrel Valley
 
-Start in the garage. Choose a finish or mix colours, fit gear in Storage, then choose **Deploy to world**. **Test arena** still opens the original drills and duels. You can also enter the [valley directly](./?mode=valley) on your hosted copy. The scenery downloads only when you deploy. The garage and valley share the player paint and equipment settings.
+Open **World** from HQ or the garage. The garage and valley share player paint and equipment. Press **P** for the map and salvage. Reloading starts a new mission. Fitted parts and collected salvage persist where local storage is available.
 
-- **P** or the menu button opens the map. Choose **Garage & arena** to return. Each deployment starts a new encounter. Reloading clears the current field position, patrols and uncollected loot. Fitted parts and salvage persist where local storage is available.
-- **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest FrameZ.
+- **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest eligible target.
 - **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
-- **G** collects drops within five metres. The Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** returns to the hangar and restores your hull.
+- **G** collects drops within five metres. The Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** leaves the mission for HQ.
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
 - **V** or **World views** pauses the fight. Compare Kestrel scenes and landmarks around the continent. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 
-The original 2 × 2 km area has seven encounter sites. Friendly FrameX troops have blue markers. Enemies use FrameZ with red markers. Both use the Grade 01 Striker and Nova. The nearest patrol simulates the battle. The garage and its forecourt are protected. Defeated patrols drop weapons, supplies or parts. Recruitment, persistent limb damage and multiplayer remain outside this version.
+Blue marks FrameX, orange marks FrameZ and green marks your posted companions. Nearby defeated troops drop salvage. Patrols cannot be recruited.
 
 ### Field equipment
 
-A frame without equipment above the legs gets a temporary right-forearm Striker for that sortie. A deliberately equipped support-only frame retains its modules. Boulder Fist guards automatically. Mechanics Technician repairs live, damaged allies within range. The field uses the arena's charge, heat, range, damage, poses, grip and movement rules. Field magazines add a 1.72 second reload with unlimited reserves. Capacities are per physical emitter, measured in firing cycles. Hail spends one cycle for a four-rocket volley.
+A frame without equipment above the legs gets a temporary right-forearm Striker for that sortie. Support-only Frames retain their modules and borrow a Rattler to choose a side. Boulder Fist guards automatically. Mechanics Technician repairs live, damaged allies within range. The field uses the arena's charge, heat, range, damage, poses, grip and movement rules. Field magazines add a 1.72 second reload with unlimited reserves. Capacities are per physical emitter, measured in firing cycles. Hail spends one cycle for a four-rocket volley.
 
 | Field equipment | Magazine |
 | --- | --- |
@@ -117,9 +126,9 @@ Choose a location to filter the shelf. Colossus is a single weapon that occupies
 
 **Test motion** opens a motion preview. Try Run after fitting Speed, Fire after fitting Recoil damper, and Jump after fitting Jump. A matched foreleg set retains the combined bonuses from the former individual modules: 24% more sprint speed, 50% less recoil or 60% more jump height. Only one set can be equipped. These values are provisional. The firing pose follows the equipped forearm or both forearms if both have equipment.
 
-## Test arena
+## Practice
 
-Choose **Test arena** in the garage to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
+Choose **Practice** in the garage to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -243,6 +252,7 @@ Run these commands from the repository root with Node.js installed.
 cd src
 npm install
 npm run build
+npm test
 node build.cjs --offline --single
 node validate-roster.mjs
 ```

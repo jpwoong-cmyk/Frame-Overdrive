@@ -1,3 +1,6 @@
+import {streetCapacity} from './mission.mjs'
+import {payout} from './wallet.mjs'
+import {readPosts,savePostHealth} from './posts.mjs'
 import {installAtlas} from './atlas.mjs'
 import {districts,regionAt} from './world.mjs'
 import {fieldDisplay,governor,pixelRatio} from './graphics.mjs'
@@ -18,7 +21,7 @@ import {npcGear} from './field-rig.mjs'
 import {fitRight,readSalvage,recoveryIds} from './field-loadout.mjs'
 import {heavyGun} from './arm-arsenal.mjs'
 import {guards,technicians} from './utility.mjs'
-import {rememberGear} from './equipment.mjs'
+import {rememberGear,readGear} from './equipment.mjs'
 const V=T.Vector3,$=id=>document.getElementById(id),clamp=T.MathUtils.clamp
 const fmt=n=>String(n).padStart(2,'0')
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -52,12 +55,14 @@ function speaker(){
   b.start(t);b.stop(t+len+.01)
  }
 }
-export async function startField({canvas,renderer,load,rig,name,garage}){
+export async function startField({canvas,renderer,load,rig,name}){
  const lite=!renderer,view=lite?planView(canvas):null,scene=new T.Scene()
  const cam=new T.PerspectiveCamera(56,1,.12,1750),orbit=follow(cam)
  const player=rig(null,load)
- const npc=npcGear.map((g,i)=>rig(patrolMember(1,i),g))
- if(!isTouch.matches)npc.push(rig(patrolMember(2,0),npcGear[0]),rig(patrolMember(2,2),npcGear[2]))
+ const npc=[]
+ for(let slot=0;slot<streetCapacity;slot++){
+  for(const offset of [0,2])npc.push(rig(patrolMember(1,offset),npcGear[offset+slot%2]))
+ }
  // Isolate the landscape so river reflections and test views never move or draw the actors.
  const valley=new T.Scene(),vista=cam.clone()
  scene.add(valley)
@@ -73,20 +78,34 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  try{bag=readSalvage(JSON.parse(localStorage.getItem(bagKey)))}catch{}
  function notice(text){$('notice').textContent=text;noticeUntil=performance.now()+2600}
  const sound=speaker()
- const sim=sortie({scene,player,npc,notice,sound,number:(...args)=>{if(!lite)nums.add(...args)},bag,
+ const pilot=sessionStorage.getItem('frame.hq.active.v1')
+ const posts=readPosts(pilot)
+ const sim=sortie({scene,player,npc,notice,sound,posts,
+  createGuard:post=>rig(post.kit,post.gear),
+  saveGuard(post){try{savePostHealth(pilot,post)}catch{notice('Could not save companion condition')}},
+  number:(...args)=>{if(!lite)nums.add(...args)},bag,
   saveBag(){try{localStorage.setItem(bagKey,JSON.stringify(bag))}catch{}},
   onGear(id){
-   fitRight(load,id);rememberGear(load)
+   fitRight(load,id)
+   const saved=readGear()
+   fitRight(saved,id);rememberGear(saved)
    scene.remove(player.model)
    player.model.traverse(m=>{if(m.material)m.material.dispose()})
    Object.assign(player,rig(null,load));scene.add(player.model)
    return player.gear
   },seed:Math.floor(Math.random()*4294967295)})
+ const mission=sim.mission,settle=payout(pilot)
+ let landed=false
+ function returnHQ(){
+  if(!mission.result)mission.abort()
+  look.release()
+  location.replace('login.html#hangar')
+ }
  const main=document.querySelector('main')
  main.classList.add('range','fieldmode');main.classList.toggle('lite',lite)
  $('arena').hidden=$('field').hidden=false
  $('loading').hidden=true
- canvas.setAttribute('aria-label',lite?'Frontier overhead battle. WASD to move, hold F to fire at the nearest FrameZ.':'Frontier. WASD to move, Q to track, F or click to fire, G to collect, V for world views, Esc for menu.')
+ canvas.setAttribute('aria-label',lite?'Frontier overhead battle. WASD to move, hold F to fire at the nearest eligible target.':'Frontier. WASD to move, Q to track, F or click to fire, G to collect, V for world views, Esc for menu.')
  $('arena').setAttribute('aria-label','Frontier')
  $('frameName').textContent=name.toUpperCase()
  $('studio').setAttribute('aria-label','Frontier')
@@ -120,12 +139,12 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  resize();new ResizeObserver(resize).observe(canvas)
  function dropLock(){lock=null;if(orbit.locked)orbit.toggle()}
  function toggleLock(){
-  if(!sim.target)return notice('No FrameZ in range')
+  if(!sim.target)return notice('No target nearby')
   if(lock)return dropLock()
   lock=sim.target;orbit.toggle()
  }
  function choose(i){if(i<sim.me.selectors.length)sim.me.active=i}
- const active=()=>!pause.open&&!visiting
+ const active=()=>landed&&!mission.result&&!pause.open&&!visiting
  const input=rangeInput({active,cycle:sim.cycle,choose,toggleLock,escape:()=>{if(look.enabled())look.release();else menu()},reset:()=>{reload=true}})
  const look=mouseLook(canvas,$('mouseAim'),input,active,(x,y)=>orbit.turn(x*1.38/h,y*1.38/h))
  canvas.addEventListener('wheel',e=>{if(active()){e.preventDefault();sim.cycle(Math.sign(e.deltaY))}},{passive:false})
@@ -177,21 +196,43 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   }
   held.add(e.code)
   if(e.code==='KeyG')sim.collect()
-  if(e.code==='KeyH')travel(-1)
+  if(e.code==='KeyH')returnHQ()
   if(e.code==='KeyP'){e.preventDefault();menu()}
  })
  window.addEventListener('keyup',e=>held.delete(e.code))
  window.addEventListener('blur',()=>held.clear())
  document.addEventListener('visibilitychange',()=>{pace.restart();if(document.hidden&&active())menu()})
  function resume(){
+  if(!landed||mission.result)return
   pause.close();held.clear();input.release();pace.restart();canvas.focus({preventScroll:true})
  }
  function travel(i){
-  sim.travel(i);dropLock();orbit.reset();nums.clear();radarAt=0;resume()
+  const drop=sim.travel(i)
+  if(!drop)return
+  landed=true;dropLock();orbit.reset();orbit.turn(drop.yaw,0);nums.clear();radarAt=0;resume()
  }
  function menu(cargo=false){
   if(pause.open)return
-  look.release();held.clear();display.show(false);pause.showModal()
+  look.release();held.clear();input.release();display.show(false)
+  const result=mission.result,{ally,enemy,alive}=mission
+  pause.classList.toggle('landing',!landed)
+  pause.classList.toggle('finished',!!result)
+  $('resume').hidden=!landed||!!result
+  $('lookRiver').hidden=lite||!landed||!!result
+  $('mapTitle').textContent=result?'Mission report':landed?'World map':'World mission'
+  $('totalX').textContent='FrameX  /  '+alive.X
+  $('totalZ').textContent='FrameZ  /  '+alive.Z
+  const phase={victory:'Mission complete',defeat:'Allies lost',disabled:'Your Frame was disabled',uncommitted:'No alliance formed'}
+  $('phase').textContent=result?phase[result.status]:ally?'Allied with Frame'+ally:'Neutral  /  First contact'
+  $('objective').textContent=result?
+   (ally?alive[ally]+' Frame'+ally+' allies survived. '+alive[enemy]+' Frame'+enemy+' enemies remain.':'Mission ended before you joined a faction.'):
+   ally?'Eliminate every Frame'+enemy+' across all nine regions. Select a region again to reach another enemy patrol.':
+   'Your first hit picks your enemy. Hit FrameX to join FrameZ, or hit FrameZ to join FrameX. Eliminate the opposing faction across all nine regions.'
+  const reward=result?'+'+result.coins+' OD coins':'Victory pays 1 OD coin per surviving allied troop.'
+  try{$('reward').textContent=reward+'  /  Balance '+settle(result)+' OD'}
+  catch{$('reward').textContent=reward+'  /  Could not save balance'}
+  $('exitRule').textContent=result?'Your next mission starts with fresh patrols.':'Returning to HQ ends this mission without coins.'
+  pause.showModal()
   resizeWorld()
   $('perf').textContent=lite?'Overhead mode · WebGL 2 unavailable. Enable hardware acceleration and reopen for the 3D world and garage.':
     (pace.rate||'–')+' FPS   /   '+land.count+' terrain tiles   /   '+renderer.info.render.calls+' draws   /   '+Math.round(renderer.info.render.triangles/1000)+'k triangles'
@@ -199,7 +240,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   const parts=[...new Set(mounted.map(m=>m.spec.name))]
   if(load.shin)parts.push(({damp:'Recoil damper',jump:'Jump',speed:'Speed'})[load.shin])
   $('fitted').textContent=name+'  /  '+parts.join(' · ')
-  atlas.show(sim.me.position);pause.scrollTop=0
+  atlas.show(landed?sim.me.position:null);pause.scrollTop=0
   const list=$('bag');list.replaceChildren()
   $('countBag').textContent=' / '+bag.length
   if(!bag.length)list.textContent='Walk within 5 m of a gold beacon and collect with G.'
@@ -214,7 +255,9 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
    }
    list.append(row)
   }
-  if(cargo)list.scrollIntoView({block:'nearest'})
+  if(result)$('recall').focus({preventScroll:true})
+  else if(!landed)$('mapRegion').focus({preventScroll:true})
+  else if(cargo)list.scrollIntoView({block:'nearest'})
  }
  $('radar').onclick=$('fieldMenu').onclick=()=>menu()
  $('cargo').onclick=()=>menu(true)
@@ -223,23 +266,20 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
  pause.addEventListener('keydown',e=>{
   if(e.code==='KeyP'&&!e.repeat){e.preventDefault();e.stopPropagation();resume()}
  })
- $('newBattle').onclick=()=>{dropLock();orbit.reset();sim.reset();nums.clear();resume()}
- $('recall').onclick=()=>travel(-1)
- $('workshop').hidden=lite
- $('workshop').onclick=garage
+ $('recall').onclick=returnHQ
  $('take').onclick=()=>sim.collect()
  $('mag').onclick=()=>{reload=true}
  $('weaponTitle').onclick=()=>sim.cycle(1)
  $('aimZ').onclick=toggleLock
- const atlas=installAtlas(travel)
+ const atlas=installAtlas(travel,mission,posts)
  $('tips').textContent=lite?'WASD  Move     Shift  Run     F  Auto-aim & fire     G  Collect     P  Map':
   'WASD  Move     Shift  Run     Space  Jump     Q  Lock     F  Fire     G  Collect     P  Map     V  Views'
- $('guide').innerHTML=(lite?'Overhead view · Move with WASD or the stick. Fire auto-targets the nearest FrameZ.':'Click to aim and fire. Move the mouse, drag on touch or use IJKL to look around. Press M to release the mouse. Q tracks the nearest FrameZ.')+
-  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. H returns to HQ. P opens the map.<br>Blue markers identify friendly FrameX. FrameZ with red markers retaliate when hit or approached. Salvage condition is recorded for testing. Patrols cannot be recruited.'
+ $('guide').innerHTML=(lite?'Overhead view · Move with WASD or the stick. Fire auto-targets the nearest eligible target.':'Click to aim and fire. Move the mouse, drag on touch or use IJKL to look around. Press M to release the mouse. Q tracks the nearest eligible target.')+
+  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. H returns to HQ. P opens the map.<br>Green markers identify posted companions. Blue marks FrameX and orange marks FrameZ. Patrols walk between regions and fight when they meet. Your first damaging shot sets your target faction for this mission.'
  const ip=new V()
  function move(dt){
   const pad=input.read(),p=sim.me.position
-  if(lock&&(!lock.hp||!sim.troops.includes(lock)))dropLock()
+  if(lock&&(!lock.hp||(mission.enemy&&lock.side!==mission.enemy)||!sim.troops.includes(lock)))dropLock()
   orbit.face(p,lock?.position)
   const axis=(a,b)=>Number(held.has(a))-Number(held.has(b))
   if(!lite)orbit.turn(axis('KeyL','KeyJ')*dt*2,axis('KeyK','KeyI')*dt*1.24)
@@ -269,13 +309,10 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   const distLoot=near?dist(near.position,p):Infinity
   const small=w<660||h<500
   const units=sim.troops.filter(t=>t.hp)
-  const x=units.filter(t=>t.side==='X').length
-  text('friendly','0'+x);text('hostile','0'+(units.length-x))
-  text('location',atBase?'Hangar 01':!sim.site||sim.site.road||sim.site===sites[0]?districts[regionAt(p.x,p.z)]:sim.site.name)
-  const dest=sim.site||sites.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
-  const bearing=Math.atan2(dest.x-p.x,p.z-dest.z)
-  const direction=['N','NE','E','SE','S','SW','W','NW'][(8+Math.round(4*bearing/Math.PI))%8]
-  text('readings',atBase?'SAFE ZONE':sim.respawn?'PATROL IN '+sim.respawn+'s':sim.site?'PATROL CONTACT':dest.name.toUpperCase()+'   '+direction+'   '+Math.round(dist(p,dest))+' m')
+  text('friendly',String(mission.alive.X));text('hostile',String(mission.alive.Z))
+  text('location',atBase?'Kestrel Valley':sim.site?.road?districts[regionAt(p.x,p.z)]+' · Road':sim.site?.name??districts[regionAt(p.x,p.z)])
+  const foes=units.some(t=>!t.guard&&t.side===mission.enemy&&dist(t.position,p)<120)
+  text('readings',mission.enemy?'TARGET FRAME'+mission.enemy+(foes?'':'  /  P · MAP'):'NEUTRAL  /  FIRST HIT PICKS ENEMY')
   const deg=((Math.round(orbit.angle*180/Math.PI)%360)+360)%360
   text('compass',lite?'OVERHEAD   /   N ↑':['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+'   '+String(deg).padStart(3,'0')+'°')
   if(now>=radarAt){
@@ -319,6 +356,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
   ink.textAlign='center';ink.font='bold '+(small?10:11)+'px monospace'
   const placed=[]
   for(const t of units){
+   if(dist(t.position,p)>130)continue
    const top=t.position.clone();top.y+=4.15
    const a=project(top)
    if(!a)continue
@@ -326,15 +364,15 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
    let y=Y-(lite?23:6)
    while(placed.some(v=>Math.abs(X-v.x)<(small?46:70)&&Math.abs(y-v.y)<29))y-=30
    placed.push({x:X,y})
-   const color=t.side==='X'?'#48eaff':'#ff6741'
+   const color=t.guard?'#7ef0ae':t.side==='X'?'#48eaff':'#ff6741'
    const locked=lock===t
    const size=locked?79:small?33:49
    ink.fillStyle='#0a1723d9';ink.fillRect(X-size*.5-2,y-3,size+4,7)
    ink.fillStyle=color;ink.fillRect(X-size*.5,y-1,size*t.hp/t.max,3)
    ink.beginPath();ink.moveTo(X-5,y+6);ink.lineTo(X+5,y+6);ink.lineTo(X,y+11);ink.fill()
-   if(locked||!small){
+   if(t.guard||locked||!small){
     ink.fillStyle='#0a1723d9';ink.fillRect(X-size*.5-2,y-18,size+4,15)
-    ink.fillStyle=color;ink.fillText((locked?'LOCK  ':'')+t.side+'-'+fmt(t.index%2+1),X,y-6)
+    ink.fillStyle=color;ink.fillText(t.guard?t.guard.name:(locked?'LOCK  ':'')+t.side+'-'+fmt(t.index),X,y-6)
    }
   }
   for(const t of sim.loot){
@@ -361,7 +399,7 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
    }else{
     // Split long visual frames so a 30 FPS cap keeps the same movement and fire timing.
     const steps=Math.max(1,Math.round(dt*60))
-    for(let i=0;i<steps;i++)move(dt/steps)
+    for(let i=0;i<steps&&!mission.result;i++)move(dt/steps)
     if(renderer){
      if(currentRatio!==pixelRatio(graphics,devicePixelRatio,pace.scale,w,h))resizeWorld()
      land.update(sim.me.position,cam,environmentTime)
@@ -369,10 +407,11 @@ export async function startField({canvas,renderer,load,rig,name,garage}){
      renderer.render(scene,cam)
     }
     hud(dt,now,lite?view(sim,w,h):screen)
+    if(mission.result)menu()
    }
   }
   requestAnimationFrame(render)
  }
- canvas.focus({preventScroll:true})
+ menu()
  requestAnimationFrame(render)
 }

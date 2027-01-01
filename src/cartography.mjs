@@ -102,7 +102,7 @@ export function chart(el,sim,angle){
   c.fillStyle='#fff';c.font='bold 21px Arial';c.textAlign='center';c.fillText('N',u-130*Math.sin(angle),u-130*Math.cos(angle)+7)
   for(const b of sim.troops)if(b.hp){
    const [x,z]=point(b.position)
-   circle(c,x,z,11,'#0a1619');circle(c,x,z,8,b.side==='X'?blue:red)
+   circle(c,x,z,11,'#0a1619');circle(c,x,z,8,b.guard?'#7ef0ae':b.side==='X'?blue:red)
   }
   for(const t of sim.loot)circle(c,...point(t.position),6,gold)
   const [x,z]=point({x:0,z:34});c.fillStyle='#fff';c.font='bold 24px Arial';c.fillText('H',x,z+8)
@@ -129,7 +129,7 @@ export function planView(canvas){
   for(const b of [sim.me,...sim.troops]){
    if(!b.hp)continue
    const a=b.position,k=b.isMe?1.48:1.12
-   const color=b.isMe?'#eff4f0':b.side==='X'?blue:red
+   const color=b.isMe?'#eff4f0':b.guard?'#7ef0ae':b.side==='X'?blue:red
    circle(c,a.x+.5,a.z+.42,1.71*k,'#10212785')
    c.save();c.translate(a.x,a.z);c.rotate(Math.PI-b.facing);c.scale(k,k)
    circle(c,0,0,1.53,'#15252b')
@@ -152,3 +152,4 @@ export function planView(canvas){
   return a=>[w/2+(a.x-p.x)*s,h*.64+(a.z-p.z)*s]
  }
 }
+

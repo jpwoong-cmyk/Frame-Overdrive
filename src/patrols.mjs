@@ -1,4 +1,5 @@
-import {patrolRoute,squad} from './encounters.mjs'
+import {walkRoad} from './highways.mjs'
+import {campaign} from './mission.mjs'
 import {fieldShadow} from './field-shadows.mjs'
 import {addFieldLOD} from './field-lod.mjs'
 // The same simulation drives the full model view and the overhead fallback.
@@ -16,16 +17,17 @@ import {boostTrail} from './boost-trail.mjs'
 const V=T.Vector3,up=new V(0,1,0),clamp=T.MathUtils.clamp
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export {bootLoad} from './field-loadout.mjs'
-export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,seed=5709}){
- const roadside=patrolRoute(seed)
+export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],createGuard,saveGuard=()=>{},seed=5709}){
  npc.forEach(addFieldLOD)
  for(const rig of [player,...npc]){
   rig.cast=fieldShadow()
   rig.cast.obj.visible=false
   scene.add(rig.cast.obj)
  }
- let time=0,site=null,round=0,restartAt=0,near=[],cell='',mark=0,impact=0
+ let time=0,site=null,near=[],cell='',mark=0,impact=0
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const mission=campaign(random)
+ const eligible=b=>!b.guard&&b.hp&&(!mission.enemy||b.side===mission.enemy)
  const visibleRounds=[],loot=[],troops=[]
  const aura=boostTrail(scene,0x59efff)
  const links=new Map()
@@ -57,7 +59,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  let me
  function put(x,z){
   if(me)scene.remove(me.rig.model)
-  me=Object.assign(fighter(x,z),{side:'X',isMe:true,max:1000,heading:Math.PI})
+  me=Object.assign(fighter(x,z),{side:null,isMe:true,max:1000,heading:Math.PI})
   me.position.y=ground(x,z);equip(me,player)
  }
  put(0,0)
@@ -106,10 +108,23 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   me.active=me.selectors.indexOf('armR')
   notice(profiles[id].name+'  /  Right forearm')
  }
- const FX=['X','Z'].map(side=>effects(scene,(zone,s)=>{
+ function syncGuard(b){
+  if(!b.guard||b.guard.hp===b.hp)return
+  const g=b.guard
+  g.hp=b.hp
+  if(!b.hp||Math.ceil(b.hp/10)!==g.condition)saveGuard(g)
+ }
+ const FX=['X','Z','pilot'].map(()=>effects(scene,(zone,s)=>{
   const b=zone.bot
   if(!b||!b.hp||(b.isMe&&safe(b.position.x,b.position.z)))return
+  if(s.shooter===me&&!eligible(b))return
   const value=registerHit(s.shooter,b,s)
+  if(value&&s.shooter===me&&mission.hit(b.side)){
+   me.side=mission.ally
+   for(const g of troops)if(g.guard)g.side=me.side
+   notice('Allied with Frame'+me.side+'  /  Eliminate Frame'+mission.enemy)
+  }
+  syncGuard(b)
   if(s.shooter===me||b===me){
    number(b.boxes[0],value,b===me)
    if(b===me)impact=time+.21;else mark=time+.15
@@ -118,43 +133,57 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    if(b.isMe){sound('lost');return}
    b.end=time;b.status=zone===b.boxes[1]?'Destroyed':'Disabled'
    b.rig.model.visible=false;b.rig.cast.obj.visible=false
+   if(b.guard){notice(b.guard.name+' disabled · Returned to HQ for repairs');return}
    spawnLoot(b);sound('burst')
    notice('Frame'+b.side+' '+b.status.toLowerCase()+'  ·  Salvage marked')
-  }else if(b.side==='Z'&&s.shooter===me)b.engaged=time+7
+  }else if(s.shooter===me)b.engaged=time+7
  }))
  function flush(){
   troops.splice(0).forEach(b=>{scene.remove(b.rig.model);b.rig.cast.obj.visible=false})
   FX.forEach(f=>f.clear());visibleRounds.length=0
   for(const link of links.values())link.visible=false
-  restartAt=0
+
  }
  function start(at){
   flush()
   site=at;if(!at)return
-  round++
-  const [nx,nz]=squad(random,npc.length>=6?3:2)
-  const first=Math.floor(random()*12)
-  npc.forEach((rig,i)=>{
-   const side=(i<2||i===4)?'X':'Z',slot=i<4?i%2:2
-   if(slot>=(side==='X'?nx:nz))return
-   if(side==='X')rig.changeTroop?.(patrolMember(1+Math.floor((first+slot)/2),(first+slot)%2))
-   const sideN=side==='X'?-1:1
-   const along=(11.8+random()*2.3)*sideN,lateral=[-4,4,0][slot]+(random()-.5)*1.1
-   const x=at.x+along*(at.dx??1)-lateral*(at.dz??0),z=at.z+along*(at.dz??0)+lateral*(at.dx??1)
-   const b=Object.assign(fighter(x,z),{index:i,line:slot,side,heading:-sideN*Math.PI/2,hp:222,max:222,maxHP:222,
-    status:'Patrol',pace:random()*6,engaged:0,nextEvade:time+2+i,shootAt:time+.52+random()*1.2})
+
+  // Guards are independent of the faction roster and its survivor count.
+  for(const g of posts){
+   if(!g.hp||g.post!==at.name)continue
+   if(!g.rig){
+    g.rig=createGuard(g);g.rig.cast=fieldShadow()
+    scene.add(g.rig.cast.obj)
+   }
+   const line=g.id
+   const x=at.x-5+3.2*(line%2),z=at.z+(line<2?7:-7)
+   const b=Object.assign(fighter(x,z),{guard:g,index:6+line,line,side:mission.ally,heading:Math.PI/2,hp:g.hp,max:1000,
+    status:'Guard',pace:line,engaged:0,nextEvade:Infinity,shootAt:time+.62,anchor:new V(x,0,z)})
+   b.position.y=ground(x,z);equip(b,g.rig);g.rig.model.visible=true;troops.push(b)
+  }
+  const street=mission.blocks.find(b=>b.site===at)
+  const used={X:0,Z:0}
+  for(const unit of street.units){
+   if(!unit.hp)continue
+   const {side,x,z,hp,skin,id}=unit
+   const slot=used[side]++,rig=npc[slot*2+(side==='X'?0:1)]
+   if(side==='X')rig.changeTroop?.(patrolMember(1+Math.floor(skin/2),skin%2))
+   const b=Object.assign(fighter(x,z),{unit,index:id,line:slot,side,heading:unit.dir>0?0:Math.PI,hp,max:222,maxHP:222,
+    status:'Patrol',pace:random()*6,engaged:0,nextEvade:time+2+slot,shootAt:time+.52+random()*1.2})
    b.position.y=ground(x,z);equip(b,rig);rig.model.visible=true;troops.push(b)
-  })
+  }
  }
- start(sites[0])
- function travel(i){
-  const survey=typeof i==='object'
-  const at=survey?i:sites[i]
-  flush();site=null;put(at?at.x:0,at?at.z+(survey?0:27):34)
-  if(survey){notice('Survey landing');cell='';return}
-  if(at)start(at)
-  else start(sites[0])
-  notice(at?at.name+'  /  Patrol contact':'Hangar 01  /  Hull restored')
+ function travel(region){
+  const drop=mission.landing(region,site,posts)
+  if(!drop)return false
+  const {site:at,x,z,yaw}=drop
+  // A transfer is not a repair. Keep hull, utilities, weapon state and allegiance.
+  me.position.set(x,ground(x,z),z)
+  me.velocity.setScalar(0);me.jump=null;me.heading=Math.PI-yaw
+  me.dash=null;cell=''
+  start(at)
+  notice(at.name+'  /  '+(mission.enemy?'Target Frame'+mission.enemy:'First hit chooses your enemy'))
+  return drop
  }
  function reload(m){
   if(m.ammo>=m.cap||m.reloading>0||m.queued)return
@@ -192,22 +221,42 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
     s.shooter=b
     const t=obstructed(s.from,s.to,near)
     if(t<1){s.to.lerpVectors(s.from,s.to,t);s.duration*=t}
-    if(b.side==='Z'&&me.hp&&!safe(me.position.x,me.position.z)&&firstHit(s.from,s.to,me.boxes,s.spec.size||.12)){
+    if(b.side===mission.enemy&&me.hp&&!safe(me.position.x,me.position.z)&&firstHit(s.from,s.to,me.boxes,s.spec.size||.12)){
      anticipateBoulder(me,s.duration)
     }
+    if(b.side===mission.enemy)for(const ally of troops)if(ally.guard&&ally.hp&&firstHit(s.from,s.to,ally.boxes,s.spec.size||.12))anticipateBoulder(ally,s.duration)
     if(visibleRounds.length<170)visibleRounds.push(s)
-    FX[b.side==='X'?0:1].spawn(s)
+    FX[b===me?2:b.side==='X'?0:1].spawn(s)
    })
   }
  }
+ function defend(b,dt){
+  const p=b.position
+  const friends=[me,...troops.filter(t=>t.side===b.side)]
+  if(b.modules.length)repairAllies(b,friends,dt)
+  const target=closest(troops.filter(t=>mission.enemy&&t.side===mission.enemy&&t.hp),p)
+  const goal=target?.position.clone().addScaledVector(up,1.81)
+  const range=target?dist(p,goal):Infinity
+  const reach=Math.max(0,...b.arms.map(m=>m.spec.range||30))
+  const firing=!!target&&range<reach&&obstructed(p.clone().addScaledVector(up,1.72),goal,near)>.98
+  const dest=b.anchor.clone()
+  if(target&&reach&&range>reach*.8)dest.add(goal.clone().sub(dest).setY(0).clampLength(0,10))
+  const wish=dest.sub(p).setY(0).clampLength(0,.84)
+  if(wish.length()<.4)wish.setScalar(0)
+  if(firing&&time>=b.shootAt){b.endBurst=time+1.06;b.shootAt=time+1.8}
+  const fire=firing&&time<b.endBurst
+  b.preAim=firing
+  const yaw=target?Math.atan2(goal.x-p.x,goal.z-p.z):Math.PI/2
+  const live=pose(b,wish,false,false,yaw,fire,dt)
+  if(target&&live.events.length)shoot(b,live.events,goal)
+ }
  function patrol(b,dt){
-  const away=b.side==='X'?-1:1
-  const other=troops.filter(e=>e.hp&&e.side!==b.side)
+  const other=troops.filter(e=>e.hp&&e.side&&e.side!==b.side&&dist(e.position,b.position)<25)
   const p=b.position
   const toPlayer=dist(p,me.position)
   b.rig.distance?.(toPlayer)
-  if(b.side==='Z'&&me.hp&&!safe(me.position.x,me.position.z)&&
-     (toPlayer<12||(b.engaged>time&&toPlayer<82)))other.unshift(me)
+  if(b.side===mission.enemy&&me.hp&&!safe(me.position.x,me.position.z)&&
+     (toPlayer<25||(b.engaged>time&&toPlayer<82)))other.unshift(me)
   const enemy=other[0]===me?me:closest(other,p)
   const direction=new V(),goal=new V(),wave=Math.sin(time*.78+b.pace)
   let burst=false
@@ -229,15 +278,34 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
     startDash(b,new V(0,0,p.z>site.z?-1:1),EDGE);b.nextEvade=time+4+random()*6
    }
    b.preAim=aim&&(burst||b.shootAt-time<.35)
-  }else b.status='Patrol'
-  const along=away*(enemy?7.8+wave*2:9.2),lateral=[-4,4,0][b.line]+2*wave
-  const x=site.x+along*(site.dx??1)-lateral*(site.dz??0),z=site.z+along*(site.dz??0)+lateral*(site.dx??1)
-  const wish=new V(x-p.x,0,z-p.z).clampLength(0,burst?.13:.87)
+  }
+  const u=b.unit
+  let wish
+  if(!enemy&&site.road){
+   b.preAim=false;b.status='Patrol'
+   const goal=walkRoad(u,site,dt)
+   wish=new V(goal.x-p.x,0,goal.z-p.z).multiplyScalar(6).clampLength(0,1)
+  }else if(!enemy){
+   b.preAim=false
+   if((p.z-site.z)*u.dir>=32){u.dir*=-1;u.wait=random()*4}
+   u.wait=Math.max(0,u.wait-dt)
+   b.status=u.wait?'Watch':'Patrol'
+   const lane=(b.side==='X'?-1:1)*(.8+b.line*.92)
+   wish=new V(clamp(site.x+lane-p.x,-.5,.5),0,u.wait?0:u.dir*u.speed/3.3)
+  }else{
+   const d=dist(p,enemy.position)
+   wish=direction.clone().multiplyScalar(d>14?.8:d<6?-.6:0)
+   wish.x+=wave*.32
+   if(burst)wish.multiplyScalar(.18)
+   if(!site.road&&Math.abs(p.x-site.x)>4)wish.x=-Math.sign(p.x-site.x)*.65
+   if(!site.road&&Math.abs(p.z-site.z)>35)wish.z=-Math.sign(p.z-site.z)*.8
+  }
   const yaw=enemy?Math.atan2(direction.x,direction.z):Math.atan2(wish.x,wish.z)
   const live=pose(b,wish,false,false,yaw,burst,dt)
   if(burst)shoot(b,live.events,b.lastTarget)
  }
  function advance(dt,inp){
+  if(mission.result)return
   time+=dt
   const p=me.position,X=Math.floor(p.x/TILE),Z=Math.floor(p.z/TILE)
   if(cell!==X+'/'+Z){
@@ -247,9 +315,9 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
     near.push({x:o.x,z:o.z,y:o.y,w:r,d:r,h:o.y+o.scale*(o.rock?1:7)})
    }
   }
-  const candidate=sites.find(a=>dist(a,p)<119)||roadside(p.x,p.z)
-  if(candidate!==site&&(candidate||site&&dist(site,p)>154))start(candidate||null)
-  if(restartAt&&time>=restartAt)start(site)
+  const candidate=sites.find(a=>dist(a,p)<119)||mission.nearby(p,site?.road?154:119)
+  if(candidate!==site&&(candidate||site&&(site.road||dist(site,p)>154)))start(candidate||null)
+  mission.background(dt,site)
   for(let i=loot.length-1;i>=0;i--){
    const t=loot[i]
    if(time>t.until){erase(i);continue}
@@ -261,27 +329,27 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   me.elevation=-inp.slope
   const live=pose(me,inp.wish,inp.run,inp.jump,inp.yaw,inp.fire,dt)
   aura(me)
-  for(const b of troops)if(b.hp)patrol(b,dt)
+  for(const b of troops)if(b.hp){
+   if(b.guard)defend(b,dt);else patrol(b,dt)
+  }
+  for(const b of troops)if(b.guard)syncGuard(b)
   if(me.modules.length||links.size)service()
   const sideList=side=>troops.filter(b=>b.side===side&&b.hp&&!protectedByDash(b)).flatMap(b=>b.boxes)
   const z=sideList('Z'),x=sideList('X')
-  const aim=inp.aim(live.height,z)
+  const targets=mission.enemy==='X'?x.slice():mission.enemy==='Z'?z.slice():[...x,...z]
+  const aim=inp.aim(live.height,targets)
   shoot(me,live.events,aim)
-  if(!protectedByDash(me)&&!safe(p.x,p.z))x.push(...me.boxes)
-  FX[0].tick(dt,z);FX[1].tick(dt,x)
+  if(me.side&&!protectedByDash(me)&&!safe(p.x,p.z))(me.side==='X'?x:z).push(...me.boxes)
+  FX[0].tick(dt,z);FX[1].tick(dt,x);FX[2].tick(dt,targets)
   for(let i=visibleRounds.length-1;i>=0;i--)if(visibleRounds[i].ended)visibleRounds.splice(i,1)
-  if(site&&!restartAt&&(!troops.some(b=>b.hp&&b.side==='X')||!troops.some(b=>b.hp&&b.side==='Z')))restartAt=time+24
-  if(safe(p.x,p.z))me.hp=me.max
-  if(!me.hp){travel(-1);notice('Frame recovered  /  Back at Hangar 01')}
+  for(const b of troops)if(b.unit){
+   b.unit.hp=b.hp;b.unit.x=b.position.x;b.unit.z=b.position.z
+  }
+  mission.check(me.hp)
  }
- return {get me(){return me},get site(){return site},get time(){return time},get round(){return round},
-  get impact(){return impact>time},get marked(){return mark>time},get respawn(){return Math.max(0,Math.ceil(restartAt-time))},
+ return {mission,get me(){return me},get site(){return site},get time(){return time},
+  get impact(){return impact>time},get marked(){return mark>time},
   get nearest(){return closest(loot,me.position)},get near(){return near},
-  get target(){return closest(troops.filter(b=>b.hp&&b.side==='Z'),me.position)},
-  loot,troops,visibleRounds,advance,cycle,collect,fit,travel,active,reset(){
-   if(sites.includes(site))travel(sites.indexOf(site))
-   else if(site)start(site)
-   else notice('No active patrol here')
-   while(loot.length)erase(0)
-  }}
+  get target(){return closest(troops.filter(eligible),me.position)},
+  loot,troops,visibleRounds,advance,cycle,collect,fit,travel,active}
 }

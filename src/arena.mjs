@@ -106,7 +106,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
    scene.add(enemy.model)
   }
   main.classList.add('range');$('arena').hidden=false
-  prepare()
+  shelf.inCombat(true);prepare()
   opened=true;reset()
   guns.replaceChildren(new Option(weapons.length?'All weapons':arms.length?'Utilities only':'Unarmed',''))
   weapons.forEach(m=>{
@@ -120,7 +120,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   $('gunZone').textContent=weapons.length?'Weapon':arms.length?'Automatic utilities':'No weapon mounts in use'
   choose(0)
   scene.add(body)
-  canvas.setAttribute('aria-label','Test arena. Move with WASD, double-tap a direction to dash, Q toggles rival lock, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
+  canvas.setAttribute('aria-label','Practice. Move with WASD, double-tap a direction to dash, Q toggles rival lock, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
   canvas.focus({preventScroll:true})
   look.capture(event)
   size();draw()
@@ -128,7 +128,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  const garageLabel=canvas.getAttribute('aria-label')
  function exit(storage=false){
   if(!opened)return
-  opened=false;setLock(false)
+  shelf.inCombat(false);opened=false;setLock(false)
   numbers.clear();finishAt=0
   incoming.clear();clearLinks();if(ally)ally.model.visible=false
   look.release();fx.clear()

@@ -1,0 +1,23 @@
+#pause [hidden]{display:none!important}
+#brief{border-top:1px solid #48636d;padding-bottom:6px}
+#brief h3{margin-top:13px}
+#strength{display:flex;justify-content:space-between;gap:6px;font:bold 17px Arial}
+#totalX{color:#72eaff}
+#totalZ{color:#ff937c}
+#brief #reward{color:#ffe0a1;font-weight:bold}
+#brief #exitRule{font-size:12px}
+#pause #landHere:disabled{color:#bdd2d8;background:#243b45;cursor:default}
+#pause #landHere:not(:disabled):hover{filter:brightness(1.1)}
+#pause #atlas{cursor:pointer}
+#pause.finished #side>:not(#brief,#actions),#pause.finished #actions button:not(#recall),
+#pause.landing #bag,#pause.landing #side>h3:first-of-type,#pause.landing #perf{display:none}
+#pause.finished #recall{grid-column:1/-1;color:#12212c;background:#ff7447}
+#pause #actions{margin:4px 0 12px}
+#pause .mapTools{display:flex}
+#pause #mapRegion{width:100%}
+@media(max-width:650px){
+ #pause #strength{font-size:15px}
+ #pause #mapTitle{font-size:20px}
+ #pause #mapHead{gap:6px}
+ #pause #mapRegion{font-size:13px}
+}

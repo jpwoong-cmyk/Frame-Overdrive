@@ -681,7 +681,7 @@ async function boot(){
  if(!canvas.getContext('webgl2',{alpha:true,antialias:true})){
   $('launchField').disabled=false
   $('error').hidden=false
-  $('error').textContent='The garage needs WebGL 2. Deploy to world to play in overhead mode.'
+  $('error').textContent='The garage needs WebGL 2. Open World to play in overhead mode.'
   $('enter').disabled=true
   return
  }

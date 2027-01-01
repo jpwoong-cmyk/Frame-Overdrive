@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import {floor,berths,zones} from './layout.mjs'
+import {spot} from './navigation.mjs'
+import {createCrew,profiles,crewKey} from './crew.mjs'
+import {catalogue} from './equipment.mjs'
+import {routine} from './crew-rig.mjs'
+import {rest} from './kinematics.mjs'
+const places=[...zones,...berths,spot(0,4.55)]
+for(const p of places)for(const b of places){
+ const q=spot(p.x,p.z),r=spot(b.x,b.z)
+ assert(floor.legal(q))
+ const route=floor.path(q,r)
+ let last=q
+ for(const waypoint of route){assert(floor.clear(last,waypoint));last=waypoint}
+ assert(last.distanceTo(r)<.05)
+}
+console.log('Routes checked:',places.length**2)
+const ids=catalogue.flatMap(([category,title,...items])=>items.map(([id])=>id))
+assert.equal(new Set(ids).size,26)
+const original=new Map()
+const memory={getItem:key=>original.get(key),setItem:(k,v)=>original.set(k,v)}
+const r=new Set()
+for(let seed=1;seed<=16;seed++){
+ let n=seed
+ const pilot='unit-'+seed
+ const sim=createCrew(pilot,memory,()=>((n=n*16807%2147483647)/2147483647))
+ assert.equal(sim.actors.length,0)
+ assert.equal(original.has(crewKey(pilot)),false)
+ const target=seed%4
+ assert.equal(sim.request(target),false)
+ for(let i=0;i<4;i++){
+  assert(sim.recruit(i));assert(!sim.recruit(i))
+  assert.equal(createCrew(pilot,memory).actors.length,i+1)
+ }
+ const tasks=profiles.map(()=>new Set())
+ const player={position:spot(-13.58,2.4)}
+ for(let frame=0;frame<3400;frame++){
+  if(frame===500){
+   assert(sim.request(target));assert(!sim.request((target+1)%4))
+  }
+  sim.advance(.05,player)
+  const claimed=new Set()
+  for(const a of sim.actors){
+   assert(floor.legal(a.position),JSON.stringify([seed,frame,a.position]))
+   if(!a.goal)tasks[a.id].add(a.kind)
+   for(const b of [a.spot,a.goal])if(b){assert(!claimed.has(b));claimed.add(b)}
+  }
+ }
+ const restored=createCrew(pilot,memory)
+ assert.equal(restored.actors[target].condition,100,'repair '+seed)
+ for(const a of sim.actors){
+  for(const k of tasks[a.id])r.add(k)
+  assert(tasks[a.id].size>=2,'stuck '+seed+' '+a.id)
+ }
+}
+assert.equal(createCrew('Other',memory).actors.length,0)
+for(const action of ['dance','slack','read','study','repair','train','fit']){
+ if(action!=='fit')assert(r.has(action))
+ for(let i=0;i<100;i++){
+  const {matrices,p}=routine(action,i*.1,0)
+  for(const m of Object.values(matrices))assert(Math.abs(m.determinant()-1)<1e-5)
+  for(const side of ['.L','.R'])for(const [a,b] of [['Thigh','Shin'],['Shin','Foot'],['UpperArm','Forearm'],['Forearm','Hand']]){
+   const k=a+side,l=b+side
+   assert(Math.abs(p[k].distanceTo(p[l])-rest[k].distanceTo(rest[l]))<.003,action+' '+a+' '+i)
+  }
+ }
+}
+console.log('16 simulated crews passed. Activities:',[...r])
