@@ -1,3 +1,4 @@
+import {page} from './pages.mjs'
 import {balance} from './wallet.mjs'
 import * as T from 'three'
 import {dock,approach,duration} from './path.mjs'
@@ -141,7 +142,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  }
  function navigate(id){
   sessionStorage.setItem(token,account.id)
-  const q=new URL('garage.html',location.href);q.searchParams.set('via','hangar')
+  const q=page('workshop.html')
+  q.searchParams.set('via','hangar')
   if(id==='world')q.searchParams.set('mode','valley')
   if(id==='practice')q.searchParams.set('test','1')
   if(id==='equipment')q.searchParams.set('equipment','1')

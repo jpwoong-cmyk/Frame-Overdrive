@@ -1,3 +1,4 @@
+import {returnToHangar} from './pages.mjs'
 import {streetCapacity} from './mission.mjs'
 import {payout} from './wallet.mjs'
 import {readPosts,savePostHealth} from './posts.mjs'
@@ -99,7 +100,7 @@ export async function startField({canvas,renderer,load,rig,name}){
  function returnHQ(){
   if(!mission.result)mission.abort()
   look.release()
-  location.replace('login.html#hangar')
+  returnToHangar()
  }
  const main=document.querySelector('main')
  main.classList.add('range','fieldmode');main.classList.toggle('lite',lite)

@@ -1,3 +1,4 @@
+import {returnToHangar} from './pages.mjs'
 import {paints,colour,isHex,finishName,mountKit,saveKey,readPaint,factions,infantrySlots,infantryStart,modelIndex} from './roster.mjs'
 import {previewEyes} from './optics.mjs'
 import {createArena} from './arena.mjs'
@@ -711,7 +712,7 @@ boot().catch(e=>{
   $('error').hidden=false
   $('error').textContent='World unavailable. Check the scenery files and reload. '
   const back=document.createElement('button')
-  back.textContent='Return to garage';back.onclick=()=>navigate(false);$('error').append(back)
+  back.textContent='Return to HQ';back.onclick=()=>window.FRAME_ASSETS?navigate(false):returnToHangar();$('error').append(back)
   return
  }
  $('status').textContent='Garage unavailable'

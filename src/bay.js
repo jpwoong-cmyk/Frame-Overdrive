@@ -1,3 +1,4 @@
+import {page} from './pages.mjs'
 import {enterBase,inSession} from './base.mjs'
 import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
 import * as T from 'three'
@@ -231,7 +232,9 @@ function panel(m,title){
 function route(reg){
  const target=reg?'registerframe.html':'login.html'
  if(location.protocol==='file:')history.replaceState(null,'',reg?'#register':'#login')
- else history.replaceState(null,'',target)
+ else{
+  history.replaceState(null,'',page(target))
+ }
 }
 async function login(){
  $('pin').value='';$('key').value='';$('pilot').value=account?.id||'';route(false)
@@ -344,6 +347,6 @@ init().catch(e=>{
  console.error(e)
  $('error').textContent='Could not open HQ. Enable WebGL 2 and local storage, then reload. '
  const fallback=document.createElement('a')
- fallback.href='garage.html';fallback.textContent='Open the v0.6 game';fallback.style.color='inherit'
+ fallback.href='garage.html?mode=valley';fallback.textContent='Open World in overhead mode';fallback.style.color='inherit'
  $('error').append(fallback)
 })

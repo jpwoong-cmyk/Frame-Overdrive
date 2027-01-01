@@ -16,6 +16,9 @@ const elements=[]
 class Element{
  constructor(tag){this.tag=tag;this.dataset={};this.style={setProperty:noop};this.classList={add:noop,remove:noop,toggle:noop};this.children=[];this.firstChild={style:{}};elements.push(this)}
  set id(s){table[s]=this}
+ getBoundingClientRect(){return {x:18,y:32,width:300,height:175}}
+ getContext(){return ctx}
+ toDataURL(){return "data:image/png;base64,"}
  append(...items){this.children.push(...items)}
  add(el){this.append(el)}
  replaceChildren(){this.children=[]}
@@ -24,15 +27,15 @@ class Element{
  querySelector(k){return get(k.replace(/^#/,''))}
  querySelectorAll(k){return this.children.flatMap(c=>c.tag===k?[c]:c.querySelectorAll(k))}
 }
-let next,now=performance.now()
-Object.assign(globalThis,{document:{body:new Element('body'),addEventListener:noop,createElement:t=>new Element(t),getElementById:get,activeElement:get('roam')},Option:Element,history:{replaceState:noop},window:{addEventListener:noop},innerWidth:1440,innerHeight:900,matchMedia:()=>new Element('media'),localStorage:storage,sessionStorage:storage,requestAnimationFrame:cb=>next=cb,cancelAnimationFrame:noop})
-const ctx=new Proxy({},{get:()=>()=>ctx})
+let pageHash='',next,now=performance.now()
+Object.assign(globalThis,{document:{body:new Element('body'),addEventListener:noop,createElement:t=>new Element(t),getElementById:get,activeElement:get('roam')},Option:Element,history:{replaceState(a,b,url){pageHash=url}},window:{addEventListener:noop},innerWidth:1440,innerHeight:900,matchMedia:()=>new Element('media'),localStorage:storage,sessionStorage:storage,requestAnimationFrame:cb=>next=cb,cancelAnimationFrame:noop})
+const ctx=new Proxy({getImageData(){return {data:new Uint8ClampedArray(300*175*4)}}},{get:(t,k)=>t[k]||(()=>ctx)})
 const tex=(w,h,paint)=>{paint(ctx,w,h);return new T.Texture({getContext:()=>ctx})}
 const scene=new T.Scene(),body=new T.Group(),camera=new T.PerspectiveCamera(46,1.6,.04,160),bones=names.map(()=>new T.Matrix4()),eyes=new T.Vector4(),pose=rigMotion(bones,eyes)
 const find=test=>elements.findLast(test)
 storage.setItem(crewKey('Review'),JSON.stringify([0,1,2,3].map(id=>({id,condition:80}))))
 enterBase({scene,body,camera,bones,eyes,room:new T.Group(),grain:new T.Texture(),shadow:new T.Texture(),tex,
-  pose:(t,kit)=>pose(t,kit),contact:[new T.Group(),new T.Group()],renderer:{render(){camera.updateMatrixWorld();assert(camera.matrixWorld.elements.every(Number.isFinite))}},kit:Array(13).fill(1),account:{id:'Review'},reduced:{matches:false},start:10,home:{skeleton,names},wall:{},baseShade:{material:{}},returning:true})
+  pose:(t,kit)=>pose(t,kit),contact:[new T.Group(),new T.Group()],renderer:{render(){camera.updateMatrixWorld();assert(camera.matrixWorld.elements.every(Number.isFinite))}},kit:Array(13).fill(1),account:{id:'Review'},reduced:{matches:false},start:10,home:{skeleton,names},wall:{},baseShade:{material:{}},returning:false})
 function run(test,limit=500){
  for(let i=0;i<limit;i++){next(now+=80);if(test())return}
  throw Error('Timeout '+test+' '+get('bayCode').textContent+' '+get('p').textContent)
@@ -54,6 +57,11 @@ function choose(id){
  console.log('projected target',frame.x,frame.y)
  assert(frame.x<0&&Math.abs(frame.x)<.5)
 }
+run(()=>pageHash==='#hangar')
+assert(get('panel').hidden)
+assert.equal(get('roam').hidden,false)
+assert.equal(storage.getItem('frame.hq.active.v1'),'Review')
+console.log('Animated walk entered hangar with active pilot')
 station('equipment','Use fitting');choose('pilot')
 find(el=>el.dataset.weapon==='striker01'&&el.dataset.side==='L').onclick()
 assert.equal(loadout('Review').value.armL,'striker01')

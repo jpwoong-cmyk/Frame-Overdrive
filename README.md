@@ -12,7 +12,7 @@ Save the recovery key when it appears. **Recover Frame Code** works on the same 
 
 FRAME wakes, stands and inspects the plates as they attach. While in HQ, it shifts its weight, scans the bay and occasionally checks its wrists. Reduced motion skips assembly and idling. Steel is the default armour finish.
 
-After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the shared hangar. Move with WASD or click the floor. Press **M** for the floor plan and **E** to use a nearby station. The [original garage](./garage.html) and [World](./?mode=valley) also have direct entry points.
+After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the shared hangar. Move with WASD or click the floor. Press **M** for the floor plan and **E** to use a nearby station. The [garage](./garage.html) resumes the hangar for an active pilot in this tab. Otherwise it opens activation. Use **Armoury → Open full workshop** for the [original workshop](./workshop.html). [World](./?mode=valley) also has a direct entry point.
 
 ## Hangar and companions
 
@@ -257,7 +257,7 @@ node build.cjs --offline --single
 node validate-roster.mjs
 ```
 
-The standard build also copies `src/launch.html` to the site root as `index.html` and builds `login.html` and `registerframe.html` from the shared entry source. Keep the `jDeaMouse-boot/` directory at the site root. Offline game-only builds retain the original direct v0.6 launch. The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `garage.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The standard build generates versioned launchers from `src/launch.html` at `index.html` and `garage.html` and builds `login.html` and `registerframe.html` from the shared entry source. Keep the `jDeaMouse-boot/` directory at the site root. Offline game-only builds retain the original direct v0.6 launch. The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `workshop.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
 
 ### Valley assets and checks
 

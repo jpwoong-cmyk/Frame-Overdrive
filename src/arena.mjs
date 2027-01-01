@@ -1,3 +1,4 @@
+import {returnToHangar} from './pages.mjs'
 import {arenaCamera,shoulderOffset} from './arena-camera.mjs'
 import {startDash,dashCooldown,recovery,protectedByDash} from './dash.mjs'
 import {boostTrail} from './boost-trail.mjs'
@@ -33,7 +34,10 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  }
  let opened=false,arms=[],weapons=[],state,last=0,score=0,hitTime=0
  const active=()=>opened
- const ui=damageUI(),results=$('results'),practice=$('practice')
+ const fromHangar=new URLSearchParams(location.search).get('via')==='hangar'
+ const destination=fromHangar?'Hangar':'Workshop'
+ $('exitRange').textContent='← '+destination
+ const ui=damageUI(destination),results=$('results'),practice=$('practice')
  let rival,enemy,ally,friend,duel=true,finishAt=0
  const links=new Map()
  const marker=new T.Mesh(new T.RingGeometry(1.0,1.08,48),new T.MeshBasicMaterial({color:0x59eab7,side:T.DoubleSide,transparent:true,opacity:.75}));marker.rotation.x=-Math.PI/2;scene.add(marker);marker.visible=false
@@ -132,6 +136,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   numbers.clear();finishAt=0
   incoming.clear();clearLinks();if(ally)ally.model.visible=false
   look.release();fx.clear()
+  if(fromHangar&&!storage){returnToHangar();return}
   main.classList.remove('range');$('arena').hidden=true
   if(storage)main.classList.remove('wide')
   rig.add(body);body.position.set(0,-1.74,0);body.rotation.set(0,0,0)

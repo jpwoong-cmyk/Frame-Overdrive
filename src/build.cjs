@@ -18,7 +18,12 @@ if(process.argv.includes('--offline')){
  fs.writeFileSync('../offline/armour-assets.js',packs)
  fs.writeFileSync('../offline/index.html',offline.replace('<!--OFFLINE-->','<script src="armour-assets.js"></script>'))
 }else{
- fs.writeFileSync('../garage.html',html.replace('<!--OFFLINE-->',''))
+ const workshop=html.replace('<!--OFFLINE-->','')
+ fs.writeFileSync('../workshop.html',workshop)
  require('./entry.cjs')
- fs.copyFileSync('launch.html','../index.html')
+ // Give a new HQ or workshop bundle a fresh browser cache key.
+ const build=require('node:crypto').createHash('sha256')
+  .update(read('../login.html')).update(workshop).update(read('../hangar-return.js')).digest('hex').slice(0,12)
+ const launcher=read('launch.html').replaceAll('__BUILD__',build)
+ for(const name of ['index','garage'])fs.writeFileSync('../'+name+'.html',launcher)
 }

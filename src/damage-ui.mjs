@@ -1,7 +1,7 @@
 import {maxHP,damage,registerHit} from './combat.mjs'
 import {profiles} from './range.mjs'
 const $=id=>document.getElementById(id)
-export function damageUI(){
+export function damageUI(destination='Workshop'){
  let state,bot,arms,received=0,dealt=0,lastKey='',lastTime=0,previous=0
  const dialog=$('results')
  function health(prefix,hp){
@@ -22,7 +22,7 @@ export function damageUI(){
    slot.textContent=m.label;first.append(slot)
    for(const num of [damage[m.id],row?.hits||0,row?.total||0])tr.insertCell().textContent=num
   }
-  $('continue').textContent=bot.hp&&state.hp?'Resume':'Garage'
+  $('continue').textContent=bot.hp&&state.hp?'Resume':destination
   dialog.showModal()
  }
  function reset(player,enemy,mounts,duel){

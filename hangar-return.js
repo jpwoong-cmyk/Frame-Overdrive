@@ -10,7 +10,9 @@
  back.textContent='‹  Hangar'
  back.id='toHangar'
  back.style.cssText='pointer-events:auto;padding:6px 9px;color:white;background:#24333f;border-left:3px solid #ff803f;margin-top:8px;font-size:12px'
- back.onclick=()=>location.assign('login.html#hangar')
+ const home=new URL('login.html#hangar',url)
+ if(url.searchParams.has('build'))home.searchParams.set('build',url.searchParams.get('build'))
+ back.onclick=()=>location.replace(home.href)
  header.append(back)
  const launch=document.getElementById('launchField')
  function ready(){
