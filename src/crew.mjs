@@ -21,7 +21,10 @@ export function readCrew(pilot,storage=localStorage){
  return data.map(a=>({id:a.id,condition:clamp(a.condition,1,100),post:locations.some(s=>s.name===a.post)?a.post:null}))
 }
 const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-export function createCrew(pilot,storage=localStorage,random=Math.random){
+export function createCrew(pilot,storage=localStorage,random=Math.random,brain=null){
+ const memoryKey='frame.core.needs.v1.'+encodeURIComponent(pilot)
+ let memory={};try{memory=JSON.parse(storage.getItem(memoryKey)||'{}')||{}}catch{}
+ let sinceSave=0
  const actors=[],repair=berths.find(b=>b.kind==='repair')
  const range=berths.find(b=>b.kind==='train')
  const training=()=>actors.find(a=>a.goal===range||a.spot===range)
@@ -53,9 +56,18 @@ export function createCrew(pilot,storage=localStorage,random=Math.random){
  }
  function available(b,actor){return actors.every(other=>other===actor||other.spot!==b&&other.goal!==b)}
  function choose(a,first=false){
-  const prefs=profiles[a.id].likes
+  const prefs={...profiles[a.id].likes,slack:profiles[a.id].likes.slack||2}
   const options=berths.filter(b=>prefs[b.kind]&&available(b,a)&&b!==a.spot)
-  const weights=options.map(b=>prefs[b.kind]*(a.kind===b.kind?.16:1)/options.filter(c=>b.kind===c.kind).length)
+  const needs=a.needs
+  const weights=options.map(b=>{
+   const rest=b.kind==='slack',stim=['dance','train','study','read','inspect'].includes(b.kind)
+   const utility=rest?1+(100-needs.energy)/16:stim?.35+needs.energy/75+needs.boredom/45:1+needs.social/60
+   return prefs[b.kind]*utility*(a.kind===b.kind?.16:1)/options.filter(c=>b.kind===c.kind).length
+  })
+  const suggestion=a.suggestion;a.suggestion=null
+  if(suggestion&&needs.energy>12){const b=options.find(b=>b.kind===suggestion);if(b)return b}
+  const kinds=[...new Set(options.map(b=>b.kind))]
+  if(!first&&kinds.length>1)brain?.ask('crew-'+a.id,kinds,{personality:profiles[a.id].type,needs,previous:a.kind,condition:a.condition},choice=>{if(!busy(a))a.suggestion=choice})
   if(first)return options.find(b=>b.kind===Object.keys(prefs)[0])??options[0]
   let roll=random()*weights.reduce((x,y)=>x+y,0)
   return options.find((b,i)=>(roll-=weights[i])<=0)??options.at(-1)
@@ -65,7 +77,8 @@ export function createCrew(pilot,storage=localStorage,random=Math.random){
   a.delay=0;a.goal=b;a.route=floor.path(a.position,point(b));a.blocked=0
  }
  function add({id,condition,post=null},arrive){
-  const a={id,post,armour:companionKit(pilot,id,profiles[id],storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
+  const stored=memory[id]||{},needs=Object.fromEntries(['energy','boredom','social'].map((k,i)=>[k,Number.isFinite(stored[k])?clamp(stored[k],0,100):[80,40,40][i]]))
+  const a={id,post,needs,armour:companionKit(pilot,id,profiles[id],storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
    goal:null,spot:null,route:[],wait:0,blocked:0,service:0}
   const b=choose(a,true)
   actors.push(a)
@@ -90,10 +103,16 @@ export function createCrew(pilot,storage=localStorage,random=Math.random){
   send(a,repair);a.service=0;return true
  }
  function advance(dt,player){
+  sinceSave+=dt
+  if(sinceSave>=15){sinceSave=0;try{storage.setItem(memoryKey,JSON.stringify(Object.fromEntries(actors.map(a=>[a.id,a.needs]))))}catch{}}
   for(const a of actors){
    if(a.post)continue
    const profile=profiles[a.id]
    a.phase+=dt
+   const n=a.needs,rest=a.kind==='slack'&&!a.goal,active=!a.goal&&['train','dance','study','read','inspect'].includes(a.kind)
+   n.energy=clamp(n.energy+dt*(rest?1.8:active?-.95:-.35),0,100)
+   n.boredom=clamp(n.boredom+dt*(active?-1.8:.8),0,100)
+   n.social=clamp(n.social+dt*(a.kind==='dance'||a.kind==='watch'?-.9:.35),0,100)
    const from=a.position.clone()
    if(a.goal){
     a.activity=squash(a.activity-dt*(a.kind==='repair'?.78:2.6))

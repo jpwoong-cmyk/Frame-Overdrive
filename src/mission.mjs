@@ -1,10 +1,11 @@
+import {strategy} from './strategy.mjs'
 import {highways,walkRoad,roadDrop} from './highways.mjs'
 import {locations,districts,regionAt} from './world.mjs'
 
 const opposite=side=>side==='X'?'Z':'X'
 export const strength=100
 export const streetCapacity=4
-export function campaign(random=Math.random){
+export function campaign(random=Math.random,brain=null,strategic=false){
  const blocks=locations.map(site=>({site,units:[],visits:0}))
  const regions=districts.map((_,i)=>blocks.filter(b=>b.site.region===i))
  const pick=arr=>arr[Math.floor(random()*arr.length)]
@@ -51,6 +52,7 @@ export function campaign(random=Math.random){
   })
  }
  blocks.push(...roads)
+ const command=strategic?strategy(blocks,roads,random,brain):null
  let enemy=null,result=null,elapsed=0
  const tally=(group,region)=>{
   const n={X:0,Z:0}
@@ -86,8 +88,9 @@ export function campaign(random=Math.random){
   if(elapsed<.25||result)return
   const step=elapsed
   elapsed=0
+  command?.advance(step,local)
   for(const {site,units} of blocks){
-   if(site===local)continue
+   if(site===local||site.convoy)continue
    for(const u of units){
     if(!u.hp)continue
     u.cool-=step
@@ -133,7 +136,7 @@ export function campaign(random=Math.random){
  function nearby(p,radius){
   for(const b of roads)for(const u of b.units)if(u.hp&&(p.x-u.x)**2+(p.z-u.z)**2<radius*radius)return b.site
  }
- return {blocks,roads,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
+ return {blocks,roads,orders:command?.orders,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
   regional:i=>tally(blocks,i),get result(){return result},
   get enemy(){return enemy},get ally(){return enemy&&opposite(enemy)}}
 }

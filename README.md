@@ -280,3 +280,14 @@ Run `node validate-combat.mjs` from `src/` for combat damage, AI movement, knock
 Run `node validate-range.mjs` from `src/` for movement, loadouts, projectile paths, collisions and per-weapon tests.
 
 The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` from `src/` to check the joint mapping, clip seams, limb lengths, sole clearance, equipment meshes and motion effects. Use a recent Node.js version with JSON import attributes, such as Node.js 22.12 or newer. The mesh vertex order must stay aligned with `skeleton.json`.
+
+## v0.7 — Adaptive FrameX/Z Core
+
+- Existing HQ 05, registration, armour/fittings, crew assignments, practice, Kestrel Valley and all nine world regions remain the foundation. Existing save keys remain unchanged.
+- Local standard core runs by default. Companion needs (energy, boredom, social stimulation) bias familiar activities and persist per pilot. Faction orders use local observations, troop strength and regional needs; strategic convoy travel follows the actual road graph. Distant convoys use compressed time, while displayed troops walk normally. Posted companions keep their assigned station and choose tactical roles within its vicinity.
+- Optional core activation asks permission for a compact (~300 MB) or enhanced (~900 MB) download. The device recommendation checks WebGPU/f16, available storage and approximate device memory. The package and model revisions are fixed in source. The worker can only suggest allowlisted action IDs. No model output can execute code, award currency, alter a save, or enter a deployment assignment.
+- Model inference stays in a worker, one request at a time, at least 12 seconds apart. Low measured FPS, a hidden page, menus and active fighting defer/interrupt inference. An unavailable core falls back to standard gameplay. Model cache can be evicted by the browser. Enhanced inference has not been benchmarked on actual phones.
+- Build: `cd src && npm ci && npm run build && npm test`. Host the resulting repository on HTTPS. Core model weights are fetched only when a player approves the selected package, not included in the game source or initial page assets.
+
+### v0.7 — visual FrameXZ core selection
+The activation panel presents all three core configurations side by side as original 3D-rendered mechanical cores. The compatibility recommendation, download consent, saved preference, and worker safeguards are unchanged. Optional packages retain their existing names and sizes. The dedicated `cores.html` entry opens the very same interactive selector without loading the 3D HQ. It saves the same device-local core preference and returns to HQ. Artwork uses static WebP images (under 100 KB combined), with geometry source in `src/render-cores.py`. The script creates transparent 500×500 PNG renders using Blender; convert them to WebP and place them under `art/cores/` to regenerate the assets.

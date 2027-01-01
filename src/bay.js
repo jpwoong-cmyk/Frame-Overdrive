@@ -1,3 +1,4 @@
+import {core,corePanel} from './core.mjs'
 import {page} from './pages.mjs'
 import {enterBase,inSession} from './base.mjs'
 import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
@@ -299,12 +300,14 @@ async function activate(){
  $('state').textContent='01   /   ACTIVATING'
  await anim(0,reduced.matches?7:onlineAt,onlineAt*1000)
  online()
+ if(!core().pref())corePanel();else core().resume()
 }
 function online(){
  panel('hq','Welcome, '+account.id)
  syncIdle()
  info('FRAME   /   Systems online')
  button(info('','nav'),'Open garage',()=>walk(false),true)
+ button($('detail'),'Core settings',corePanel).className='link'
  button($('detail'),'Power down',login).className='link'
 }
 function walk(returning){

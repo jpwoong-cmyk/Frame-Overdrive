@@ -1,3 +1,4 @@
+import {core} from './core.mjs'
 import {returnToHangar} from './pages.mjs'
 import {streetCapacity} from './mission.mjs'
 import {payout} from './wallet.mjs'
@@ -81,7 +82,8 @@ export async function startField({canvas,renderer,load,rig,name}){
  const sound=speaker()
  const pilot=sessionStorage.getItem('frame.hq.active.v1')
  const posts=readPosts(pilot)
- const sim=sortie({scene,player,npc,notice,sound,posts,
+ const brain=core();brain.resume()
+ const sim=sortie({scene,player,npc,notice,sound,posts,brain,strategic:true,
   createGuard:post=>rig(post.kit,post.gear),
   saveGuard(post){try{savePostHealth(pilot,post)}catch{notice('Could not save companion condition')}},
   number:(...args)=>{if(!lite)nums.add(...args)},bag,
@@ -229,6 +231,7 @@ export async function startField({canvas,renderer,load,rig,name}){
    (ally?alive[ally]+' Frame'+ally+' allies survived. '+alive[enemy]+' Frame'+enemy+' enemies remain.':'Mission ended before you joined a faction.'):
    ally?'Eliminate every Frame'+enemy+' across all nine regions. Select a region again to reach another enemy patrol.':
    'Your first hit picks your enemy. Hit FrameX to join FrameZ, or hit FrameZ to join FrameX. Eliminate the opposing faction across all nine regions.'
+  if(!result&&ally&&mission.orders?.[ally]){const order=mission.orders[ally];$('objective').textContent+=' Allied orders: '+order.mode+' at '+districts[order.region]+'.'}
   const reward=result?'+'+result.coins+' OD coins':'Victory pays 1 OD coin per surviving allied troop.'
   try{$('reward').textContent=reward+'  /  Balance '+settle(result)+' OD'}
   catch{$('reward').textContent=reward+'  /  Could not save balance'}
@@ -389,6 +392,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   if(!lite)nums.update(cam,dt,w,h)
  }
  function render(now){
+  brain.tick(!document.hidden&&!pause.open&&!visiting&&pace.rate>=graphics.fps*.83&&!sim.target?.preAim&&!sim.me.preAim)
   const dt=(!pause.open&&w&&h)?pace.tick(now,graphics):null
   if(dt!==null){
    environmentTime+=dt

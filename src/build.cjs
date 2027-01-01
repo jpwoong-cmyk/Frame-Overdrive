@@ -22,8 +22,9 @@ if(process.argv.includes('--offline')){
  fs.writeFileSync('../combat.html',combat)
  require('./entry.cjs')
  // Give a new HQ or combat bundle a fresh browser cache key.
+ require('esbuild').buildSync({entryPoints:['core-worker.mjs'],bundle:true,minify:true,format:'iife',outfile:'../core-worker.js'})
  const build=require('node:crypto').createHash('sha256')
-  .update(read('../login.html')).update(combat).digest('hex').slice(0,12)
+  .update(read('../login.html')).update(combat).update(read('../core-worker.js')).digest('hex').slice(0,12)
  const launcher=read('launch.html').replaceAll('__BUILD__',build)
  for(const name of ['index','garage','workshop'])fs.writeFileSync('../'+name+'.html',launcher)
 }

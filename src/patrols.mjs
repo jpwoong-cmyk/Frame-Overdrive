@@ -1,3 +1,4 @@
+import {guardChoices} from './strategy.mjs'
 import {walkRoad} from './highways.mjs'
 import {campaign} from './mission.mjs'
 import {fieldShadow} from './field-shadows.mjs'
@@ -17,7 +18,7 @@ import {boostTrail} from './boost-trail.mjs'
 const V=T.Vector3,up=new V(0,1,0),clamp=T.MathUtils.clamp
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export {bootLoad} from './field-loadout.mjs'
-export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],createGuard,saveGuard=()=>{},seed=5709}){
+export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],createGuard,saveGuard=()=>{},seed=5709,brain=null,strategic=false}){
  npc.forEach(addFieldLOD)
  for(const rig of [player,...npc]){
   rig.cast=fieldShadow()
@@ -26,7 +27,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  }
  let time=0,site=null,near=[],cell='',mark=0,impact=0
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const mission=campaign(random)
+ const mission=campaign(random,brain,strategic)
  const eligible=b=>!b.guard&&b.hp&&(!mission.enemy||b.side===mission.enemy)
  const visibleRounds=[],loot=[],troops=[]
  const aura=boostTrail(scene,0x59efff)
@@ -240,7 +241,17 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const reach=Math.max(0,...b.arms.map(m=>m.spec.range||30))
   const firing=!!target&&range<reach&&obstructed(p.clone().addScaledVector(up,1.72),goal,near)>.98
   const dest=b.anchor.clone()
-  if(target&&reach&&range>reach*.8)dest.add(goal.clone().sub(dest).setY(0).clampLength(0,10))
+  if(strategic){
+   const injured=friends.filter(f=>f!==b&&f.hp&&f.hp<f.max*.85)
+   const {options,best}=guardChoices(b.guard.id,b.hp,!!target,!!b.modules.length,!!injured.length)
+   if(time>(b.nextOrder||0)){b.nextOrder=time+12;b.order=best;brain?.ask('guard-'+b.guard.id,options,{personality:['performer','lounger','reader','researcher'][b.guard.id],condition:Math.round(b.hp/10),enemyNearby:!!target,damagedAlly:!!injured.length},choice=>{b.order=choice})}
+   const order=options.includes(b.order)?b.order:best
+   const limit=order==='reinforce'?48:order==='scout'?28:order==='cover'?20:order==='support'?36:10
+   if(order==='support'){const ally=closest(injured,p);if(ally)dest.add(ally.position.clone().sub(dest).setY(0).clampLength(0,limit))}
+   else if(order==='reinforce'||order==='cover'){if(target)dest.add(goal.clone().sub(dest).setY(0).clampLength(0,limit))}
+   else if(order==='scout')dest.z+=Math.sin(time*.1+b.line)*limit
+   b.status=order
+  }else if(target&&reach&&range>reach*.8)dest.add(goal.clone().sub(dest).setY(0).clampLength(0,10))
   const wish=dest.sub(p).setY(0).clampLength(0,.84)
   if(wish.length()<.4)wish.setScalar(0)
   if(firing&&time>=b.shootAt){b.endBurst=time+1.06;b.shootAt=time+1.8}

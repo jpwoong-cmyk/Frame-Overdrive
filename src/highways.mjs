@@ -65,7 +65,8 @@ export function walkRoad(u,site,dt){
  const next=sample(u.s,u.lane)
  // A fighting unit can sidestep off the tarmac. Rejoin its route first.
  if(Math.hypot(u.x-next.x,u.z-next.z)>1.8)return next
- if((u.dir>0&&u.s>=max)||(u.dir<0&&u.s<=min))u.dir*=-1
+ if(site.convoy)u.dir=1
+ else if((u.dir>0&&u.s>=max)||(u.dir<0&&u.s<=min))u.dir*=-1
  u.s=Math.min(max,Math.max(min,u.s+u.dir*dt*u.speed))
  return sample(u.s,u.lane)
 }
