@@ -12,7 +12,7 @@
  const combat=params.get('mode')==='valley'||params.has('test')
  const next=new URL(combat?'combat.html':'login.html',here)
  next.search=here.search
- next.searchParams.set('build','89a9f56bf2b3')
+ next.searchParams.set('build','ca405111b691')
  if(!combat){
   next.hash=params.has('equipment')||here.pathname.endsWith('/workshop.html')?'#armoury':
    here.pathname.endsWith('/garage.html')?'#hangar':here.hash
@@ -20,5 +20,5 @@
  location.replace(next.href)
 </script>
 </head>
-<body><a href="login.html?build=89a9f56bf2b3">Enter Frame Overdrive</a></body>
+<body><a href="login.html?build=ca405111b691">Enter Frame Overdrive</a></body>
 </html>

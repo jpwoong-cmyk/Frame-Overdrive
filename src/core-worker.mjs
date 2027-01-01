@@ -1,14 +1,15 @@
 import {MLCEngine} from '@mlc-ai/web-llm'
-import {config,parseChoice,validChoices,tiers} from './core-models.mjs'
+import {config,parseChoice,validChoices,tiers,checkCoreGPU,classifyCoreError} from './core-models.mjs'
 let engine,ready=false,busy=false
 self.onmessage=async({data:m})=>{
  if(m.type==='interrupt'){engine?.interruptGenerate();return}
  if(m.type==='load'&&!engine&&Object.hasOwn(tiers,m.tier)){
   try{
+   const fault=await checkCoreGPU();if(fault){postMessage({type:'error',code:fault});return}
    const record=config(m.tier)
    engine=new MLCEngine({appConfig:{model_list:[record]},initProgressCallback:p=>postMessage({type:'progress',progress:p.progress})})
    await engine.reload(record.model_id);ready=true;postMessage({type:'ready'})
-  }catch{postMessage({type:'error'})}
+  }catch(error){console.warn('FrameXZ core initialization:',error);postMessage({type:'error',code:classifyCoreError(error)})}
  }else if(m.type==='decide'&&ready&&!busy&&validChoices(m.choices)){
   busy=true
   try{
