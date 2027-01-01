@@ -1,14 +1,16 @@
 # Frame Overdrive v0.6 · Single-player continent
 
-This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 02 uses a local pilot profile and requires no online account.
+This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 03 uses a local pilot profile and requires no online account.
 
-## HQ 02
+## HQ 03
 
 Open the site root. The jDeaMouse intro plays before the login screen once per browser tab session. It respects reduced motion. Use **Skip intro** to proceed or open [Replay intro](./?boot=replay). Both video orientations are included locally.
 
 Choose **Register** on first use, enter a Frame ID and a unique local Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. Existing garage colours seed the preview. Completing registration without changing them keeps the previous armour configuration, including any bare slots.
 
 Save the recovery key when it appears. **Recover Frame Code** works on the same browser with the original profile data. This is a single local pilot per browser storage area. Clearing browser data can remove the profile. The local code does not secure game files. Use HTTPS or localhost for browser cryptography.
+
+FRAME wakes, stands and inspects the plates as they attach. While in HQ, it shifts its weight, scans the bay and occasionally checks its wrists. Reduced motion skips assembly and idling. Steel is the default armour finish.
 
 After **Activate** or **Enter HQ**, choose **Open garage** to enter v0.6. The original game lives at [garage.html](./garage.html). Old direct world links still work. The HQ page and game share the original local paint and equipment keys.
 
@@ -39,7 +41,7 @@ The map covers a 100 × 100 km square including coastal water. Kestrel Valley re
 
 ## Player garage
 
-The player has the standard STEEL-02 shell. Steel is the default. Red, Blue, Green, Gold, Violet and Graphite are paint options. The large swatch colours all 13 plates and the small swatches colour individual parts. Select Bare to remove a plate. Undo restores paint and equipped parts together. Gear keeps using the Steel or bare mounting points, regardless of colour.
+The player has the standard FRAME shell. Steel is the default. Red, Blue, Green, Gold, Violet and Graphite are paint options. The large swatch colours all 13 plates and the small swatches colour individual parts. Select Bare to remove a plate. Undo restores paint and equipped parts together. Gear keeps using the Steel or bare mounting points, regardless of colour.
 
 The garage reads the old signature-preview save once and replaces equipped faction plates with Steel. Empty slots stay empty. Paint saves use frame-overdrive.player-paint.v1 and equipment retains its previous key. Storage depends on the browser and page address. Offline and hosted copies can have different saves.
 
@@ -197,7 +199,7 @@ The companion Blender file contains eight separate editable collections with pai
 
 ## Grade 01 Forearm arsenal
 
-Each item retains the STEEL-02 industrial alloy finish. All five standard items can be mounted independently on either forearm. Colossus has a common weapon origin and matched two-hand wrist anchors.
+Each item retains the FRAME industrial alloy finish. All five standard items can be mounted independently on either forearm. Colossus has a common weapon origin and matched two-hand wrist anchors.
 
 | Name | Type | Range (arena units) | Damage / hit | Charge (ms) | Heat / shot |
 |---|---|---:|---:|---:|---:|

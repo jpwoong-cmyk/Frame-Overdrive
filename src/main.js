@@ -271,7 +271,7 @@ function apply(next){
 }
 function refresh(){
  const full=outfit.every(v=>v===outfit[0])?outfit[0]:-1
- $('factionName').textContent=full===0?'BARE FRAME':'STEEL-02'
+ $('factionName').textContent='FRAME'
  updateStatus()
  for(const id of ['fullSet','motionSet'])$(id).value=isHex(full)?'custom':String(full)
  if(full>1||isHex(full))$('paintAll').value=colour(full)
@@ -670,8 +670,7 @@ async function deploy(){
   shadow(0,0,6.6,5,.34)
   for(const s of [-1,1])shadow(s*.56,.06,1.78,2.35,.79)
  }
- const full=outfit.every(id=>id===outfit[0])?outfit[0]:-1
- const name=full===0?'Bare frame':'STEEL-02'
+ const name='FRAME'
  const loadout=fieldLoad(readGear())
  return startField({canvas,renderer,name,load:loadout,garage:()=>navigate(false),
    rig:(kit,gear)=>gl?buildOpponent(kit??outfit,gear):lightRig(gear)})

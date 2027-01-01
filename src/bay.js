@@ -1,3 +1,4 @@
+import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
 import * as T from 'three'
 import {readPack} from './assets.mjs'
 import setMeta from './set-meta.json'
@@ -18,24 +19,26 @@ for(let i=0;i<14;i++){
  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{visibility:{value:1},power,coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}}})
  const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;parts.push(obj);body.add(obj)
 }
-function pose(sit,armour,kit){
- const chain={}
- function joint(name,parent,angle){
-  const [x,y,z]=skeleton.p[name]
-  chain[name]=bones[names.indexOf(name)].copy(chain[parent]||new M()).multiply(new M().makeTranslation(x,y,z)).multiply(new M().makeRotationX(angle*sit)).multiply(new M().makeTranslation(-x,-y,-z))
- }
- joint('Hips',null,0);chain.Hips.makeTranslation(0,-1.10*sit,0)
- joint('Spine','Hips',-.12);joint('Head','Spine',.46)
- for(const side of ['.L','.R']){
-  joint('Thigh'+side,'Hips',-1.86);joint('Shin'+side,'Thigh'+side,.64);joint('Foot'+side,'Shin'+side,.33)
-  joint('Guard'+side,'Spine',0);joint('UpperArm'+side,'Spine',-.19);joint('Forearm'+side,'UpperArm'+side,-.64);joint('Hand'+side,'Forearm'+side,.31)
- }
+const eyes=parts[0].material.uniforms.optics.value
+const animateFrame=rigMotion(bones,eyes)
+let shutdownFrom=null
+function pose(t,kit,mini){
+ if(mini){
+  for(const bone of bones)bone.identity()
+  eyes.setScalar(0)
+ }else animateFrame(t,kit,shutdownFrom)
  for(let i=1;i<14;i++){
-  const part=parts[i],v=T.MathUtils.smoothstep(armour, (13-i)*.055,(13-i)*.055+.33)
-  part.visible=v>0&&!!kit[i-1];paint(part.material,kit[i-1])
-  part.position.set((1-v)*(i%2?-1:1)*(i<4?0:.42),(1-v)*(i<4?.6:.12),.28*(1-v))
-  part.material.uniforms.ghost.value=(1-v)*.75
-  part.material.uniforms.visibility.value=v;part.material.transparent=v<1;part.material.uniforms.accent.value=0
+  const part=parts[i],v=mini?1:platePhase(i,t)
+  part.visible=v>0&&!!kit[i-1]
+  if(!part.visible)continue
+  paint(part.material,kit[i-1])
+  const side=i===1||i===4||i===5?0:i%2?-1:1
+  const delta=1-v
+  part.position.set(side*delta*(i<4?.26:.38),delta*(i===1?.5:i<5?.17:.04),delta*(side?.17:.45))
+  const u=part.material.uniforms
+  u.ghost.value=delta*.7;u.visibility.value=v;part.material.transparent=v<1
+  part.material.depthWrite=v===1
+  u.accent.value=.23*Math.sin(v*Math.PI)
  }
 }
 const room=new T.Group();scene.add(room)
@@ -97,6 +100,7 @@ const shadow=tex(128,128,c=>{let g=c.createRadialGradient(64,64,4,64,64,64);g.ad
 function shade(x,z,w,h){
  const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.set(x,.012,z);room.add(o);return o
 }
+const contact=[shade(0,0,1.19,1.53),shade(0,0,1.19,1.53)]
 shade(2.42,1.51,4,3.1);shade(-2,.73,4.3,2.7)
 for(let i=0;i<19;i++)box(1+i*.18,.006,3.34,.098,.006,.31,0xe5a444).rotation.y=-.44
 for(let x of [.75,4.37])box(x,.005,1.89,.043,.007,3.1,0xd49c4c)
@@ -122,7 +126,7 @@ for(let s of [-1,1]){
 }
 for(let y of [.12,1.65,3.15])box(-2,y,.57,2.31,.093,1,steel)
 for(let y of [1.565,3.06])box(-2,y,.66,1.85,.04,.11,lamp)
-print('STEEL-02',-2,2.5,.25,1.42,.39,'#afbfc3')
+print('FRAME',-2,2.5,.25,1.42,.39,'#afbfc3')
 print('CHASSIS   /   01',-2,2.17,.25,1.18,.13,'#ffa658')
 const glow=new T.PointLight(0x98ebff,0,2.2);glow.position.set(-2,1.68,1.09);scene.add(glow)
 const storage=localStorage,slot='frame.hq.pilot.v1',reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -136,20 +140,25 @@ let kit=saved()
 function render(){
  const mobile=matchMedia("(max-aspect-ratio: 4/5)").matches,wide=camera.aspect
  const mix=T.MathUtils.lerp,step=T.MathUtils.smoothstep
- const approach=step(view,0,1),open=step(view,.68,1.34),low=step(view,1.36,2.2),awake=step(start,.1,.55),rise=step(start,.5,2.05)
+ const approach=step(view,0,1),open=step(view,.68,1.34),low=step(view,1.36,2.2),awake=step(start,.1,.55),rise=step(start,1.1,2.19)
  const mini=view>1.36
  doors.forEach((o,i)=>o.rotation.y=(i?1:-1)*1.78*open)
  glow.intensity=open*1.5
  body.position.set(mini?-2:2.43,mini?.185:.009,mini?.69:1.15)
  body.rotation.y=mini?turn:-.33
  body.scale.setScalar(mini?.365:1);power.value=mini?1:awake
- pose(mini?0:1-rise,mini?1:step(start,1.55,3.85),mini?draft:kit)
- const height=mix(1.3+rise*.33,2.36-low*1.51,approach)
- const dist=mobile?mix(8,4.85-1.52*low,approach):mix(7.2,3.65,approach)
+ pose(start,mini?draft:kit,mini)
+ if(!mini)for(const [i,k] of ['Foot.R','Foot.L'].entries()){
+  const p=new V(...skeleton.p[k]).applyMatrix4(bones[names.indexOf(k)]).applyEuler(body.rotation).add(body.position)
+  contact[i].position.set(p.x,.015,p.z+.05)
+  contact[i].material.opacity=.8*step(start,.3,1.47)
+ }
+ const height=mix(1.29+rise*.38,2.36-low*1.51,approach)
+ const dist=mobile?mix(8,4.85-1.52*low,approach):mix(7.4+.43*rise,3.65,approach)
  // Raise the image inside the viewport without moving the camera below the locker shelf.
  const shift=mobile?.219+.049*low:0
  camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*shift,innerWidth,innerHeight)
- const center=mix(2.39,-2,approach)
+ const center=mix(2.39-.18*rise,-2,approach)
  const h=dist*Math.tan(camera.fov*Math.PI/360)*2
  const offset=mobile?0:Math.min(h*wide*(.19+.045*low),3)
  const target=new V(center-offset,height,mix(1.3,.67,approach))
@@ -161,15 +170,40 @@ function resize(){
  camera.aspect=innerWidth/innerHeight;camera.fov=matchMedia("(max-aspect-ratio: 4/5)").matches?63:Math.max(39,Math.min(63,46/camera.aspect));camera.updateProjectionMatrix();render()
 }
 window.addEventListener('resize',resize)
+// Keep the login and paint screens event-driven. Only an active pilot idles.
+let idleFrame=0,lastFrame=0
+function syncIdle(){
+ cancelAnimationFrame(idleFrame);lastFrame=0
+ if(mode!=='hq'||busy||document.hidden||reduced.matches)return
+ function tick(now){
+  if(!lastFrame)lastFrame=now
+  if(now-lastFrame>=1000/31){
+   start+=Math.min(.12,(now-lastFrame)/1000);lastFrame=now
+   render()
+  }
+  idleFrame=requestAnimationFrame(tick)
+ }
+ idleFrame=requestAnimationFrame(tick)
+}
+document.addEventListener('visibilitychange',syncIdle)
+reduced.addEventListener('change',()=>{
+ if(mode==='hq'&&!busy&&reduced.matches){start=7;render()}
+ syncIdle()
+})
 function anim(v,s,ms){
+ cancelAnimationFrame(idleFrame)
  busy=true;$('panel').inert=true;document.body.classList.add('busy')
- const a=view,b=start,t=performance.now()
+ shutdownFrom=s===0&&start>=onlineAt?start:null
+ const a=view,b=Math.min(start,onlineAt)
+ let last=performance.now(),elapsed=0
  return new Promise(done=>{
   function tick(now){
-   const k=reduced.matches?1:Math.min(1,Math.max(0,(now-t)/ms))
+   if(!document.hidden)elapsed+=T.MathUtils.clamp(now-last,0,250)
+   last=now
+   const k=reduced.matches?1:Math.min(1,elapsed/ms)
    view=a+(v-a)*k;start=b+(s-b)*k;render()
    if(k<1)requestAnimationFrame(tick)
-   else{busy=false;$('panel').inert=false;document.body.classList.remove('busy');done()}
+   else{shutdownFrom=null;busy=false;$('panel').inert=false;document.body.classList.remove('busy');done()}
   }
   requestAnimationFrame(tick)
  })
@@ -188,7 +222,7 @@ function panel(m,title){
  $('pinLabel').textContent=m==='reset'?'New Frame Code':'Frame Code';$('pin').autocomplete=m==='login'?'current-password':'new-password'
  $('alternate').textContent=m==='login'?'Register':'Back'
  $('submit').textContent=m==='register'?'Paint   ↓':m==='reset'?'Reset code':'Activate'
- $('state').textContent=m==='hq'?'01   /   ONLINE':m==='paint'?'STEEL-02   /   DRAG TO ROTATE':m==='register'?'01   /   ENROLMENT':'01   /   OFFLINE'
+ $('state').textContent=m==='hq'?'01   /   ONLINE':m==='paint'?'FRAME   /   DRAG TO ROTATE':m==='register'?'01   /   ENROLMENT':'01   /   OFFLINE'
 }
 function route(reg){
  const target=reg?'registerframe.html':'login.html'
@@ -197,7 +231,7 @@ function route(reg){
 }
 async function login(){
  $('pin').value='';$('key').value='';$('pilot').value=account?.id||'';route(false)
- if(view||start)await anim(0,0,1400)
+ if(view||start)await anim(0,0,start?2250:1400)
  panel('login')
 }
 async function register(){
@@ -225,7 +259,7 @@ canvas.onpointermove=e=>{
 }
 canvas.onlostpointercapture=()=>{dragging=null}
 function paintsPanel(){
- panel('paint','Steel armour')
+ panel('paint','FRAME armour')
  paintEditor($('detail'),draft,render)
  const nav=info('','nav')
  button(nav,'Register',create,true)
@@ -256,9 +290,10 @@ async function activate(){
  $('pin').value='';route(false);kit=saved()
  if(view)await anim(0,0,1850)
  $('state').textContent='01   /   ACTIVATING'
- await anim(0,4,4250)
+ await anim(0,reduced.matches?7:onlineAt,onlineAt*1000)
  panel('hq','Welcome, '+account.id)
- info('STEEL-02   /   Systems online')
+ syncIdle()
+ info('FRAME   /   Systems online')
  button(info('','nav'),'Open garage',()=>location.assign('garage.html'),true)
  button($('detail'),'Power down',login).className='link'
 }
