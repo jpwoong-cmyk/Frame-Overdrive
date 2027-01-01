@@ -1,6 +1,16 @@
 # Frame Overdrive v0.6 · Single-player continent
 
-This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. No login, multiplayer service or paid assets are required.
+This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 02 uses a local pilot profile and requires no online account.
+
+## HQ 02
+
+Open the site root. The jDeaMouse intro plays before the login screen once per browser tab session. It respects reduced motion. Use **Skip intro** to proceed or open [Replay intro](./?boot=replay). Both video orientations are included locally.
+
+Choose **Register** on first use, enter a Frame ID and a unique local Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. Existing garage colours seed the preview. Completing registration without changing them keeps the previous armour configuration, including any bare slots.
+
+Save the recovery key when it appears. **Recover Frame Code** works on the same browser with the original profile data. This is a single local pilot per browser storage area. Clearing browser data can remove the profile. The local code does not secure game files. Use HTTPS or localhost for browser cryptography.
+
+After **Activate** or **Enter HQ**, choose **Open garage** to enter v0.6. The original game lives at [garage.html](./garage.html). Old direct world links still work. The HQ page and game share the original local paint and equipment keys.
 
 ## First flight
 
@@ -235,7 +245,7 @@ node build.cjs --offline --single
 node validate-roster.mjs
 ```
 
-The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `index.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The standard build also copies `src/launch.html` to the site root as `index.html` and builds `login.html` and `registerframe.html` from the shared entry source. Keep the `jDeaMouse-boot/` directory at the site root. Offline game-only builds retain the original direct v0.6 launch. The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `garage.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
 
 ### Valley assets and checks
 

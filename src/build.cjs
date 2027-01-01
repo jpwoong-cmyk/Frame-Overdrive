@@ -16,4 +16,8 @@ if(process.argv.includes('--offline')){
  }
  fs.writeFileSync('../offline/armour-assets.js',packs)
  fs.writeFileSync('../offline/index.html',html.replace('<!--OFFLINE-->','<script src="armour-assets.js"></script>'))
-}else fs.writeFileSync('../index.html',html.replace('<!--OFFLINE-->',''))
+}else{
+ fs.writeFileSync('../garage.html',html.replace('<!--OFFLINE-->',''))
+ require('./entry.cjs')
+ fs.copyFileSync('launch.html','../index.html')
+}
