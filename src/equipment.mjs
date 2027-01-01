@@ -19,14 +19,17 @@ const steel=0xbcc9d7,white=0xeaf1f4,iron=0x59687b,carbon=0x263040,dark=0x101625
 const red=0xff4424,cyan=0x21e8ff,gold=0xffae24,violet=0xb06aff,lime=0x50ffc3
 export const colours={...Object.fromEntries(Object.entries({...sideGrade01,...armGrade01,...shoulderGrade01}).map(([id,v])=>[id,v.accent])),rattler01:0xe9aa44,ironfang01:0xff8e45,spark01:0x37d4fa,ember01:0xffa23e,pulse01:0xb58aff,rockets:red,rotary:gold,laser:cyan,scatter:red,ion:violet,auto:gold,salvo:red,tube:gold,rattle:gold,pulse:violet,twin:red,reactor:violet,impact:gold,speed:lime,damp:gold,jump:cyan}
 const material=new T.ShaderMaterial({
- uniforms:{ghost:{value:0},pulse:{value:0},spin:{value:0},wear:{value:0}},
+ uniforms:{dissolve:{value:0},ghost:{value:0},pulse:{value:0},spin:{value:0},wear:{value:0}},
  vertexShader:`
  attribute vec3 paint;attribute float lightBand;attribute float rotor;uniform float spin;
  varying vec3 hue;varying vec3 n;varying float hot;
  void main(){float a=spin*rotor;mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 p=vec3(turn*position.xy,position.z);vec3 no=vec3(turn*normal.xy,normal.z);hue=paint;n=normalMatrix*no;hot=lightBand;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
  `,
  fragmentShader:`
- varying vec3 hue;varying vec3 n;varying float hot;uniform float ghost,pulse,wear;
+ varying vec3 hue;varying vec3 n;varying float hot;uniform float ghost,pulse,wear,dissolve;
+ float pixelOrder(vec2 tile){
+  return fract(52.982*fract(dot(tile,vec2(.06711056,.00583715))));
+ }
  void main(){
  vec3 v=normalize(n);float lambert=dot(v,normalize(vec3(-.45,.76,.68)));
  float band=.58+.18*lambert+.18*smoothstep(-.12,-.09,lambert)+.08*smoothstep(.55,.58,lambert);
@@ -35,7 +38,18 @@ const material=new T.ShaderMaterial({
  float rim=pow(1.-abs(v.z),3.);
  vec3 c=hue*band+(.13+.28*hue)*shine+.18*rim;
  if(hot>.5)c=hue*(1.+pulse*.38)+vec3(.035+.34*pulse);
- c=mix(c,c*vec3(.47,.43,.37),wear*.75);gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
+ c=mix(c,c*vec3(.47,.43,.37),wear*.75);
+ if(dissolve>0.){
+  vec2 tile=floor(gl_FragCoord.xy/5.);
+  float edge=pixelOrder(tile)-dissolve;
+  if(edge<0.)discard;
+  // Only the one-pixel boundaries next to erased tiles light up.
+  vec2 cell=mod(gl_FragCoord.xy,5.)-2.5;
+  bool border=(abs(cell.x)>1.5&&pixelOrder(tile+vec2(sign(cell.x),0.))<dissolve)
+           || (abs(cell.y)>1.5&&pixelOrder(tile+vec2(0.,sign(cell.y)))<dissolve);
+  c=mix(c,vec3(.07,.96,1.),border?1.:.6*(1.-smoothstep(0.,.08,edge)));
+ }
+ gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
 })
 // Bake the metal, trims and luminous inserts into one draw call per mount.
@@ -282,7 +296,6 @@ export function physicalMounts(load){
   return [{zone,side,key,id}]
  })
 }
-const $=id=>document.getElementById(id)
 // Garage and field use the same catalogue, migration and paired-slot rules.
 export function readGear(){
  const saved=()=>{
@@ -303,129 +316,6 @@ export function readGear(){
 export function rememberGear(load){
  try{localStorage.setItem(gearKey,JSON.stringify(load));return true}catch{return false}
 }
-export function storage({renderer,body,rest,draw,armour,trial}){
- const held={},controls=[],undo=[]
- let load=readGear()
- const count=id=>Object.values(load).filter(x=>x===id).length
- const summary={}
- let lastItem=''
- function commit(next){
-  undo.push(load);if(undo.length>50)undo.shift()
-  load=next;sync()
- }
- function sync(){
-  const desired=Object.fromEntries(physicalMounts(load).map(({key,id})=>[key,id]))
-  for(const key of Object.keys(held)){
-   if(held[key].name===desired[key])continue
-   body.remove(held[key]);held[key].traverse(o=>{if(o.material)o.material.dispose();if(o!==held[key]&&o.geometry)o.geometry.dispose()});delete held[key]
-  }
-  for(const [key,id] of Object.entries(desired)){
-   if(held[key])continue
-   const obj=item(id);obj.name=id;obj.visible=false;obj.matrixAutoUpdate=false
-   held[key]=obj;body.add(obj)
-  }
-  for(const {btn,key,id,side,label} of controls){
-   const on=side==='Both'?load.armL===id&&load.armR===id:load[key]===id
-   btn.setAttribute('aria-pressed',on)
-   btn.textContent=side==='Both'?(on?'Remove both':'Equip both'):side==='Pair'?(on?'Remove pair':'Equip pair'):side?(on?'✓ ':'')+side:on?'Remove':'Equip'
-   btn.title=(on?'Remove ':'Equip ')+label
-  }
-  const used=Object.keys(load).length
-  $('gearCount').textContent=used+' / 8 slots'
-  $('stow').disabled=!used;$('undoGear').disabled=!undo.length
-  for(const [zone,el] of Object.entries(summary))el.textContent=sides(zone).filter(s=>load[zone+s]).length+' / '+sides(zone).length
-  rememberGear(load)
-  draw()
- }
- // Use the same geometry and shader as the mounted item.
- function portrait(id){
-  const tmp=new T.Scene(),obj=item(id),pivot=new T.Group()
-  if(crownPair(id)){
-   const right=item(id)
-   for(const [node,side] of [[obj,'L'],[right,'R']]){const place=crownPlacement(side);node.position.set(place.x,place.y,0);node.rotation.z=place.roll;node.scale.x=place.sign}
-   pivot.add(obj,right)
-   const box=new T.Box3().setFromObject(pivot,true);const center=box.getCenter(new T.Vector3())
-   obj.position.sub(center);right.position.sub(center)
-  }else{obj.position.copy(obj.geometry.boundingBox.getCenter(new T.Vector3())).negate();pivot.add(obj)}
-  tmp.add(pivot);pivot.rotation.set(.32,-.88,0)
-  const size=new T.Box3().setFromObject(pivot,true).getSize(new T.Vector3())
-  const r=Math.max(size.x/1.42,size.y)*.56
-  const cam=new T.OrthographicCamera(-r*1.42,r*1.42,r,-r,.1,10);cam.position.z=3
-  renderer.render(tmp,cam)
-  const image=document.createElement('canvas');image.width=180;image.height=127
-  image.getContext('2d').drawImage(renderer.domElement,0,0,180,127)
-  pivot.traverse(o=>{if(o.material)o.material.dispose();if(o!==pivot&&o!==obj&&o.parent===obj&&o.geometry)o.geometry.dispose()})
-  return image
- }
- renderer.setSize(180,127,false)
- const filter=$('zone')
- for(const [zone,title,...entries] of catalogue){
-  filter.add(new Option(title,zone))
-  const section=document.createElement('section'),h=document.createElement('h3')
-  section.dataset.zone=zone;h.textContent=title
-  summary[zone]=document.createElement('small');h.append(summary[zone]);section.append(h)
-  let lastType=''
-  for(const [id,name] of entries){
-   if(sideGrade01[id]&&sideGrade01[id].type!==lastType){
-    lastType=sideGrade01[id].type
-    const sub=document.createElement('div');sub.className='weaponGroup';sub.textContent=lastType+' · 2 sets';section.append(sub)
-   }
-   const row=document.createElement('div')
-   row.className='gear';row.dataset.item=id
-   const info=document.createElement('div')
-   const titleNode=document.createElement('strong')
-   titleNode.textContent=name;info.append(titleNode)
-   if(grade01[id]){
-    const q=grade01[id],label=armGrade01[id]||shoulderGrade01[id]||sidePair(id)?q.variant:(crownPair(id)?'Crown pair':'Centre mount'),rate=(1/(q.period+(q.barrels||q.sustain?0:q.charge))).toFixed(1)
-    const hit=q.kind==='spread'||q.volley?q.damage+'×'+q.count+' dmg':q.damage+' dmg'
-    const lines=q.kind==='guard'?[label,'50% damage absorption at full durability','300 durability · automatic guard']:q.kind==='repair'?[label,'30 HP/s · 4.5u range','360 repair reserve · allies only']: [label+' · Range '+q.range+'u',hit+' · '+rate+'/s · '+Math.round(q.charge*1000)+'ms charge','Heat +'+q.heat+'% / shot'];if(q.heavy)lines.push('Right forearm · both slots reserved · −42% movement');
-    for(const [j,x] of lines.entries()){
-     const el=document.createElement('small');if(j)el.className='gradeStats';el.textContent=x;info.append(el)
-    }
-   }
-   if(zone==='shin'){
-    const extra=document.createElement('small')
-    extra.textContent={speed:'+24% sprint speed / set',damp:'−50% recoil / set',jump:'+60% jump height / set'}[id]
-    info.append(extra)
-   }
-   row.append(portrait(id),info)
-   for(const side of id===heavyGun?['Both']:crownPair(id)||sidePair(id)||zone==='shin'?['Pair']:sides(zone)){
-    const key=side==='Both'?'armHeavy':zone+(side==='Pair'?'':side),btn=document.createElement('button')
-    const label=[title,name,side==='L'?'left':side==='R'?'right':side==='Pair'?'pair':side==='Both'?'both forearms':''].join(' ').trim()
-    btn.dataset.slot=key;btn.setAttribute('aria-label',label)
-    btn.onclick=()=>{
-     const next={...load}
-     if(id===heavyGun){if(next.armL===id&&next.armR===id){delete next.armL;delete next.armR}else next.armL=next.armR=id}
-     else{if(zone==='arm'&&(next.armL===heavyGun||next.armR===heavyGun)){delete next.armL;delete next.armR}if(next[key]===id)delete next[key];else next[key]=id}
-     lastItem=id
-     commit(next)
-    }
-    controls.push({btn,key,id,side,label});row.append(btn)
-   }
-   section.append(row)
-  }
-  $('stock').append(section)
- }
- filter.onchange=()=>{
-  for(const part of $('stock').children)part.hidden=!!filter.value&&part.dataset.zone!==filter.value
-  $('stock').scrollTop=0
-  $('rackFoot').firstElementChild.textContent=filter.value==='shin'?'Forelegs equip as a matched set.':filter.value==='arm'?'Colossus reserves both forearms.':filter.value==='shoulder'?'Equip each shoulder independently.':'Tap equipped gear again to remove.'
- }
- $('stow').onclick=()=>commit({})
- $('undoGear').onclick=()=>{if(undo.length){load=undo.pop();sync()}}
- $('gearTest').onclick=()=>{
-  if(filter.value&&filter.value!=='shin')return trial('fire')
-  const preview={jump:'jump',speed:'run',damp:'fire'}
-  if(count(lastItem)&&(!filter.value||preview[lastItem]))return trial(preview[lastItem]||'fire')
-  trial(count('jump')?'jump':count('speed')?'run':'fire')
- }
- filter.value='arm';filter.onchange()
- sync()
- const rack=fitted(held,()=>load,armour,rest)
- rack.inCombat=on=>{for(const m of Object.values(held))m.visible=on}
- return rack
-}
-
 // Both combatants use the same sockets, with separate meshes and independent poses.
 export function fitOpponent(body,load,outfit,rest){
  const held={}

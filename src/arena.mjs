@@ -17,7 +17,7 @@ import {colours} from './equipment.mjs'
 const V=T.Vector3,$=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
 import {factions} from './roster.mjs'
-export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,prepare,draw,size,resume}){
+export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,size}){
  const canvas=renderer.domElement,main=document.querySelector('main')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.09,100)
  const view=arenaCamera(camera),lockButton=$('targetLock')
@@ -34,8 +34,7 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
  }
  let opened=false,arms=[],weapons=[],state,last=0,score=0,hitTime=0
  const active=()=>opened
- const fromHangar=new URLSearchParams(location.search).get('via')==='hangar'
- const destination=fromHangar?'Hangar':'Workshop'
+ const destination='Hangar'
  $('exitRange').textContent='← '+destination
  const ui=damageUI(destination),results=$('results'),practice=$('practice')
  let rival,enemy,ally,friend,duel=true,finishAt=0
@@ -110,7 +109,6 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
    scene.add(enemy.model)
   }
   main.classList.add('range');$('arena').hidden=false
-  shelf.inCombat(true);prepare()
   opened=true;reset()
   guns.replaceChildren(new Option(weapons.length?'All weapons':arms.length?'Utilities only':'Unarmed',''))
   weapons.forEach(m=>{
@@ -126,30 +124,19 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   scene.add(body)
   canvas.setAttribute('aria-label','Practice. Move with WASD, double-tap a direction to dash, Q toggles rival lock, aim with the mouse or swipe, click or hold F to fire. Esc releases the cursor. Space to jump, Shift to run.')
   canvas.focus({preventScroll:true})
-  look.capture(event)
+  if(event)look.capture(event)
   size();draw()
  }
- const garageLabel=canvas.getAttribute('aria-label')
- function exit(storage=false){
+ function exit(armoury=false){
   if(!opened)return
-  shelf.inCombat(false);opened=false;setLock(false)
-  numbers.clear();finishAt=0
-  incoming.clear();clearLinks();if(ally)ally.model.visible=false
-  look.release();fx.clear()
-  if(fromHangar&&!storage){returnToHangar();return}
-  main.classList.remove('range');$('arena').hidden=true
-  if(storage)main.classList.remove('wide')
-  rig.add(body);body.position.set(0,-1.74,0);body.rotation.set(0,0,0)
-  canvas.setAttribute('aria-label',garageLabel)
-  if(storage)$('showStorage').click()
-  else $('enter').focus({preventScroll:true})
-  resume();size();draw()
+  opened=false;look.release();input.release()
+  returnToHangar(armoury)
  }
  const input=rangeInput({active,cycle,choose,toggleLock,escape:()=>{
   if(look.enabled())look.release()
   else exit()
  },reset})
- $('enter').onclick=enter;$('exitRange').onclick=()=>exit()
+ $('exitRange').onclick=()=>exit()
  $('resupply').onclick=$('equipNow').onclick=()=>exit(true)
  $('prevGun').onclick=()=>cycle(-1);$('nextGun').onclick=()=>cycle(1)
  $('restart').onclick=reset
@@ -272,5 +259,5 @@ export function createArena({body,rig,renderer,shelf,posePlayer,buildOpponent,pr
   // Leave the finishing hit readable before opening the damage report.
   if(duel&&(!state.hp||!rival.bot.hp)){setLock(false);finishAt=now+625}
  }
- return {active,render}
+ return {active,render,enter}
 }

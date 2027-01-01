@@ -1,7 +1,7 @@
 import {maxHP,damage,registerHit} from './combat.mjs'
 import {profiles} from './range.mjs'
 const $=id=>document.getElementById(id)
-export function damageUI(destination='Workshop'){
+export function damageUI(destination='Hangar'){
  let state,bot,arms,received=0,dealt=0,lastKey='',lastTime=0,previous=0
  const dialog=$('results')
  function health(prefix,hp){

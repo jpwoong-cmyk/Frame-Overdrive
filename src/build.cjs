@@ -3,7 +3,7 @@ const result=require('esbuild').buildSync({entryPoints:['main.js'],bundle:true,m
 const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')+'\n'+read('field.css')+'\n'+read('mission.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->'
 if(process.argv.includes('--offline')){
- const offline=html.replace('<script src="hangar-return.js"></script>','')
+ const offline=html
  const assets={}
  // Named NPC armour is archived in the source until story encounters ship.
  for(const {file} of require('./set-meta.json').slice(1,3))assets[file]=fs.readFileSync(file).toString('base64')
@@ -18,12 +18,12 @@ if(process.argv.includes('--offline')){
  fs.writeFileSync('../offline/armour-assets.js',packs)
  fs.writeFileSync('../offline/index.html',offline.replace('<!--OFFLINE-->','<script src="armour-assets.js"></script>'))
 }else{
- const workshop=html.replace('<!--OFFLINE-->','')
- fs.writeFileSync('../workshop.html',workshop)
+ const combat=html.replace('<!--OFFLINE-->','')
+ fs.writeFileSync('../combat.html',combat)
  require('./entry.cjs')
- // Give a new HQ or workshop bundle a fresh browser cache key.
+ // Give a new HQ or combat bundle a fresh browser cache key.
  const build=require('node:crypto').createHash('sha256')
-  .update(read('../login.html')).update(workshop).update(read('../hangar-return.js')).digest('hex').slice(0,12)
+  .update(read('../login.html')).update(combat).digest('hex').slice(0,12)
  const launcher=read('launch.html').replaceAll('__BUILD__',build)
- for(const name of ['index','garage'])fs.writeFileSync('../'+name+'.html',launcher)
+ for(const name of ['index','garage','workshop'])fs.writeFileSync('../'+name+'.html',launcher)
 }

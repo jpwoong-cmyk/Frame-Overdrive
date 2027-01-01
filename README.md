@@ -12,12 +12,14 @@ Save the recovery key when it appears. **Recover Frame Code** works on the same 
 
 FRAME wakes, stands and inspects the plates as they attach. While in HQ, it shifts its weight, scans the bay and occasionally checks its wrists. Reduced motion skips assembly and idling. Steel is the default armour finish.
 
-After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the shared hangar. Move with WASD or click the floor. Press **M** for the floor plan and **E** to use a nearby station. The [garage](./garage.html) resumes the hangar for an active pilot in this tab. Otherwise it opens activation. Use **Armoury → Open full workshop** for the [original workshop](./workshop.html). [World](./?mode=valley) also has a direct entry point.
+After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the shared hangar. Move with WASD or click the floor. Press **M** for the floor plan and **E** to use a nearby station. The [garage](./garage.html) resumes the hangar for an active pilot in this tab. Otherwise it opens activation. Old workshop bookmarks now open **Armoury** for active pilots. [World](./?mode=valley) also has a direct entry point.
 
 ## Hangar and companions
 
 - **Recruit** is a temporary terminal. Start with an empty hangar and recruit up to four companions. They roam, rest, study or train according to their personalities.
-- **Armoury** shows your Frame and recruited companions. Select a Frame to edit its battle gear. Loadouts are saved separately. Weapons stay stowed in HQ.
+- **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
+- **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
+- Each Frame saves paint independently on this device. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
 - **Repair** uses the reclining service bed. **Practice** opens the original simulator.
 - **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved locally.
 - **World** starts your own mission. Companion deployment is independent.
@@ -101,17 +103,9 @@ A frame without equipment above the legs gets a temporary right-forearm Striker 
 
 The original Kestrel test used different numbers for Racing and Cobalt. Its separate test armour key is deliberately ignored. Using the current garage selection prevents those IDs from silently equipping FrameZ or Sovereign. Old Striker and Nova prototype drops are recognised as their current versions.
 
-## Garage controls
+## Armoury equipment
 
-- Drag to rotate. Use the wheel or pinch to zoom.
-- Shift-drag or use two fingers to pan.
-- Select a part name to inspect it. Left and right follow the robot.
-- Press Home or 0 to reset the view.
-- Undo restores up to 50 changes in the current session.
-
-## Storage
-
-Open **Storage** to fit equipment to the bare frame or over any armour set. The 26 shelf thumbnails use the same 3D models that attach to the robot. The crown Head equipment occupies one slot (single gun or matched pair). Side Head equipment occupies one separate slot (matched temple pair). The chest has one slot. Shoulders and forearms each have two independent slots; forelegs are one matched-set slot. There are eight logical equipment slots in total.
+Use the mount menu in **Weapons**. The fitting platform shows the actual model over the current armour. The two crown cannons share a single head mount. The side head uses a separate pair.
 
 | Location | Available equipment |
 | --- | --- |
@@ -122,13 +116,13 @@ Open **Storage** to fit equipment to the bare frame or over any armour set. The 
 | Chest | Plasma, Burst impact |
 | Forelegs | Speed, Recoil damper, Jump (each a matched set) |
 
-Choose a location to filter the shelf. Colossus is a single weapon that occupies both forearms; clicking either regular arm slot replaces it and frees the opposite arm. It has one firing timer, not two. In idle and movement the Colossus is mechanically attached to the right forearm, angled forward and down. Starting Fire with Colossus selected (or All weapons) raises it into the original two-handed pose over approximately 0.42 seconds; the left hand reaches its support grip. The 0.65-second initial spin-up ensures no shot fires before the grip is reached. Release Fire or select another mount to lower it over approximately 0.48 seconds. The movement penalty remains while equipped. Select **Equip**, **Equip pair**, **L** or **R** to fit an item. Select it again to remove it, or choose another item for that mount to replace it. **Clear gear** empties all mounts. Storage and Armour have separate undo histories and save independently in this browser.
+Colossus is a single weapon that occupies both forearms; clicking either regular arm slot replaces it and frees the opposite arm. It has one firing timer, not two. In idle and movement the Colossus is mechanically attached to the right forearm, angled forward and down. Starting Fire with Colossus selected (or All weapons) raises it into the original two-handed pose over approximately 0.42 seconds; the left hand reaches its support grip. The 0.65-second initial spin-up ensures no shot fires before the grip is reached. Release Fire or select another mount to lower it over approximately 0.48 seconds. The movement penalty remains while equipped. Select **Equip**, **Equip pair**, **L** or **R** to fit an item. Select it again to remove it, or choose another item for that mount to replace it.
 
-**Test motion** opens a motion preview. Try Run after fitting Speed, Fire after fitting Recoil damper, and Jump after fitting Jump. A matched foreleg set retains the combined bonuses from the former individual modules: 24% more sprint speed, 50% less recoil or 60% more jump height. Only one set can be equipped. These values are provisional. The firing pose follows the equipped forearm or both forearms if both have equipment.
+A matched foreleg set retains the combined bonuses from the former individual modules: 24% more sprint speed, 50% less recoil or 60% more jump height. Only one set can be equipped. These values are provisional. The firing pose follows the equipped forearm or both forearms if both have equipment.
 
 ## Practice
 
-Choose **Practice** in the garage to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
+Choose **Practice** in the hangar to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -143,7 +137,7 @@ Choose **Practice** in the garage to take the current frame, armour and equipmen
 | Choose individual mount | 1–8 in menu order | Weapon menu |
 | Fire together | Select 0, then fire | Select All weapons, then fire |
 | Reset | R | Reset |
-| Leave | Garage, or Esc outside mouse capture | Garage |
+| Leave | Hangar, or Esc outside mouse capture | Hangar |
 
 Press Q in **Live duel** or **Stationary** to centre the camera on Rival 01, even when it starts behind you. The cyan crosshair and **Locked** label indicate tracking. W and S move toward and away from the rival. A and D circle it. Double-tap to dash while keeping the lock. Fire manually. Shots keep their normal travel time and can miss. Press Q again to resume free aim from the current view. Reset, knockout and leaving the arena clear the lock. Holographic targets use free aim.
 
@@ -151,7 +145,7 @@ Your frame turns into each step, including sideways and backward inputs. While f
 
 Double-tap the same movement key within 260 ms for a ground dash. It travels up to 4.6 arena units over 220 ms in the direction you chose. You can aim and fire throughout. The first 140 ms block damage. The Dash button lights up during protection and counts down the 1.6-second cooldown from launch. On touch, tapping Dash with the joystick centred boosts forward. Reduced motion hides the neon trails.
 
-Entering the arena with a mouse starts free look. If the browser blocks pointer lock, moving across the canvas still turns the camera. Use Esc to reach the controls, then M or click the playfield to resume. The garage keeps its drag-to-rotate controls. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
+Click the playfield or press M to capture the pointer. Esc releases it. Choose **Armoury** to change your loadout in the hangar. The crosshair shows the aim point. Each shot leaves the fitted mount and follows its own trajectory. Independent reloads keep the different firing rhythms when firing all mounts. Hits count individual contacts, including pellets and laser pulses. Targets stay active for repeat testing.
 
 | Mount | Firing behaviour |
 | --- | --- |
@@ -161,7 +155,7 @@ Entering the arena with a mouse starts free look. If the browser blocks pointer 
 | Forearms | Two-handed Colossus rotary, Striker tracers, Boulder Fist passive impact guard, Mechanics Technician ally repair, Nova plasma orb, Prism laser pulses. |
 | Chest | Plasma fires a large slow orb. Burst impact sends expanding shock rings. |
 
-Equipped foreleg bonuses apply in the arena. Ammo is unlimited. The garage retains its separate dry-fire animation.
+Equipped foreleg bonuses apply in the arena. Ammo is unlimited.
 
 ## Rival 01
 
@@ -257,7 +251,7 @@ node build.cjs --offline --single
 node validate-roster.mjs
 ```
 
-The standard build generates versioned launchers from `src/launch.html` at `index.html` and `garage.html` and builds `login.html` and `registerframe.html` from the shared entry source. Keep the `jDeaMouse-boot/` directory at the site root. Offline game-only builds retain the original direct v0.6 launch. The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `workshop.html` which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
+The standard build generates versioned launchers from `src/launch.html` at `index.html`, `garage.html` and `workshop.html` and builds `login.html` and `registerframe.html` from the shared entry source. Keep the `jDeaMouse-boot/` directory at the site root. Offline game-only builds start in World. Use the hosted version for HQ and fitting. The single-file build writes `offline/Frame-Overdrive-Continent-v06.html`. The standard build combines the template, styles, JavaScript and compressed meshes in `src/` into a hosted `combat.html` for World and Practice which reads the compressed armour from `src/`. Keep the compressed armour in `src/` and the three scenery packs in `art/` with the site. Run `npm run build:offline` from `src/` to create a separate `offline/` folder. Open its `index.html` with `armour-assets.js` beside it. Three.js is distributed under the [MIT license](src/THREE-LICENSE.txt).
 
 ### Valley assets and checks
 
@@ -271,11 +265,7 @@ The model source is `Frame-Overdrive-Factions-01.blend` for Blender 4.3. In the 
 
 To export all the meshes, run `blender -b Frame-Overdrive-Factions-01.blend --python src/export.py` from the project root, then rebuild. The 36 parts in `src/infantry.gz` are ordered by family, helmet first, followed by the left and right shoulder. To export those parts alone, append `-- --infantry-only` to the Blender command.
 
-## Motion study
-
-Use the Motion tab to preview idle, walk, sprint, aim, recoil, sprint with recoil, jump and eye reactions. Choose **Eye reactions** for a close-up of tracking, focusing and recovering from a hit. Press B for the skeleton overlay or 1–8 to change clips. Pause and drag the timeline to inspect individual poses. Movement loops in place. Firing is an animation test without projectiles or damage.
-
-Switch to Armour to change parts on the moving robot. Selecting a part name returns the robot to a static pose until you return to Motion.
+## Motion tests
 
 Run `node validate-movement.mjs` from `src/` for turning, stride alignment, eye reactions and frame rate consistency.
 

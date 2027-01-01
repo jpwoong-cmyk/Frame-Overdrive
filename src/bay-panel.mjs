@@ -1,3 +1,4 @@
+import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
 import {catalogue} from './equipment.mjs'
 import {sides,changeGear} from './fittings.mjs'
@@ -7,15 +8,26 @@ import {sideGrade01} from './side-arsenal.mjs'
 import {shoulderGrade01} from './shoulder-arsenal.mjs'
 import {profiles} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
-export function bayPanel(hud,crew,player,pilot,walk,leave,storage,practice,recruit){
+export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced){
  const panel=document.createElement('aside')
- panel.id='fitPanel';panel.hidden=true;panel.setAttribute('aria-label','Workshop controls')
+ panel.id='fitPanel';panel.hidden=true;panel.setAttribute('aria-label','Hangar stations')
  panel.innerHTML='<div class="deskhead"><b id="bayCode"></b><button id="endFit" aria-label="Leave station">×</button></div><h2></h2><div id="bayBody"></div><p role="status"></p>'
  hud.append(panel)
  const pick=s=>panel.querySelector(s),list=pick('#bayBody'),msg=pick('p'),close=pick('#endFit')
  let mode='',actor=null,zone='arm',gear,elapsed=0,spin=0
+ let preview=false,stowing=false
  function exit(){
-  if(!mode)return
+  if(!mode||stowing)return
+  if(preview&&!reduced.matches&&Object.keys(gear.value).length){
+   // Hold the camera and the sockets until the last pixels are gone.
+   panel.hidden=true;elapsed=0;stowing=true
+   return
+  }
+  finishExit()
+ }
+ function finishExit(){
+  if(preview)mode='fit'
+  preview=stowing=false
   if(mode==='walk'||mode==='fit')crew.release(actor)
   const moveOff=mode==='fit'&&!actor
   panel.hidden=true;panel.inert=false;mode='';actor=null;spin=0
@@ -95,18 +107,24 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,storage,practice,recru
  }
 
  function select(){
-  crew.release(actor);actor=null;spin=0
+  if(!preview){crew.release(actor);actor=null;spin=0}
   page('select','01   /   ARMOURY','Select a Frame')
-  line(list,'Battle loadouts stay in storage while you’re in HQ.')
+  line(list,'Choose a Frame to preview weapons and paint its armour.')
   const units=[null,...crew.actors]
   for(const a of units){
-   const busy=a&&!a.post&&crew.busy(a)
+   const busy=a&&a!==actor&&!a.post&&crew.busy(a)
    const el=button(list,a?profiles[a.id].name:'My FRAME',()=>{
+    if(preview&&actor===a){fit();return}
+    const clearing=preview&&!actor
+    if(preview){
+     if(clearing)walk(true)
+     crew.release(actor);preview=false;actor=null;spin=0
+    }
     if(a&&!a.post&&!crew.fit(a)){msg.textContent='The platform is busy. Try again when it clears.';return}
     actor=a;gear=a?a.gear:player
-    if(a?.post){fit();return}
+    if(a?.post&&!clearing){fit();return}
     page('walk','01   /   FITTING PLATFORM',name())
-    msg.textContent='Walking to the platform…'
+    msg.textContent=a?.post?'Clearing the platform…':'Walking to the platform…'
     if(!a)walk()
    },'unitChoice')
    el.dataset.unit=a?a.id:'pilot';el.disabled=!!busy
@@ -114,19 +132,43 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,storage,practice,recru
    line(el,describe((a?a.gear:player).value),'small')
   }
   if(!crew.actors.length)line(list,'Recruited companions will appear here.')
-  button(list,'Open full workshop  ›',storage,'workshopLink')
+
  }
  function fit(){
-  page('fit','01   /   BATTLE LOADOUT',name())
-  button(list,'‹ All Frames',()=>{if(!actor)walk(true);select()},'returnList')
-  const summary=line(list,'')
-  const nav=document.createElement('div');nav.className='fitNav';list.append(nav)
+  preview=true
+  page('fit','01   /   ARMOURY',name())
+  const target=actor?actor.armour:paint
+  const tools=document.createElement('div');tools.className='fitTools';list.append(tools)
+  button(tools,'‹ All Frames',select,'returnList')
+  button(tools,'↶',()=>spin-=Math.PI/4).ariaLabel='Rotate left'
+  button(tools,'↷',()=>spin+=Math.PI/4).ariaLabel='Rotate right'
+  const tabs=document.createElement('div');tabs.className='fitTabs';list.append(tabs)
+  const weapons=document.createElement('div'),colours=document.createElement('div')
+  const weaponsTab=button(tabs,'Weapons',()=>tab(false))
+  const paintTab=button(tabs,'Armour',()=>tab(true))
+  list.append(weapons);list.append(colours)
+  colours.className='bayPaint'
+  const summary=line(weapons,'')
+  const nav=document.createElement('div');nav.className='fitNav';weapons.append(nav)
+  let painted=false
+  function tab(armour){
+   weaponsTab.setAttribute('aria-pressed',String(!armour))
+   paintTab.setAttribute('aria-pressed',String(armour))
+   colours.hidden=!armour;weapons.hidden=armour
+   if(!armour){refresh();return}
+   msg.textContent='Paint changes save automatically.'
+   if(painted)return
+   painted=true
+   paintEditor(colours,target.slots,null,{prefix:'bay-',allowBare:true,original:target.original,
+    commit(next){
+     try{target.save(next);msg.textContent='Armour paint saved.'}
+     catch{msg.textContent='Unable to save paint on this device.'}
+    }})
+  }
   const selectZone=document.createElement('select');selectZone.setAttribute('aria-label','Weapon mount')
   for(const [key,label] of catalogue)selectZone.add(new Option(label,key))
   selectZone.value=zone;nav.append(selectZone)
-  if(!actor?.post)button(nav,'↶',()=>spin-=Math.PI/4).ariaLabel='Rotate left'
-  if(!actor?.post)button(nav,'↷',()=>spin+=Math.PI/4).ariaLabel='Rotate right'
-  const rows=document.createElement('div');list.append(rows)
+  const rows=document.createElement('div');weapons.append(rows)
   function draw(){
    const [,label,...items]=catalogue.find(a=>a[0]===zone)
    rows.replaceChildren()
@@ -160,14 +202,19 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,storage,practice,recru
    msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   Saved on this device'
   }
   selectZone.onchange=()=>{zone=selectZone.value;draw()}
-  draw()
+  draw();tab(false)
   button(list,'Done',exit,'finishFit')
  }
- function update(dt,arrived){
+ function update(dt,arrived,clear){
   if(!mode)return
   elapsed+=dt
+  if(stowing){
+   if(elapsed>=.64||reduced.matches)finishExit()
+   return
+  }
   if(mode==='walk'){
-   if(actor?actor.kind==='fit'&&actor.activity===1&&!actor.goal:arrived)fit()
+   const ready=actor?.post?clear:actor?actor.kind==='fit'&&actor.activity===1&&!actor.goal:arrived
+   if(ready)fit()
    else if(elapsed>32){select();msg.textContent='Route blocked. Select a Frame to try again.'}
   }else if(mode==='medical'){
    msg.textContent=actor.failed?'Could not save repair':actor.condition===100?'Service complete':actor.goal?'Approaching bed':actor.activity<1?'Positioning table':'Diagnostic scan   /   '+Math.round(actor.service*100)+'%'
@@ -178,7 +225,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,storage,practice,recru
    msg.textContent=a?profiles[a.id].name+(a.drilling?'   /   '+(a.id%2?'Prism laser':'Striker machine gun'):' is approaching the range'):crew.actors.length?'Idle  /  Companions choose when to train.':'Recruit a companion at the crew terminal.'
   }
  }
- return {select,deploy,update,exit,get mode(){return mode},get actor(){return actor},get spin(){return spin},
+ return {select,deploy,update,exit,get preview(){return preview},
+  get dissolve(){return stowing?elapsed/.64:0},get mode(){return mode},get actor(){return actor},get spin(){return spin},
   training(){
    page('train','PRACTICE','Practice lane')
    button(list,'Start my practice',practice,'myPractice')

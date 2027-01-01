@@ -10,7 +10,7 @@ function add(parent,tag,cls='',text=''){
  node.className=cls;node.textContent=text;parent.append(node)
  return node
 }
-export function paintEditor(root,draft,draw){
+export function paintEditor(root,draft,draw,{prefix='',allowBare=false,commit,original}={}){
  const entries=[],undoStack=[]
  let before=null,frame=0
  const refresh=()=>{
@@ -22,26 +22,31 @@ export function paintEditor(root,draft,draw){
    input.title=input.getAttribute('aria-label')+' · '+input.value.toUpperCase()
   }
   undo.disabled=!undoStack.length
-  if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})
+  if(draw&&!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})
  }
  function save(){
   undoStack.push(draft.slice())
   if(undoStack.length>50)undoStack.shift()
  }
+ function changed(){
+  commit?.(draft)
+  refresh()
+ }
  function set(id,value){
   if(id)draft[id-1]=value
   else draft.fill(value)
-  refresh()
+  changed()
  }
  function control(parent,id,label,side){
   const wrap=add(parent,'div','finish')
   if(side)add(wrap,'span','side',side)
   const input=add(wrap,'input','chip')
-  input.type='color';input.id='colour-'+id;input.setAttribute('aria-label','Custom colour for '+label)
-  const menu=add(wrap,'select');menu.id='finish-'+id;menu.setAttribute('aria-label',label)
+  input.type='color';input.value=colour(draft[id?id-1:0]);input.id=prefix+'colour-'+id;input.setAttribute('aria-label','Custom colour for '+label)
+  const menu=add(wrap,'select');menu.id=prefix+'finish-'+id;menu.setAttribute('aria-label',label)
   if(!id){menu.add(new Option('Mixed paint','mixed'));menu.options[0].disabled=true}
   for(let i=1;i<paints.length;i++)menu.add(new Option(paints[i],String(i)))
   menu.add(new Option('Custom','custom'))
+  if(allowBare)menu.add(new Option('Bare','0'))
   entries.push({id,input,menu})
   menu.onchange=()=>{
    before=null
@@ -61,9 +66,14 @@ export function paintEditor(root,draft,draw){
   }
  }
  const top=add(root,'div','paintTop')
- const title=add(top,'label','','Full frame paint');title.htmlFor='finish-0'
+ const title=add(top,'label','','Full frame paint');title.htmlFor=prefix+'finish-0'
+ if(original){
+  const reset=add(top,'button','undo','Original')
+  reset.type='button'
+  reset.onclick=()=>{before=null;save();draft.splice(0,13,...original);changed()}
+ }
  const undo=add(top,'button','undo','Undo')
- undo.onclick=()=>{before=null;const last=undoStack.pop();if(last){draft.splice(0,13,...last);refresh()}}
+ undo.onclick=()=>{before=null;const last=undoStack.pop();if(last){draft.splice(0,13,...last);changed()}}
  control(root,0,'Full frame paint')
  const list=add(root,'div','parts')
  for(const [name,parts] of groups){

@@ -1,5 +1,6 @@
 import {MathUtils} from 'three'
 import {locations} from './world.mjs'
+import {companionKit} from './armour.mjs'
 import {loadout} from './fittings.mjs'
 import {floor,berths,platform} from './layout.mjs'
 import {spot} from './navigation.mjs'
@@ -64,7 +65,7 @@ export function createCrew(pilot,storage=localStorage,random=Math.random){
   a.delay=0;a.goal=b;a.route=floor.path(a.position,point(b));a.blocked=0
  }
  function add({id,condition,post=null},arrive){
-  const a={id,post,gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
+  const a={id,post,armour:companionKit(pilot,id,profiles[id],storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
    goal:null,spot:null,route:[],wait:0,blocked:0,service:0}
   const b=choose(a,true)
   actors.push(a)

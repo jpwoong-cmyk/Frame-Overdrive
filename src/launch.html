@@ -6,16 +6,17 @@
 <title>Frame Overdrive · HQ 05</title>
 <style>html{background:#000;color:white}a{color:inherit}</style>
 <script>
- // The old welcome button and bookmarks request garage.html with no mode.
- // Only explicit workshop, practice and field requests use the studio engine.
+ // Resolve old bookmarks before loading either 3D scene.
  const here=new URL(location.href)
  const params=here.searchParams
- const garage=here.pathname.endsWith('/garage.html')
- const studio=params.get('mode')==='valley'||(garage&&(params.has('equipment')||params.has('test')))
- const next=new URL(studio?'workshop.html':'login.html',here)
+ const combat=params.get('mode')==='valley'||params.has('test')
+ const next=new URL(combat?'combat.html':'login.html',here)
  next.search=here.search
  next.searchParams.set('build','__BUILD__')
- next.hash=garage&&!studio?'#hangar':here.hash
+ if(!combat){
+  next.hash=params.has('equipment')||here.pathname.endsWith('/workshop.html')?'#armoury':
+   here.pathname.endsWith('/garage.html')?'#hangar':here.hash
+ }
  location.replace(next.href)
 </script>
 </head>

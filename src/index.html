@@ -8,12 +8,8 @@
 <body>
 <div id="loading" role="status" hidden><div><i></i> FRAME OVERDRIVE</div><p>Preparing world mission…</p></div>
 <main>
- <section id="studio" aria-label="Robot inspection">
-  <canvas id="view" tabindex="0" aria-label="FRAME. Drag to rotate, scroll or pinch to zoom, Shift drag or two-finger drag to pan. Arrow keys rotate, plus and minus zoom, Home resets."></canvas>
-  <header><div class="eyebrow"><i></i>FRAME OVERDRIVE · v0.6</div><h1 id="factionName">FRAME</h1><small id="status"></small></header>
-  <button id="expand" class="square" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="panel"></button>
-<button id="launchField" aria-label="Enter world" disabled>World</button>
-<button id="enter" aria-label="Enter practice">Practice <span>→</span></button>
+ <section id="studio" aria-label="Combat">
+  <canvas id="view" tabindex="0" aria-label="FRAME"></canvas>
 <section id="arena" aria-label="Practice" hidden>
  <section id="field" hidden>
  <div id="tint"></div>
@@ -34,8 +30,8 @@
  <div id="tips"></div>
 </section>
  <div id="rangeBar">
-  <button id="exitRange">← Workshop</button>
-  <button id="resupply">Storage</button>
+  <button id="exitRange">← Hangar</button>
+  <button id="resupply">Armoury</button>
   <button id="restart" title="Reset practice (R)">Reset</button>
  </div>
  <div id="battleTools">
@@ -74,60 +70,11 @@
  <button id="leap">Jump</button>
  <button id="shoot">Fire</button>
  <div id="drivePad"><div id="driveThumb"></div></div>
- <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Storage</button></div>
+ <div id="unarmed" hidden>No weapons fitted. <button id="equipNow">Open Armoury</button></div>
  <div id="keyGuide">WASD move · Double-tap to dash　 Shift run　 Space jump　 Mouse aim　 Esc cursor　 M resume　 Q lock　 E/Shift+E weapon　 0 all　 F fire</div>
 </section>
   <div id="error" role="alert" hidden></div>
-  <footer>
-   <div id="tools">
-    <button id="left" title="Rotate left" aria-label="Rotate left"></button>
-    <div class="angles"><button data-a="0">Front</button><button data-a="90">Side</button><button data-a="180">Back</button></div>
-    <button id="right" title="Rotate right" aria-label="Rotate right"></button>
-    <span></span>
-    <button id="minus" aria-label="Zoom out" title="Zoom out"></button><output id="scale">100%</output><button id="plus" aria-label="Zoom in" title="Zoom in"></button>
-    <span></span><button id="home" aria-label="Reset view" title="Reset view"></button>
-   </div>
-   <div class="hint" id="mouse">Drag to rotate <b>·</b> Scroll to zoom <b>·</b> Shift + drag to pan</div>
-   <div class="hint" id="touch">Drag to rotate <b>·</b> Pinch to zoom <b>·</b> Two fingers to pan</div>
-  </footer>
  </section>
- <aside id="panel">
-  <nav aria-label="Studio panels"><button id="showMotion" aria-pressed="true">Motion</button><button id="showArmour" aria-pressed="false">Armour</button><button id="showStorage" aria-pressed="false">Storage</button></nav>
-  <section id="storage" hidden>
-    <div class="mhead"><h2>Storage shelf</h2><output id="gearCount" aria-label="Used mounts"></output></div>
-    <div id="rackTools">
-     <select id="zone" aria-label="Equipment location"><option value="">All mounts</option></select>
-     <button id="undoGear">Undo</button><button id="stow">Clear gear</button>
-    </div>
-    <div id="stock"></div>
-    <div id="rackFoot"><span>Colossus occupies both forearms.<br>Tap again to remove.</span><div class="gearActions"><button id="headZoom" aria-pressed="false">Equipment detail</button><button id="gearTest">Test motion</button></div></div>
-  </section>
-  <section id="motion">
-   <div class="mhead"><h2>Motion study</h2><button id="bones" aria-pressed="false">Skeleton off</button></div>
-   <div id="clips" aria-label="Motion clips"></div>
-   <div class="read"><strong id="readout">Walk</strong><output id="timecode"></output></div>
-   <input type="range" id="timeline" min="0" max="660" value="0" aria-label="Motion timeline">
-   <div class="transport">
-    <button id="prev" title="Previous frame" aria-label="Previous frame">|◀</button>
-    <button id="play">Pause</button>
-    <button id="next" title="Next frame" aria-label="Next frame">▶|</button>
-    <select aria-label="Playback speed" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
-   </div>
-   <h3>Full sets</h3>
-   <div id="presetsMotion"><select id="motionSet" aria-label="Full frame paint in motion"></select></div>
-   <p>Choose Armour to mix individual parts. Fire tests the aiming stance and recoil without a projectile.</p>
-   <div class="shortcuts"><h3>Keyboard</h3><div>Change clip <kbd>1 – 8</kbd></div><div>Show skeleton <kbd>B</kbd></div><div>Play or pause on canvas <kbd>Space</kbd></div></div>
-  </section>
-  <section id="armour" hidden>
-  <div class="summary">
-   <div class="title"><h2>Armour</h2><div id="count" aria-live="polite"></div></div>
-   <div id="meter" aria-hidden="true"></div>
-   <div class="presets"><label for="fullSet">Full frame paint</label><div class="paintRow"><select id="fullSet"></select><input type="color" id="paintAll" aria-label="Custom colour for all armour" title="Custom colour for all armour" value="#328dbd"></div></div>
-   <div class="actions"><button id="undo">Undo</button><button id="equip">Equip all</button><button id="clear">Remove all</button></div>
-  </div>
-  <div id="list"></div>
-  <div class="note">Select a name to inspect. Tap a swatch for custom paint.</div>
- </section></aside>
 </main>
 <section id="scenic" aria-label="World views, battle paused" hidden>
  <label>View<select id="vantage"><option value="0">River bridge</option><option value="1">Pine grove</option><option value="2">Skyline</option><option value="3">Upstream</option><option value="4">Frostline</option><option value="5">Mesa gate</option><option value="6">East depot</option><option value="7">Iron gate</option><option value="8">East exchange</option><option value="9">Raven crest</option><option value="10">Smelter</option><option value="11">Hollow lake</option><option value="12">Tidebreak</option></select></label>
@@ -185,6 +132,6 @@
 </dialog>
 <!--OFFLINE-->
 <script>/*SCRIPT*/</script>
-<script src="hangar-return.js"></script>
+
 </body>
 </html>

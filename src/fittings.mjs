@@ -34,11 +34,13 @@ export function loadout(pilot,id=null,storage=localStorage){
 export function sockets(parent,bones,kit){
  const group=new Group(),pose=Object.fromEntries(names.map((n,i)=>[n,bones[i]]))
  parent.add(group)
+ const armour=kit.map(v=>v?1:0)
  let last,fit
  const clear=()=>{for(const o of group.children)o.material.dispose();group.clear()}
  return {
-  update(load,flash=0){
-   if(last!==load){clear();fit=fitOpponent(group,load,kit,rest);last=load}
+  update(load,flash=0,dissolve=0){
+   for(let i=0;i<kit.length;i++)armour[i]=kit[i]?1:0
+   if(last!==load){clear();fit=fitOpponent(group,load,armour,rest);last=load}
    if(load.armR===heavyGun){
     // Park the heavy receiver along the right wrist, as in the arena.
     const armPose={...pose}
@@ -47,6 +49,7 @@ export function sockets(parent,bones,kit){
     pose.HeavyWeapon=armPose.HeavyWeapon
    }
    fit.update(pose,0,flash,0,0)
+   for(const mesh of group.children)mesh.material.uniforms.dissolve.value=dissolve
   },
   muzzle(){return group.children[0]?.matrix},
   dispose(){clear();parent.remove(group)}

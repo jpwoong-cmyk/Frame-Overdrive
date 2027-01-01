@@ -89,14 +89,12 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 #base #fitPanel button{padding:12px;letter-spacing:.55px}
 #base #fitPanel button:hover{background:#243848}
 #base #fitPanel #endFit{font-size:22px;line-height:20px;padding:8px 12px}
-#base #fitPanel .unitChoice,#base #fitPanel .workshopLink,#base #fitPanel .finishFit{width:100%;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:16px 12px;border-left:3px solid #f99a65}
+#base #fitPanel .unitChoice,#base #fitPanel .finishFit{width:100%;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:16px 12px;border-left:3px solid #f99a65}
 #base #fitPanel .unitChoice:disabled{opacity:.52}
 #base .unitChoice span{font-size:11px;color:#99c7db;overflow:hidden;text-overflow:ellipsis}
-#base #fitPanel .workshopLink{font-size:11px;margin-top:20px;border-left-color:#95bdd1}
 #base .fitNav,#base .fitRow{display:flex;gap:6px;align-items:center}
 #base .fitNav{margin:0 0 12px}
 #base .fitNav select{min-width:0;flex:1;padding:10px 5px;background:#202f39;color:white;border:1px solid #607079;font:14px Arial;height:42px}
-#base #fitPanel .fitNav button{font-size:20px;padding:8px 12px}
 #base .fitRow{padding:12px 0;border-top:1px solid #394954;letter-spacing:0;font-size:15px}
 #base .fitRow div{flex:1}
 #base .fitRow small{display:block;font-size:12px;color:#acc2ce;font-weight:400;margin-top:3px}
@@ -138,3 +136,32 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 #base.planning #wallDeploy{display:none}
 #base #fitPanel .postRow select:focus-visible{outline:2px solid #ffc590}
 @media(max-width:380px){#base #wallDeploy{padding:10px 9px;font-size:10px}}
+/* A single scroll surface keeps the model visible alongside all 13 plates. */
+#base #fitPanel [hidden]{display:none!important}
+#base .fitTools,#base .fitTabs{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+#base #fitPanel .fitTools button:not(.returnList){font-size:20px;padding:6px 11px}
+#base .fitTools .returnList{margin-right:auto}
+#base .fitTabs button{flex:1}
+#base #fitPanel .deskhead{position:sticky;top:0;background:#111d26;z-index:1;box-shadow:0 -32px #111d26}
+#base #fitPanel .bayPaint .finish .custom{height:39px}
+#base #fitPanel{scroll-padding-top:60px}
+#base #fitPanel .fitTabs button[aria-pressed=true]{border-bottom:2px solid #ff955b}
+#base .bayPaint{font:14px Arial;letter-spacing:0}
+#base .bayPaint .paintTop{margin:4px 0 8px}
+#base .bayPaint .paintTop label{margin-right:auto;color:#e7f2fc;font:600 14px Arial;letter-spacing:0;text-transform:none}
+#base #fitPanel .bayPaint button{padding:6px 8px;font:600 13px Arial;letter-spacing:0;text-transform:none}
+#base #fitPanel .bayPaint .undo{border:none;background:none;color:#ffc39c}
+#base #fitPanel .bayPaint .undo:disabled{color:#83909c}
+#base .bayPaint .parts{overflow:visible;padding:0}
+#base .bayPaint .partRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0 10px}
+#base .bayPaint .partLabel,#base .bayPaint .finish:only-of-type{grid-column:1/-1;width:auto}
+#base .bayPaint .finish>*{height:39px}
+#base .bayPaint .finish select{width:0;font-size:14px;padding:0 2px}
+#base .bayPaint .finish .chip{width:35px;padding:3px}
+#base .bayPaint .finish .side{font:700 12px monospace}
+#base #fitPanel :focus-visible{outline:2px solid #88e7f5;outline-offset:1px}
+@media(max-width:1120px){
+ #base .bayPaint .finish{gap:2px}
+ #base .bayPaint .finish .chip{width:30px}
+ #base .bayPaint .finish select{font-size:13px}
+}

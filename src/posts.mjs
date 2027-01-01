@@ -1,12 +1,13 @@
 import {profiles,readCrew,crewKey} from './crew.mjs'
+import {companionKit} from './armour.mjs'
 import {loadout} from './fittings.mjs'
 
 // The hangar owns assignments. Only the currently simulated outpost needs a rig.
 export function readPosts(pilot,storage=localStorage){
  if(!pilot)return []
  return readCrew(pilot,storage).filter(a=>a.post).map(a=>{
-  const {name,color,trim}=profiles[a.id]
-  const kit=Array.from({length:13},(_,i)=>[2,3,4,8,9,12,13].includes(i+1)?trim:color)
+  const {name}=profiles[a.id]
+  const kit=companionKit(pilot,a.id,profiles[a.id],storage).slots
   return {...a,name,kit,gear:loadout(pilot,a.id,storage).value,hp:a.condition*10}
  })
 }

@@ -16,13 +16,15 @@ const elements=[]
 class Element{
  constructor(tag){this.tag=tag;this.dataset={};this.style={setProperty:noop};this.classList={add:noop,remove:noop,toggle:noop};this.children=[];this.firstChild={style:{}};elements.push(this)}
  set id(s){table[s]=this}
+ get options(){return this.children}
+ getAttribute(k){return this[k]}
  getBoundingClientRect(){return {x:18,y:32,width:300,height:175}}
  getContext(){return ctx}
  toDataURL(){return "data:image/png;base64,"}
  append(...items){this.children.push(...items)}
  add(el){this.append(el)}
  replaceChildren(){this.children=[]}
- focus(){} setAttribute(){} addEventListener(){} removeAttribute(){} remove(){}
+ focus(){} setAttribute(k,v){this[k]=v} addEventListener(){} removeAttribute(){} remove(){}
  close(){this.open=false} showModal(){this.open=true}
  querySelector(k){return get(k.replace(/^#/,''))}
  querySelectorAll(k){return this.children.flatMap(c=>c.tag===k?[c]:c.querySelectorAll(k))}
@@ -65,12 +67,37 @@ console.log('Animated walk entered hangar with active pilot')
 station('equipment','Use fitting');choose('pilot')
 find(el=>el.dataset.weapon==='striker01'&&el.dataset.side==='L').onclick()
 assert.equal(loadout('Review').value.armL,'striker01')
-get('endFit').onclick();pause(32)
+// Exclude the static wall display from the search for a fitted mesh.
+const weapon=(group,id)=>group.getObjectsByProperty('name',id).find(o=>o.parent.children.length<=12)?.material.uniforms.dissolve.value
+const click=text=>get('bayBody').querySelectorAll('button').find(b=>b.textContent===text).onclick()
+const paint=(id,value)=>{
+ const el=get('bay-'+(value.startsWith('#')?'colour-':'finish-')+id)
+ el.value=value;el.onchange();pause(2)
+}
+click('Armour')
+paint(0,'3');paint(1,'#224466');paint(13,'0')
+const player=()=>JSON.parse(storage.getItem('frame-overdrive.player-paint.v1'))
+assert.equal(player().outfit[0],'#224466')
+assert.equal(player().outfit[12],0)
+assert.equal(player().last[12],3)
+click('Undo');assert.equal(player().outfit[12],3)
+assert.equal(weapon(body,'striker01'),0)
+click('Weapons');pause(1)
+assert.equal(weapon(body,'striker01'),0)
+click('‹ All Frames');pause(1)
+assert.equal(weapon(body,'striker01'),0)
+get('endFit').onclick();pause(4)
+assert(weapon(body,'striker01')>0&&weapon(body,'striker01')<1)
+pause(28)
+assert.equal(weapon(body,'striker01'),undefined)
 station('equipment','Use fitting');choose(1)
 find(el=>el.dataset.weapon==='colossus01').onclick()
 pause(8)
 assert.equal(loadout('Review',1).value.armR,'colossus01')
 assert.equal(loadout('Review').value.armL,'striker01')
+click('Armour');paint(0,'4');paint(13,'#ee6600')
+assert.equal(weapon(scene,'colossus01'),0)
+assert.equal(player().outfit[0],'#224466')
 innerWidth=390;innerHeight=844;pause(22)
 const phone=new T.Vector3(dock.x-14.18,2.31,-5.09).project(camera)
 assert(phone.y>.38&&Math.abs(phone.x)<.1)
@@ -89,7 +116,22 @@ assert.equal(units.length,5)
 assert(units[0].children.some(el=>el.textContent.includes('Striker')))
 assert(units[2].children.some(el=>el.textContent.includes('Colossus')))
 units[2].onclick();assert.equal(get('fitPanel').dataset.mode,'fit')
-pause(1);get('endFit').onclick()
+pause(1);click('Armour')
+assert.equal(get('bay-colour-13').value,'#ee6600')
+assert.equal(weapon(scene,'colossus01'),0)
+assert.equal(JSON.parse(storage.getItem(crewKey('Review')))[1].post,'North works')
+get('endFit').onclick();pause(4)
+assert(weapon(scene,'colossus01')>0)
+pause(10);assert.equal(weapon(scene,'colossus01'),undefined)
+innerWidth=1440;innerHeight=900
+station('equipment');choose('pilot')
+click('‹ All Frames')
+find(el=>el.dataset.unit===1).onclick()
+assert.equal(get('fitPanel').dataset.mode,'walk')
+run(()=>get('fitPanel').dataset.mode==='fit')
+assert.equal(weapon(scene,'colossus01'),0)
+assert.equal(weapon(body,'striker01'),undefined)
+get('endFit').onclick();pause(12)
 station('deployment')
 get('bayBody').querySelectorAll('button')[3].onclick()
 assert.equal(JSON.parse(storage.getItem(crewKey('Review')))[1].post,null)
@@ -102,4 +144,4 @@ station('training')
 run(()=>get('p').textContent.includes('laser')||get('p').textContent.includes('machine gun'),2000)
 console.log(get('p').textContent)
 get('endFit').onclick()
-console.log('Workshop input simulation passed')
+console.log('Hangar fitting, paint, stow, deployment, repair and practice passed')

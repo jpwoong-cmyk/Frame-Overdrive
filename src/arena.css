@@ -1,7 +1,4 @@
-#enter{position:absolute;top:26px;right:80px;height:42px;padding:0 15px;background:#222a34;color:white;gap:10px}
-#enter span{font-size:19px}
 main.range{display:block}
-.range #panel,.range header,.range footer,.range #expand,.range #enter{display:none}
 .range #studio{width:100%;height:100%}
 .range #view{cursor:crosshair}
 #arena{position:absolute;inset:0;pointer-events:none;user-select:none;touch-action:none;--gap:clamp(14px,2.4vw,32px);--ink:#18222ef2}

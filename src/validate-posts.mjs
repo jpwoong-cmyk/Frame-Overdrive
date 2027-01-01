@@ -18,7 +18,15 @@ for(const gear of [{armR:'striker01',cap:'spark01'},{armL:'colossus01',armR:'col
 }
 assert(!crew.assign(crew.actors[1],'Not a real place'))
 assert.equal(readPosts('another',storage).length,0)
+const colours=crew.actors[1].armour.slots.slice()
+colours[0]='#02a9f4';colours[1]=0;colours[12]=3
+crew.actors[1].armour.save(colours)
 const posted=readPosts(pilot,storage)
+assert.deepEqual(posted[1].kit,colours)
+assert.notDeepEqual(posted[0].kit,colours)
+assert.deepEqual(createCrew(pilot,storage).actors[1].armour.slots,colours)
+const other=createCrew('Another pilot',storage).recruit(1)
+assert.deepEqual(other.armour.slots,other.armour.original)
 assert.equal(posted.length,4)
 const noop=()=>{}
 const sim=sortie({scene:new T.Scene(),player:lightRig({armR:'striker01'}),npc:Array.from({length:streetCapacity*2},(_,i)=>lightRig(npcGear[i%4])),posts:posted,

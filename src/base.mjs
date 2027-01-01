@@ -3,7 +3,8 @@ import {balance} from './wallet.mjs'
 import * as T from 'three'
 import {dock,approach,duration} from './path.mjs'
 import {buildHangar} from './hangar.mjs'
-import {loadout} from './fittings.mjs'
+import {playerKit} from './armour.mjs'
+import {loadout,sockets} from './fittings.mjs'
 import {bayPanel} from './bay-panel.mjs'
 import {floor,platform,liftAt,zones as stations} from './layout.mjs'
 import {spot} from './navigation.mjs'
@@ -17,9 +18,10 @@ const ground=new T.Plane(new V(0,1,0),0)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const token='frame.hq.active.v1'
 export function inSession(account){
- return !!account&&location.hash==='#hangar'&&sessionStorage.getItem(token)===account.id
+ return !!account&&['#hangar','#armoury'].includes(location.hash)&&sessionStorage.getItem(token)===account.id
 }
 export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,home,wall,baseShade,returning}){
+ const openArmoury=returning&&location.hash==='#armoury'
  const hud=document.createElement('div')
  hud.id='base'
  hud.innerHTML=`<button id="skip">Skip walk &nbsp; ›</button><div id="roam" hidden>
@@ -55,11 +57,12 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  let target=null,selected=null,near=null,pointer=null,route=[],planning=false,overview=0,watch=null,range=0,announced=false
  let toastTime=0,trainee=null
  const gear=loadout(account.id)
+ const mounts=sockets(body,bones,kit),blank={}
  const station=stations.find(s=>s.id==='equipment')
  const bay=bayPanel(hud,crew,gear,account.id,back=>go(back?station:platform),off=>{
   cancel();keys.clear();release();dirty=true;canvas.focus({preventScroll:true})
   if(off)go(station)
- },()=>navigate('equipment'),()=>navigate('practice'),()=>go('recruit'))
+ },playerKit(kit),()=>navigate('practice'),()=>go('recruit'),reduced)
  const desk=crewDesk(hud,crew,crewCount,go,a=>bay.medical(a),()=>bay.training(),()=>bay.deploy())
  let viewMix=0,focusAt=null,eyeAt=null,viewFov=50,screenShift=0,screenUp=0
 
@@ -142,11 +145,10 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  }
  function navigate(id){
   sessionStorage.setItem(token,account.id)
-  const q=page('workshop.html')
+  const q=page('combat.html')
   q.searchParams.set('via','hangar')
   if(id==='world')q.searchParams.set('mode','valley')
   if(id==='practice')q.searchParams.set('test','1')
-  if(id==='equipment')q.searchParams.set('equipment','1')
   location.assign(q)
  }
  function advance(dt){
@@ -154,7 +156,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   if(bay.mode){
    keys.clear();stick.set(0,0)
    if(!target){
-    const end=bay.mode==='select'||bay.actor||bay.mode==='train'?Math.PI:0
+    const end=(bay.mode==='select'&&!bay.preview)||bay.actor||bay.mode==='train'?Math.PI:0
     yaw+=clamp(angle(yaw,end),-dt*6,dt*6)
    }
   }
@@ -189,7 +191,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   const r=walking?approach(t):{position:here.clone().add(spot(dock.x,0)),yaw,phase,weight:move,look:0}
   stride(bones,eyes,r.phase,r.weight,clock,0,r.look)
   const height=.027+liftAt(here)
-  body.position.copy(r.position);body.position.y=height;body.rotation.y=r.yaw+(bay.mode==='fit'&&!bay.actor?bay.spin:0)
+  body.position.copy(r.position);body.position.y=height;body.rotation.y=r.yaw+(bay.preview&&!bay.actor?bay.spin:0)
 
   for(const [i,k] of ['Foot.R','Foot.L'].entries()){
    const p=new V(...home.skeleton.p[k]).applyMatrix4(bones[home.names.indexOf(k)]).applyEuler(body.rotation).add(body.position)
@@ -204,8 +206,9 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   room.visible=t<5.25
   led.visible=!!target
   if(target)led.position.set(target.x+dock.x,.07,target.z)
-  renderCrew(crew.actors,reduced.matches)
-  if(bay.mode==='fit'&&bay.actor&&!bay.actor.post)bay.actor.unit.rotation.y+=bay.spin
+  mounts.update(bay.preview&&!bay.actor?gear.value:blank,0,bay.dissolve)
+  renderCrew(crew.actors,reduced.matches,bay.preview?bay.actor:null,bay.dissolve)
+  if(bay.preview&&bay.actor)bay.actor.unit.rotation.y+=bay.spin
   hall.update(clock,crew.actors,range)
   const focus=new V(r.position.x-1.02*(portrait?.34:1),1.58,r.position.z)
   const tracking=focus.clone().add(new V(-.63,1.52,portrait?6.84:8.25))
@@ -214,7 +217,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   const top=new V(dock.x-7.24,0,3.06)
   const away=Math.max(30.6,32.5/ratio)
   baseLook.lerp(top,overview);baseCam.lerp(top.clone().add(new V(0,away,away*.38)),overview)
-  const mode=bay.mode,follow=bay.actor?.position||here
+  const mode=bay.preview?'fit':bay.mode,follow=bay.actor?.position||here
   const smooth=reduced.matches?1:1-Math.exp(-dt*4.8)
   viewMix=lerp(viewMix,mode?1:0,smooth)
   const bottom=innerWidth<=680&&innerHeight>innerWidth
@@ -227,10 +230,12 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
    let fov=42
    if(mode==='deploy'){
     focusPoint.set(5.6,2.41,10.36);eye.set(-.67,4.14,13.65)
-   }else if(mode==='select'||mode==='fit'&&bay.actor?.post){
+   }else if(mode==='select'){
     focusPoint.set(-9.47,1.95,-4.46);eye.set(-6.19,3.23,-.88)
    }else if(mode==='fit'){
-    focusPoint.set(platform.x,2.31,platform.z);eye.set(-13.07,3.37,2.32)
+    focusPoint.set(platform.x,2.21,platform.z);eye.set(-13.07,3.37,2.32)
+    // Allow the crown mounts and both forelegs to stay inside the preview.
+    fov=45
    }else if(mode==='train'){
     focusPoint.set(-3.9,1.78,9.87);eye.set(-5.26,4.11,17.45)
     fov=Math.max(42,2*Math.atan(.59/ratio)*180/Math.PI)
@@ -299,7 +304,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
    if(t>=.96)document.body.classList.remove('erasing')
    if(t>=duration||reduced.matches)finish()
   }else advance(dt)
-  if(!walking)bay.update(dt,!target&&Math.hypot(here.x-platform.x,here.z-platform.z)<.13&&Math.abs(angle(yaw,0))<.08)
+  if(!walking)bay.update(dt,!target&&Math.hypot(here.x-platform.x,here.z-platform.z)<.13&&Math.abs(angle(yaw,0))<.08,!target)
   place(dt)
   raf=requestAnimationFrame(tick)
  }
@@ -308,6 +313,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   stopped=true;cancelAnimationFrame(raf);events.abort()
   history.replaceState(null,'','#hq')
   sessionStorage.removeItem(token)
+  mounts.dispose()
+  for(const a of crew.actors)a.rack?.dispose()
   hud.remove();document.body.classList.remove('in-base','erasing')
   wall.visible=room.visible=true;baseShade.material.opacity=1
   for(const o of contact)room.add(o)
@@ -366,6 +373,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  })
  if(returning||reduced.matches)finish()
  else $('skip').focus({preventScroll:true})
+ if(openArmoury)bay.select()
  tick(performance.now())
  return ()=>{dirty=true;place(0)}
 }

@@ -6,6 +6,7 @@ export function page(path,from=location.href){
  if(build)url.searchParams.set('build',build)
  return url
 }
-export function returnToHangar(){
- location.replace(page('login.html#hangar').href)
+export function returnToHangar(armoury=false){
+ if(globalThis.FRAME_ASSETS){location.reload();return}
+ location.replace(page(armoury===true?'login.html#armoury':'login.html#hangar').href)
 }

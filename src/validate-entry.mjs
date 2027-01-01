@@ -28,9 +28,9 @@ assert(!inSession({id:'Pilot'}))
 current='Pilot'
 assert(inSession({id:'Pilot'}))
 assert(!inSession({id:'SomeoneElse'}))
-for(const link of ['index.html?mode=valley','garage.html?mode=valley','garage.html?via=hangar&test=1','garage.html?via=hangar&equipment=1']){
+for(const link of ['index.html?mode=valley','garage.html?mode=valley','garage.html?via=hangar&test=1','workshop.html?test=1','workshop.html?mode=valley']){
  const url=route(link)
- assert.equal(url.pathname,'/Frame-Overdrive/workshop.html')
+ assert.equal(url.pathname,'/Frame-Overdrive/combat.html')
  assert.equal(url.searchParams.get('build'),garage.searchParams.get('build'))
  location.href=url.href
  returnToHangar()
@@ -38,6 +38,18 @@ for(const link of ['index.html?mode=valley','garage.html?mode=valley','garage.ht
 }
 assert.equal(page('login.html',start.href).search,garage.search)
 assert.equal(read('registerframe.html'),read('login.html'))
-assert(read('workshop.html').includes('id="launchField"'))
-assert(!read('garage.html').includes('id="studio"'))
-console.log('HQ launcher, legacy bookmarks, pilot session, World, Practice and workshop routes passed')
+for(const link of ['garage.html?via=hangar&equipment=1','workshop.html']){
+ const url=route(link)
+ assert.equal(url.pathname,start.pathname)
+ location.hash=url.hash
+ assert.equal(url.hash,'#armoury')
+ assert(inSession({id:'Pilot'}))
+ returnToHangar(true)
+ assert.equal(back,garage.href.replace('#hangar','#armoury'))
+}
+const combat=read('combat.html')
+for(const id of ['arena','field','view','resupply','pause'])assert(combat.includes('id="'+id+'"'))
+for(const file of ['garage.html','workshop.html','login.html','combat.html']){
+ assert.doesNotMatch(read(file),/Open full workshop|Storage shelf|id="launchField"|id="showMotion"/)
+}
+console.log('HQ launcher, legacy bookmarks, pilot session, World, Practice and Armoury routes passed')
