@@ -1,8 +1,9 @@
 import {waitForLandscape} from './orientation.mjs'
 import {gameStorage,restore} from './cloud.mjs'
 import {returnToHangar} from './pages.mjs'
+import {geometryAt,ensureSet} from './model-library.mjs'
 import {readPlates,wear,plateIndex,applyFinish} from './plate-style.mjs'
-import {mountKit,readPaint,factions,infantrySlots,infantryStart} from './roster.mjs'
+import {mountKit,readPaint} from './roster.mjs'
 import {createArena} from './arena.mjs'
 import {fitOpponent,readGear} from './equipment.mjs'
 import {startField} from './field.mjs'
@@ -11,13 +12,11 @@ import {applyCopies} from './exchange.mjs'
 import {activePilot,eraseOldPilots} from './save-keys.mjs'
 import {hunting} from './hunt.mjs'
 import {fieldLoad} from './field-loadout.mjs'
-import {readPack} from './assets.mjs'
 import * as T from 'three'
-import setMeta from './set-meta.json'
-import {names,rest,ranges,solve} from './kinematics.mjs'
+import {names,rest,solve} from './kinematics.mjs'
 const $=id=>document.getElementById(id),canvas=$('view')
 let outfit
-const transforms=names.map(()=>new T.Matrix4()),body=new T.Group(),pieces=[],library=[],shadows=[]
+const transforms=names.map(()=>new T.Matrix4()),body=new T.Group(),pieces=[],shadows=[]
 const params=new URLSearchParams(globalThis.FRAME_PLAYTEST?(location.hash==='#practice'?'test=1':'mode=valley'):location.search)
 const practice=params.has('test')&&params.get('mode')!=='valley'
 let renderer
@@ -122,47 +121,6 @@ const fragmentShader=`
  else c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
  gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
-const modelLoads=new Map(),meshOffsets=[]
-function geometryAt(i){
- if(library[i])return library[i]
- const {start,packedModels}=meshOffsets[i],reader=new DataView(packedModels,start),nv=reader.getUint32(0,true),ni=reader.getUint32(4,true)
- const packed=new Int16Array(packedModels,start+8,nv*7)
- const p=new Float32Array(nv*3),n=new Float32Array(nv*3),m=new Float32Array(nv)
- for(let v=0;v<nv;v++){
-  for(let k=0;k<3;k++){p[v*3+k]=packed[v*7+k]/8000;n[v*3+k]=packed[v*7+k+3]/32760}
-  m[v]=packed[v*7+6]
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setAttribute('finish',new T.BufferAttribute(m,1))
- const indexStart=start+8+nv*14
- // Copy index bytes into an aligned array; packed block boundaries need not be 4-byte aligned.
- g.setIndex(new T.BufferAttribute(new Uint32Array(packedModels.slice(indexStart,indexStart+ni*4)),1))
- const joints=new Float32Array(nv)
- const bindings=i<infantryStart?ranges[i]:ranges[infantrySlots[(i-infantryStart)%3]]
- bindings.forEach(([name,start],k)=>joints.fill(names.indexOf(name),start,bindings[k+1]?.[1]??nv))
- g.setAttribute('joint',new T.BufferAttribute(joints,1));g.computeBoundingBox()
- library[i]=g;return g
-}
-// Steel includes the chassis. Each subsequent set contributes 13 armour slots.
-async function loadSet(id){
- const infantry=id==='infantry'
- const file=infantry?'infantry.gz':setMeta[id].file
- const packedModels=await readPack('src/'+file,file)
- const first=infantry?infantryStart:id===1?0:1+13*(id-1)
- const end=infantry?first+infantrySlots.length*factions.X.troops.length-1:id*13
- let start=0
- for(let i=first;i<=end;i++){
-  meshOffsets[i]={start,packedModels}
-  const reader=new DataView(packedModels,start)
-  start+=8+reader.getUint32(0,true)*14+reader.getUint32(4,true)*4
- }
- if(start!==packedModels.byteLength)throw new Error('Armour asset table mismatch for '+file)
-}
-function ensureSet(id){
- if(!id)return
- if(!modelLoads.has(id))modelLoads.set(id,loadSet(id).catch(err=>{modelLoads.delete(id);throw err}))
- return modelLoads.get(id)
-}
 function dress(part,kit,i){
  part.geometry=geometryAt(plateIndex(kit,i))
  part.visible=!Array.isArray(kit)||!i||!!kit[i-1]

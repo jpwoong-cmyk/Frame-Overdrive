@@ -7,13 +7,12 @@ import {waitForLandscape} from './orientation.mjs'
 import {enterBase,inSession} from './base.mjs'
 import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
 import * as T from 'three'
-import {readPack} from './assets.mjs'
-import setMeta from './set-meta.json'
 import skeleton from './skeleton.json'
 import {paintEditor} from "./paint.mjs"
+import {geometryAt,ensureSet,release} from './model-library.mjs'
 import {readPlates,wear,plateIndex,applyFinish,loadPlates} from './plate-style.mjs'
-import {readPaint,infantryStart,infantrySlots,factions} from './roster.mjs'
-const library=[],names=Object.keys(skeleton.p),ranges=skeleton.groups
+import {readPaint} from './roster.mjs'
+const names=Object.keys(skeleton.p)
 /*MODEL*/
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
 async function enterScreen(reason){
@@ -379,16 +378,7 @@ async function walk(returning){
  if(baseRender||mode!=='hq')return
  mode='base';cancelAnimationFrame(idleFrame)
  baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,
-  home:{skeleton,names,studio:{renderer,fitPlayer,ensureSet,geometryAt,parts,grain,tex,
-   // Keep the shared chassis. Only this remote call uses the named armour in HQ.
-   release(id){
-    if(id<3)return
-    for(let i=1+(id-1)*13;i<=id*13;i++){
-     library[i]?.dispose();library[i]=null;meshOffsets[i]=null
-    }
-    modelLoads.delete(id)
-   }
-  },restore(){
+  home:{skeleton,names,studio:{renderer,fitPlayer,ensureSet,geometryAt,parts,grain,tex,release},restore(){
    baseRender=null;start=7;resize();online();$('detail').querySelector('.primary').focus()
   }}})
 }

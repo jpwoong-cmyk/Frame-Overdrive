@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {factions,patrolMember,modelIndex,infantryStart,infantrySlots,readPaint,saveKey,mountKit,paints} from './roster.mjs'
+import {factions,patrolMember,modelIndex,infantryStart,partsPerSuit,readPaint,saveKey,mountKit,paints} from './roster.mjs'
 const {X,Z}=factions
 assert.equal(X.story.length,12)
 assert.deepEqual(X.story.map(s=>s.name),X.troops.map(t=>t.family))
@@ -17,8 +17,7 @@ for(let r=1;r<=6;r++){
    seen.add(kit)
    for(let slot=1;slot<=13;slot++){
     const idx=modelIndex(kit,slot)
-    if(infantrySlots.includes(slot))assert.ok(idx>=infantryStart&&idx<infantryStart+36)
-    else assert.equal(idx,slot)
+    assert.equal(idx,infantryStart+kit.index*partsPerSuit+slot-1)
    }
   }
  }

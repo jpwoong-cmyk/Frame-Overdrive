@@ -31,13 +31,14 @@ export const shellFor=a=>a.shell==='X'?factions.X.troops[a.id%factions.X.troops.
 export function patrolMember(round,slot){
  return slot<2?factions.X.troops[((round-1)*2+slot)%families.length]:factions.Z.troops[0]
 }
-export const infantrySlots=[1,6,7]
+// Blender provides the caps and pauldrons. The remaining slots use fitted bodywork.
+export const packedSlots=[1,6,7]
+export const partsPerSuit=13
 export const infantryStart=1+(sets.length-1)*13
 export function modelIndex(kit,slot){
  if(!slot||Array.isArray(kit))return slot
  if(kit.set)return slot+13*(kit.set-1)
- const i=infantrySlots.indexOf(slot)
- return i<0?slot:infantryStart+kit.index*3+i
+ return infantryStart+kit.index*partsPerSuit+slot-1
 }
 
 // Only regular infantry packs can supply combat salvage.

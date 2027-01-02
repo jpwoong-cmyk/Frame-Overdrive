@@ -56,10 +56,10 @@ export function applyFinish(part,kit,slot){
  let tint=kit.color
  if(plate&&v===donorFinish)tint=plate.donor.color
  if(!plate&&v===1)tint=kit.shell?.color
- // Legacy faction shells use baked materials. Only a fitted donor overrides those.
- const baked=!plate&&kit.shell&&modelIndex(kit.shell,slot)!==slot
- const steel=v===1&&(!plate||modelIndex(plate.donor,slot)===slot)
- if(!tint&&(!v||v===donorFinish||steel||baked)){u.set(0,0,0,0);return}
+ // Default shells use their own materials. Explicit paint also works on
+ // converted FrameX companions when the slot has no recovered plate.
+ const baked=!plate&&kit.shell?.set===2
+ if(!tint&&(!v||v===donorFinish||v===1&&!plate||baked)){u.set(0,0,0,0);return}
  const n=parseInt((tint||colour(v)).slice(1),16)
  u.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,tint?2:1)
 }

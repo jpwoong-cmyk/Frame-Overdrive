@@ -1,8 +1,8 @@
-# Frame Overdrive v0.12.2 · Salvaged armour
+# Frame Overdrive v0.12.3 · FrameX infantry armour
 
 Login, registration and the welcome screen work in either orientation. Open Garage, World and Practice require landscape. Rotating to portrait during play pauses the simulation until the viewport is wider than it is tall.
 
-Look for cyan armour beacons and cyan radar dots. Walk within 3 m to collect plates automatically, or use **G** or **Take** within 5 m. Boss drops still go straight to salvage. Choose **Armoury → Frame → Armour → Equip** to fit one plate per body part. New World plates carry the defeated troop’s shape and finish. FrameZ has 13 distinct parts. FrameX infantry use family helmets and shoulders and share Steel shapes elsewhere. Earlier and vendor plates retain their protection and the wearer’s existing look.
+Look for cyan armour beacons and cyan radar dots. Walk within 3 m to collect plates automatically, or use **G** or **Take** within 5 m. Boss drops still go straight to salvage. Choose **Armoury → Frame → Armour → Equip** to fit one plate per body part. New World plates carry the defeated troop’s shape and finish. FrameZ has 13 distinct parts. Each of the 12 FrameX troop families has its own shape for all 13 slots. Helmets, temples, jaws, torsos, shoulders, forearms, knees and feet can all be mixed individually. Existing FrameX drops with a recorded source inherit the new models while retaining their paint, condition and rolled bonuses. Earlier and vendor plates retain their protection and the wearer’s existing look.
 
 Repaint a fitted plate or select **Donor** on its paint menu to restore the factory finish. Remove the plate to reveal the underlying armour and paint. A repainted plate keeps its colour when transferred to a companion.
 
@@ -124,8 +124,10 @@ Paint and equipment belong to the current save generation. Storage depends on th
 
 ## Factions
 
+![All twelve FrameX troop armour sets, from Sovereign to Mirage](art/framex-infantry.webp)
+
 - FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. All 12 appear in full armour on remote calls.
-- FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. Patrol variants are drawn from twelve families. The arena support target uses the Sovereign troop.
+- FrameX patrols wear 12 distinct infantry suits. Each uses a separate set of 13 meshes with the player’s standard attachment points. The named vendors retain their exclusive full suits. The arena support target uses the Sovereign troop.
 - FrameZ uses the existing matte-grey troop. Its named story roster is empty.
 - The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.
 - The faction definitions live in `src/roster.mjs`. All numbered armour packs remain in the source. The offline game embeds the player and patrol assets it uses.
@@ -328,7 +330,7 @@ From `src/`, run `node validate-deployment.mjs` for shared loadouts, paired moun
 
 The model source is `Frame-Overdrive-Factions-01.blend` for Blender 4.3. In the Outliner, keep 00 visible for the chassis. Switch on one collection between 01 and 14 for Steel, FrameZ or a named NPC. For a troop, use 01 with its crown and both shoulders switched off, then enable a Troop collection. The game shader adds the final body tint.
 
-To export all the meshes, run `blender -b Frame-Overdrive-Factions-01.blend --python src/export.py` from the project root, then rebuild. The 36 parts in `src/infantry.gz` are ordered by family, helmet first, followed by the left and right shoulder. To export those parts alone, append `-- --infantry-only` to the Blender command.
+To export the Blender meshes, run `blender -b Frame-Overdrive-Factions-01.blend --python src/export.py` from the project root, then rebuild. The 36 parts in `src/infantry.gz` are ordered by family, helmet first, followed by the left and right shoulder. To export those parts alone, append `-- --infantry-only` to the Blender command. The renderer uses `src/infantry.mjs` to reshape these and the ten remaining base panels. `src/model-library.mjs` caches the 156 finished variants on demand. Keep family order aligned with `set-meta.json` and the persistent X0–X11 drop IDs.
 
 ## Motion tests
 
