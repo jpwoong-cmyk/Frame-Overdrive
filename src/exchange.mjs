@@ -102,7 +102,7 @@ export function applyCopies(gear,id,owner){
 }
 
 // Vendors are remote contacts. No vendor NPCs are spawned.
-export function showShop(box,pilot,vendors,changed){
+export function showShop(box,pilot,vendors,changed,selectedVendor=()=>{}){
  const add=(tag,label,fn)=>{
   const el=document.createElement(tag);el.textContent=label
   if(fn){el.type='button';el.onclick=fn}
@@ -121,6 +121,7 @@ export function showShop(box,pilot,vendors,changed){
   const v=selected||vendors[0]
   choice.value=v?.i??''
   choice.onchange=()=>draw(dealers[Number(choice.value)])
+  selectedVendor(v)
   const status=add('p',message||'Remote channel open. Purchases go straight to your Armoury.')
   status.setAttribute('role','status')
   if(!v)return
@@ -136,7 +137,7 @@ export function showShop(box,pilot,vendors,changed){
       if(!box.isConnected)return
      }
      const bag=trade(pilot,v,t,sell)
-     changed(bag);draw(v,(sell?'Sold ':'Bought ')+t.label)
+     changed(bag,sell,t);draw(v,(sell?'Sold ':'Bought ')+t.label)
      if(cloudMode())await flush()
     }catch(e){status.textContent=e.message}
     finally{box.inert=false}

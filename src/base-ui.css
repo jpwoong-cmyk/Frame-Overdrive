@@ -172,3 +172,60 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 .vendorStore button small{display:block;margin-top:5px;color:#b1deeb;font-weight:400}
 .vendorStore button:disabled{opacity:.57}
 .vendorStore p{margin:0;line-height:1.5}
+
+/* Sovereign's remote channel. The transparent video area sits over the HQ canvas. */
+#base.transmitting{--store:clamp(350px,33vw,460px)}
+#base.transmitting #fitPanel[data-mode=select]{width:var(--store);height:100%;top:0;background:#101a22}
+#base #fitPanel .callBack,#base #vendorCall .stock{display:none}
+#vendorCall{position:absolute;inset:0 var(--store) 0 0;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);pointer-events:auto;--pad:clamp(16px,3.2vw,52px);letter-spacing:0}
+#vendorCall .video{position:relative;overflow:hidden;background:linear-gradient(#02070d99,transparent 24%,transparent 65%,#060c12ea)}
+#vendorCall .video:not(.linked){background:#101920}
+#vendorCall .signal,#vendorCall .lineTitle{display:flex;align-items:center;justify-content:space-between;gap:4px;text-transform:uppercase;font:700 11px monospace;letter-spacing:.12em}
+#vendorCall .signal{padding:max(16px,env(safe-area-inset-top)) var(--pad) 0;color:#a4eeff}
+#vendorCall .signal span{text-shadow:0 1px 6px #000}
+#vendorCall .signal span:before{content:'';display:inline-block;width:7px;height:7px;background:var(--hot);margin-right:9px;border-radius:50%}
+#vendorCall .linked .signal span:before{background:#98edff;box-shadow:0 0 10px #84dffa}
+#vendorCall .identity{position:absolute;bottom:6%;left:var(--pad);text-shadow:0 2px 12px #000}
+#vendorCall .identity small{font:700 11px monospace;letter-spacing:.13em;color:#ff995d}
+#vendorCall .identity h2{font:700 clamp(31px,4vw,62px)/1 Arial;letter-spacing:-.05em;color:white;margin:5px 0 0}
+#base #vendorCall button{width:auto;margin:0;padding:10px 12px;font:700 12px Arial;letter-spacing:0;text-transform:none;color:#e4f0f6;background:#0c1924d9;cursor:pointer;min-height:36px}
+#base #vendorCall button:hover{border-color:#8bdcf0}
+#base #vendorCall button:disabled{opacity:.55;cursor:wait}
+#base #vendorCall .hang{margin-left:7px;color:#ffb087;border-color:#ef946699}
+#vendorCall .channel{padding:18px var(--pad) max(22px,env(safe-area-inset-bottom));background:#0a121a;border-top:1px solid #43505c;min-width:0}
+#vendorCall .lineTitle{color:#8edff2}
+#vendorCall .transcript{height:clamp(82px,11vh,132px);overflow:auto;touch-action:pan-y;user-select:text;margin:8px 0 12px;scrollbar-color:#435966 transparent;scrollbar-width:thin}
+#vendorCall .transcript p{margin:0 6px 8px 0;color:#f0f3f6;overflow-wrap:anywhere;font:400 clamp(16px,1.34vw,21px)/1.46 Arial}
+#vendorCall .transcript .pilotLine{color:#9cb6c5;font-size:14px}
+#vendorCall .pilotLine:before{content:'You  /  ';color:#ff995d;font-weight:700}
+#vendorCall .suggest,#vendorCall form{display:flex;gap:7px;margin:0;padding:0}
+#vendorCall .suggest{margin-bottom:10px}
+#base #vendorCall .suggest button{color:#bce3ef;font-weight:500;border-color:#364f5c}
+#base #vendorCall .suggest button:hover{background:#203845}
+#base #vendorCall form input{box-sizing:border-box;min-width:0;flex:1;margin:0;padding:10px 13px;height:46px;background:#16242f;color:white;border:1px solid #4a626f;border-radius:0;font:16px Arial;letter-spacing:0}
+#vendorCall input:focus{outline:2px solid #96deef}
+#base #vendorCall form button{background:var(--hot);color:#10161b;border:none;min-width:80px;text-transform:uppercase;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){
+ #vendorCall .vendorLine{animation:receiveLine .38s ease-out}
+ @keyframes receiveLine{from{opacity:.2;transform:translateY(4px)}}
+}
+@media(max-width:780px){
+ #base.transmitting:not(.stockOpen) #fitPanel[data-mode=select],#base.transmitting.stockOpen #vendorCall{display:none}
+ #base.transmitting #fitPanel[data-mode=select]{width:100%}
+ #base #vendorCall{inset:0}
+ #base #vendorCall .stock,#base #fitPanel .callBack:not([hidden]){display:inline-block;color:#ffad7c}
+ #vendorCall .channel{padding-top:10px}
+ #vendorCall .transcript{height:100px}
+ #base #vendorCall .suggest button{padding:8px 4px;flex:1}
+}
+@media(max-height:505px){
+ #vendorCall .channel{padding:6px 14px}
+ #vendorCall .signal{padding:7px 14px 0}
+ #vendorCall .transcript{height:54px;margin:4px 0}
+ #vendorCall .transcript p{font-size:14px;line-height:1.25}
+ #base #vendorCall button{min-height:30px;padding:5px 9px}
+ #vendorCall .suggest{display:none}
+ #vendorCall .identity h2{font-size:24px}
+ #vendorCall .identity small{display:none}
+ #base #vendorCall form input{height:36px}
+}

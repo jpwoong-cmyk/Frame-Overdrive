@@ -2,10 +2,12 @@ import {page} from './pages.mjs'
 import {tiers,validChoices,coreFaults,checkCoreGPU} from './core-models.mjs'
 const key='frame.core.preference.v1'
 export function createCore({storage=globalThis.localStorage,workerFactory=()=>new Worker(page('core-worker.js')),now=()=>performance.now(),supported=()=>typeof Worker!=='undefined'&&globalThis.isSecureContext===true&&!!navigator.gpu}={}){
+ let chat=null
  let stage="checking",retry=0,worker=null,state='standard',progress=0,active=null,seq=0,last=-Infinity,allowed=false,queue=new Map(),listeners=new Set(),tier=null,failure=null
  const pref=()=>{try{return storage?.getItem(key)||null}catch{return null}}
  const update=()=>{for(const f of listeners)f({state,progress,tier,failure})}
  function stop(next='standard',code=null){
+  chat?.finish(null)
   worker?.terminate();worker=null;active=null;queue.clear();state=next;failure=code;stage="checking";retry=0;progress=0;allowed=false;update()
  }
  function fail(code){
@@ -23,6 +25,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
    const w=worker=workerFactory()
    w.onmessage=({data:m})=>{
     if(w!==worker)return
+    if(m.type==='reply'&&chat?.id===m.id){chat.finish(m.text);return}
     if(m.type==='progress'){stage=m.stage||'files';retry=m.retry||0;progress=Math.max(0,Math.min(1,Number(m.progress)||0));update()}
     else if(m.type==='ready'){state='ready';progress=1;update()}
     else if(m.type==='error')fail(m.code)
@@ -34,6 +37,24 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
    w.onerror=e=>{if(w===worker){console.warn('FrameXZ core worker:',e.message);fail('WORKER')}}
    w.postMessage({type:'load',tier:choice})
   }catch(error){console.warn('FrameXZ core startup:',error);fail('WORKER')}
+ }
+ // Dialogue uses the existing local worker while the hangar scheduler is paused.
+ function converse(question,history,signal){
+  if(state!=='ready'||active||chat||signal?.aborted)return Promise.resolve(null)
+  return new Promise(resolve=>{
+   const id=++seq
+   const finish=value=>{
+    if(chat?.id!==id)return
+    clearTimeout(timer);signal?.removeEventListener('abort',cancel)
+    chat=null;resolve(value)
+   }
+   const cancel=()=>{worker?.postMessage({type:'interrupt'});finish(null)}
+   const timer=setTimeout(cancel,8500)
+   chat={id,finish}
+   signal?.addEventListener('abort',cancel,{once:true})
+   try{worker.postMessage({type:'chat',id,question:question.slice(0,180),history:history.slice(-2)})}
+   catch{finish(null)}
+  })
  }
  function ask(id,choices,context,apply){
   if(state!=='ready'||!validChoices(choices)||typeof apply!=='function')return false
@@ -47,13 +68,13 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
   const time=now()
   if(active&&time-active.sent>22000){fail('TIMEOUT');return}
   if(!ok){queue.clear();if(active&&!active.cancelled){active.cancelled=true;active.apply=()=>{};worker.postMessage({type:'interrupt'})}return}
-  if(active||time-last<12000)return
+  if(active||chat||time-last<12000)return
   for(const [id,job] of queue){queue.delete(id);if(time-job.at>30000)continue
    active={...job,id:++seq,sent:time};last=time
    worker.postMessage({type:'decide',id:active.id,choices:job.choices,context:job.context});break
   }
  }
- return {start,stop,ask,tick,pref,resume(){if(!worker&&Object.hasOwn(tiers,pref()))start(pref(),false)},get state(){return state},get stage(){return stage},get retry(){return retry},get progress(){return progress},get failure(){return failure},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},get tier(){return tier}}
+ return {start,stop,ask,tick,pref,converse,resume(){if(!worker&&Object.hasOwn(tiers,pref()))start(pref(),false)},get state(){return state},get stage(){return stage},get retry(){return retry},get progress(){return progress},get failure(){return failure},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},get tier(){return tier}}
 }
 let singleton
 export function core(){return singleton??=createCore()}

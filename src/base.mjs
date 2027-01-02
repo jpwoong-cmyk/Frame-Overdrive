@@ -68,7 +68,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const bay=bayPanel(hud,crew,gear,account.id,back=>go(back?station:platform),off=>{
   cancel();keys.clear();release();dirty=true;canvas.focus({preventScroll:true})
   if(off)go(station)
- },playerKit(kit),()=>navigate('practice'),()=>go('recruit'),reduced)
+ },playerKit(kit),()=>navigate('practice'),()=>go('recruit'),reduced,home.studio)
  const desk=crewDesk(hud,crew,crewCount,go,a=>bay.medical(a),()=>bay.training(),()=>bay.deploy())
  let viewMix=0,focusAt=null,eyeAt=null,viewFov=50,screenShift=0,screenUp=0
 
@@ -195,6 +195,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   if(move<.001)move=0
  }
  function place(dt){
+  if(bay.call){bay.call.render();return}
   pose(clock,kit,false)
   const r=walking?approach(t):{position:here.clone().add(spot(dock.x,0)),yaw,phase,weight:move,look:0}
   stride(bones,eyes,r.phase,r.weight,clock,0,r.look)

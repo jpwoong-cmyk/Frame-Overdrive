@@ -339,7 +339,7 @@ function walk(returning){
  if(baseRender||mode!=='hq')return
  mode='base';cancelAnimationFrame(idleFrame)
  baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,
-  home:{skeleton,names,restore(){
+  home:{skeleton,names,studio:{renderer,ensureSet,geometryAt,parts,grain,tex},restore(){
    baseRender=null;start=7;resize();online();$('detail').querySelector('.primary').focus()
   }}})
 }

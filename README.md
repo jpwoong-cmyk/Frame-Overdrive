@@ -2,6 +2,10 @@
 
 From **HQ → Armoury → Remote vendors**, choose any of the 12 Signature contacts. There are no vendor characters in HQ or the regions. Each offers Basic Grade 01 equipment once per listing per UTC day. Select a spare to sell it after confirmation. Starter gear and pre-update items stay with the crew. The cloud checks the order, inventory and OD cost together before saving.
 
+**Call Sovereign** by opening his Heavy weapons listing. His full 3D Frame loads on demand. Type a question or use a quick prompt. Use Sound on/off to toggle electronic voice effects. On narrow screens, use Stock and Back to call to switch views. End call keeps the shop open. The other 11 vendors use their regular listings.
+
+Prices, daily stats and forearm advice use game data. Standard handles common topics with written replies. A ready Compact or Enhanced Core can answer open questions locally, using the previous exchange. The label above the transcript shows which Core supplied each reply. A busy, unavailable or timed-out model falls back to Standard. Dialogue stays in memory for the call and has no purchase or save permissions.
+
 Weapons from patrols are Basic or Intermediate. The boss guarantees an Intermediate or Rare item even when it is the last enemy. Each new copy has its own roll. Choose a specific weapon in the Armoury or use **Armour → Recovered armour** to reinforce a matching slot. The same copy cannot be used twice. Reinforcement reduces incoming damage by up to 35% and does not repaint the Frame. Previously saved items keep their base values.
 
 ## Cloud pilots
@@ -91,7 +95,7 @@ Paint and equipment belong to the current save generation. Storage depends on th
 
 ## Factions
 
-- FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. Their full armour is reserved for future encounters.
+- FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. Sovereign also appears in full armour on his remote channel.
 - FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. Patrol variants are drawn from twelve families. The arena support target uses the Sovereign troop.
 - FrameZ uses the existing matte-grey troop. Its named story roster is empty.
 - The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.
@@ -317,8 +321,8 @@ The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` fr
 
 - Existing HQ 05, registration, armour/fittings, crew assignments, practice, Kestrel Valley and all nine world regions remain the foundation. Existing save keys remain unchanged.
 - Local standard core runs by default. Companion needs (energy, boredom, social stimulation) bias familiar activities and persist per pilot. Faction orders use local observations, troop strength and regional needs; strategic convoy travel follows the actual road graph. Distant convoys use compressed time, while displayed troops walk normally. Posted companions keep their assigned station and choose tactical roles within its vicinity.
-- Optional core activation asks permission for a compact (~300 MB) or enhanced (~900 MB) download. The device recommendation checks WebGPU/f16, available storage and approximate device memory. The package and model revisions are fixed in source. The worker can only suggest allowlisted action IDs. No model output can execute code, award currency, alter a save, or enter a deployment assignment.
-- Model inference stays in a worker, one request at a time, at least 12 seconds apart. Low measured FPS, a hidden page, menus and active fighting defer/interrupt inference. An unavailable core falls back to standard gameplay. Model cache can be evicted by the browser. Enhanced inference has not been benchmarked on actual phones.
+- Optional core activation asks permission for a compact (~300 MB) or enhanced (~900 MB) download. The device recommendation checks WebGPU/f16, available storage and approximate device memory. The package and model revisions are fixed in source. Tactical replies are limited to allowlisted action IDs. Vendor replies are display-only text. No model output can execute code, award currency, alter a save, or enter a deployment assignment.
+- Tactical inference stays in a worker, one request at a time, at least 12 seconds apart. Low measured FPS, a hidden page, menus and active fighting defer/interrupt inference. An unavailable core falls back to standard gameplay. Model cache can be evicted by the browser. Enhanced inference has not been benchmarked on actual phones.
 - Build: `cd src && npm ci && npm run build && npm test`. Host the resulting repository on HTTPS. Core model weights are fetched only when a player approves the selected package, not included in the game source or initial page assets.
 
 ### v0.7 — visual FrameXZ core selection

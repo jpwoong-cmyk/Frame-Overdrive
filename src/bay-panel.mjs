@@ -1,3 +1,4 @@
+import {contact} from './vendor-call.mjs'
 import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.mjs'
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
@@ -13,7 +14,7 @@ import {sideGrade01} from './side-arsenal.mjs'
 import {shoulderGrade01} from './shoulder-arsenal.mjs'
 import {profiles} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
-export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced){
+export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced,studio){
  let inventory=stock(pilot)
  const owner=()=>actor?.id??'pilot'
  function bindings(){
@@ -24,15 +25,31 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   return state
  }
  function bind(state){gameStorage().setItem(marketKey(pilot),JSON.stringify(state))}
+ let call=null
+ function disconnect(){call?.close();call=null}
  function shop(){
   page('select','01   /   ARMOURY','Remote vendors')
   button(list,'‹ All Frames',select,'returnList')
+  const back=button(list,'‹ Back to call',()=>{hud.classList.remove('stockOpen');hud.querySelector('.hang')?.focus()},'callBack')
+  const dial=button(list,'Contact Sovereign',()=>choose(dealers[0],true),'dial')
+  let selected
+  function choose(v,force=false){
+   if(selected===v&&!force)return
+   selected=v;disconnect()
+   dial.hidden=true;back.hidden=true
+   if(v.i!==0)return
+   back.hidden=false
+   call=contact(hud,pilot,player,v,studio,reduced,()=>{
+    disconnect();dial.hidden=false;back.hidden=true;dial.focus()
+   })
+  }
   const box=line(list,'','div')
-  showShop(box,pilot,dealers,()=>{
+  showShop(box,pilot,dealers,(bag,sale,item)=>{
+   call?.react(sale,item)
    inventory=stock(pilot)
    const ribbon=hud.querySelector('.ribbon b')
    if(ribbon)ribbon.textContent='HQ 05  /  '+balance(pilot)+' OD'
-  })
+  },choose)
  }
 
  const canFit=next=>!inventory||fits(inventory.counts,[player,...crew.actors.map(a=>a.gear)].map(g=>g===gear?next:g.value))
@@ -45,6 +62,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  let preview=false,stowing=false
  function exit(){
   if(!mode||stowing)return
+  disconnect()
   if(preview&&!reduced.matches&&Object.keys(gear.value).length){
    // Hold the camera and the sockets until the last pixels are gone.
    panel.hidden=true;elapsed=0;stowing=true
@@ -64,6 +82,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  }
  close.onclick=exit
  function page(key,code,title){
+  disconnect()
   panel.dataset.mode=key
   mode=key;elapsed=0;panel.hidden=false
   hud.classList.add('using-bay')
@@ -304,7 +323,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    msg.textContent=a?profiles[a.id].name+(a.drilling?'   /   '+(a.id%2?'Prism laser':'Striker machine gun'):' is approaching the range'):crew.actors.length?'Idle  /  Companions choose when to train.':'Recruit a companion at the crew terminal.'
   }
  }
- return {select,deploy,update,exit,get preview(){return preview},
+ return {select,deploy,update,exit,get call(){return call},get preview(){return preview},
   get dissolve(){return stowing?elapsed/.64:0},get mode(){return mode},get actor(){return actor},get spin(){return spin},
   training(){
    page('train','PRACTICE','Practice lane')
