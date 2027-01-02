@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {modelIndex,shellFor} from './roster.mjs'
 import {paintCrew} from './armour.mjs'
 import {crewGeometry,animateCrew} from './crew-rig.mjs'
 import {sockets} from './fittings.mjs'
@@ -6,7 +7,8 @@ import {liftAt,platform} from './layout.mjs'
 import {bedPose} from './workshop.mjs'
 const blank={},practice={armR:'striker01'},beam={armR:'prism01'}
 const v=T.Vector3
-export function residents(root,body,shadow){
+export function residents(root,body,shadow,studio){
+ const reduced=new Map()
  const parts=body.children.filter(o=>o.isMesh)
  let shared
  function add(a){
@@ -47,6 +49,16 @@ export function residents(root,body,shadow){
   const ground=new T.Mesh(new T.PlaneGeometry(3.6,2.48),new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.98,depthWrite:false}))
   ground.rotation.x=-Math.PI/2;unit.add(ground)
   const rack=sockets(unit,bones,a.armour.slots)
+  const shell=shellFor(a)
+  if(shell&&studio)studio.ensureSet(shell.set===2?2:'infantry').then(()=>{
+   a.factory=parts.map((o,i)=>studio.geometryAt(modelIndex(shell,i)))
+   a.simple=a.factory.map((geo,i)=>{
+    if(geo===parts[i].geometry)return shared[i]
+    if(!reduced.has(geo))reduced.set(geo,crewGeometry(geo))
+    return reduced.get(geo)
+   })
+   plates.forEach((p,i)=>{p.geometry=(a.inspecting?a.factory:a.simple)[i]})
+  }).catch(e=>console.warn('Using Steel until the faction pack loads',e))
   Object.assign(a,{rack,plates,unit,hold,book,pad,bones,eyes,ground,chart,page})
  }
  function update(actors,reduced,selected=null,dissolve=0,lounge=false){
@@ -54,7 +66,7 @@ export function residents(root,body,shadow){
    const fitting=selected===a,close=fitting||lounge&&a.spot?.seat
    // Borrow the original Steel meshes for close inspection only.
    if(a.plates&&!close&&a.inspecting){
-    a.plates.forEach((part,i)=>{part.geometry=shared[i]})
+    a.plates.forEach((part,i)=>{part.geometry=a.simple?.[i]??shared[i]})
     a.inspecting=false
    }
    if((a.post||a.reserve)&&!fitting){
@@ -63,11 +75,20 @@ export function residents(root,body,shadow){
    }
    if(!a.unit)add(a)
    if(close&&!a.inspecting){
-    a.plates.forEach((part,i)=>{part.geometry=parts[i].geometry})
+    a.plates.forEach((part,i)=>{part.geometry=a.factory?.[i]??parts[i].geometry})
     a.inspecting=true
    }
    a.unit.visible=true
    paintCrew(a.plates,a.armour.slots)
+   const tint=shellFor(a)?.color
+   for(let i=1;i<a.plates.length;i++){
+    const u=a.plates[i].material.uniforms
+    if(tint&&a.armour.slots[i-1]===1){
+     const n=parseInt(tint.slice(1),16)
+     u.coat.value.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,2)
+    }
+    u.accent.value=((a.parts?.[i-1]??100)-100)*.0095
+   }
    // A posted unit uses its own rig as a local preview without changing its post.
    const remote=fitting&&(a.post||a.reserve)
    const t=reduced?1.4:a.phase

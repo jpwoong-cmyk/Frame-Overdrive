@@ -1,3 +1,4 @@
+import {moods} from './personality.mjs'
 import {validName,traits} from './recovery.mjs'
 import {validRecord} from './record.mjs'
 import {marketKey} from './economy.mjs'
@@ -17,6 +18,7 @@ const member=n=>Number.isSafeInteger(n)&&n>=0
 const integrity=p=>Array.isArray(p)&&p.length===13&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=100)
 const condition=n=>Number.isInteger(n)&&n>=1&&n<=100
 const roster=x=>Array.isArray(x)&&x.every(a=>object(a)&&member(a.id)&&condition(a.condition)&&
+ (a.shell==null||a.id>=4&&['X','Z'].includes(a.shell))&&(a.mood==null||member(a.mood)&&a.mood<moods.length)&&
  (a.name==null||validName(a.name))&&(a.id<4||a.role!=null)&&(a.role==null||member(a.role)&&a.role<4)&&
  (!a.stats||traits.every(k=>Number.isInteger(a.stats[k])&&a.stats[k]>=85&&a.stats[k]<=115))&&
  (a.parts==null||integrity(a.parts))&&(a.post==null||typeof a.post==='string'&&a.post.length<=64))&&

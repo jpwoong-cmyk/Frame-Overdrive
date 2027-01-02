@@ -1,5 +1,6 @@
 import {saves} from './save-keys.mjs'
 export const repairCost=25
+export const repairPrice=shell=>repairCost+(shell?5:0)
 export function price(id){
  if(id.startsWith('plate-'))return id==='plate-5'?30:20
  return ({colossus01:120,technician01:90,boulder01:75,striker01:40,nova01:65,hail01:80,vanguard01:80})[id]||50
@@ -89,6 +90,8 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
  const same=(l,r)=>JSON.stringify(l)===JSON.stringify(r)
  const crew=saves.crew(id),oldCrew=JSON.parse(previous[crew]||'[]'),nextCrew=JSON.parse(next[crew]||'[]')
  const priorIds=new Set(oldCrew.map(a=>a.id))
+ const shells=new Map(oldCrew.map(a=>[a.id,a.shell??null]))
+ if(nextCrew.some(a=>priorIds.has(a.id)&&(a.shell??null)!==shells.get(a.id)))return false
  if(!order?.repair){
   // Legacy slots 0–3 are the original HQ crew. New IDs require a paid repair.
   if(nextCrew.some(u=>u.id>=4&&!priorIds.has(u.id)))return false
@@ -97,9 +100,9 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
  }
  if(order?.repair){
   const chassis=a.chassis?.find(t=>t.serial===order.repair)
-  if(!chassis||!same(items,old)||delta!==-repairCost||!same(a.slots,b.slots)||!same(a.bought,b.bought))return false
+  if(!chassis||!same(items,old)||delta!==-repairPrice(order.shell)||!same(a.slots,b.slots)||!same(a.bought,b.bought))return false
   const unit=nextCrew.at(-1)
-  return unit?.origin===chassis.origin&&unit.id>=4&&!priorIds.has(unit.id)&&!!unit.name&&!!unit.stats&&!unit.post&&unit.reserve===true&&unit.condition===100&&same(nextCrew.slice(0,-1),oldCrew)&&
+  return unit?.origin===chassis.origin&&(unit.shell??null)===(order.shell??null)&&unit.id>=4&&!priorIds.has(unit.id)&&!!unit.name&&!!unit.stats&&!unit.post&&unit.reserve===true&&unit.condition===100&&same(nextCrew.slice(0,-1),oldCrew)&&
    same(b.chassis,a.chassis.filter(t=>t.serial!==order.repair))
  }
  if(!order){

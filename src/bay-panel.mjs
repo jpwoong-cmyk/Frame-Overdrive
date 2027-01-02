@@ -137,6 +137,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    row.append(choices)
    function apply(post){
     try{
+     if(post&&!Object.keys(a.gear.value).length&&!confirm(label+' has no weapons. A destroyed torso permanently removes this companion. Deploy anyway?'))return
      if(!crew.assign(a,post)){msg.textContent=a.condition<=1?'Repair this Frame before deployment.':'Wait for servicing to finish.';return}
      choices.value=post||'';sync()
      msg.textContent=post?label+' posted to '+post+'.':label+' returned to HQ.'

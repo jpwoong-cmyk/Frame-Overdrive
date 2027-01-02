@@ -1,8 +1,8 @@
-# Frame Overdrive v0.11 · Companion squads and chassis recovery
+# Frame Overdrive v0.12 · Convoy intercept and faction armour
 
 In **Crew**, name your starter and any companions from older saves. Names can be up to 20 letters, numbers, spaces, periods, underscores or dashes. Existing companions keep their personalities, condition, posts, armour and equipment. Numbered labels remain until you choose names.
 
-Each defeated FrameX or FrameZ unit has a **5% chance** to drop a chassis, including allied casualties. Use **G** or **Take** at a nearby beacon. Distant recoveries go straight to HQ. Remaining chassis beacons are collected on mission resolution. In **Repairs**, choose a name and spend **25 OD** to restore a chassis. Its personality and seven stats roll once. Each stat ranges from 85 to 115. New companions start in storage in Steel armour, without weapons.
+Your direct finishing blows have a **5% chance** of dropping a chassis. Companions, drones and other Frames roll **0.5%** on their finishing blows, including allied casualties. Use **G** or **Take** at a nearby beacon. Distant recoveries go straight to HQ. Remaining chassis beacons are collected on mission resolution. In **Repairs**, choose a name and spend **25 OD** to restore a chassis. Its personality and seven stats roll once. Each stat ranges from 85 to 115. New companions start in storage without weapons. Steel costs 25 OD, while FrameX infantry or FrameZ armour costs 30 OD total. Happy, Loofy, Grumpy, Bold, Curious and Caring influence the original hobbies and autonomous combat decisions. Damage darkens individual plates until they are repaired.
 
 Use **Crew → Activate** to fill one of four active slots. **Store** frees a slot. There is no fixed roster count, though the existing cloud save size limit and browser storage still apply. Active companions follow you into World. A disabled active Frame returns for service even if its torso is destroyed. Activate stored casualties before sending them to the service bed.
 
@@ -79,11 +79,13 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 
 ## World missions
 
-The ten-minute clock starts on landing and pauses with the map. After you take a side, one enemy commander appears at a random time between minutes two and eight or at 70 enemy losses, whichever comes first. A late choice can trigger it immediately. Select the marked region to reach the boss. The commander is additional to the 200 troops. Defeat the commander and every opposing troop before time expires. Zero allies, a disabled pilot or timeout ends the mission with no OD. Collected items stay with you on every outcome.
+All three objectives run together. The ten-minute clock starts on landing and pauses with the map and squad orders. After your first hit, open the map, take the highlighted road and stop three runners before the 150-second intercept countdown expires. Follow the cyan marker into the next region to fight the boss. Reach 50 squad defeats, including runners and the boss. If you still need targets, enemy reinforcements arrive six seconds after clearing a settlement. Missing the intercept, losing all allies, pilot disablement and timeout end the operation with no OD. Collected gear stays with you.
+
+Choose an adjacent region to play the final 248 metres of its road. Sprinting takes at least 30 seconds. Push the stick to its outer edge to sprint on touchscreens. Tap the squad silhouettes to command your team. After the jDeaMouse intro the normal game link can stay fullscreen between HQ and World. If the browser requires a gesture, use Enter fullscreen or Play windowed.
 
 Red chevrons around the pilot show nearby hostile counts within 180 metres. Darker red means more contacts. The radar's cyan arrow shows actual movement, including strafing. **B** shows the bearing to a live commander.
 
-Choose one of the nine regions on the map or in the list, then confirm the landing. Each mission begins with 100 FrameX and 100 FrameZ troops. The first faction you damage becomes the enemy. Destroy all of its troops while keeping your allies alive.
+Choose one of the nine regions on the map or in the list, then confirm the landing. Each mission begins with 100 FrameX and 100 FrameZ troops. The first faction you damage becomes the enemy. Only your squad’s kills, including posted and active companions and your drones, count toward the 50.
 
 Open the map with **P** or the radar to pause and travel. Choose the same region again to reach another patrol. The regional counts include moving road patrols. A jump preserves damage and casualties. A win awards one OD coin per surviving allied faction troop, excluding your pilot and companions. Your balance is stored per pilot. **Return to HQ** or **H** ends the mission and takes an active pilot to the shared hangar. Withdrawing, losing your Frame or losing your allies earns no OD. Reopening World starts fresh.
 

@@ -12,7 +12,7 @@ function readRecord({record:r}){
 }
 export function recordFor(id,storage){return readRecord(inventory(id,storage))}
 export function recordResult(id,status,storage){
- if(!id||!['victory','disabled','defeat','timeout'].includes(status))return
+ if(!id||!['victory','disabled','defeat','timeout','escaped'].includes(status))return
  const data=inventory(id,storage),r=readRecord(data)
  if(status==='victory'){r.wins++;r.streak++}
  else{r.losses++;r.streak=0}

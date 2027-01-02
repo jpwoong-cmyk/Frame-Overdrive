@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frame Overdrive v0.11 · Single player</title>
+<title>Frame Overdrive v0.12 · Single player</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -18,9 +18,10 @@
  <div id="region"><div><i></i>FRAME OVERDRIVE</div><strong id="location">Kestrel Valley</strong></div>
  <div id="contacts"><time id="clock">10:00</time> · <span id="friendly">2</span> FRAMEX <small> / </small> FRAMEZ <span id="hostile">2</span></div>
  <div id="compass"></div>
- <button id="radar" aria-label="Open map and fast travel"><canvas width="320" height="320" id="mini"></canvas></button>
+ <button id="radar" aria-label="Open map and choose a road"><canvas width="320" height="320" id="mini"></canvas></button>
  <button id="cargo">SALVAGE <b>00</b></button>
  <div id="readings"></div>
+ <div id="taskLine"><span id="scoreLine"></span><strong id="routeLine"></strong></div>
  <div id="squad" aria-label="Frame integrity and orders"></div>
  <div id="fieldSupport" hidden></div>
  <div id="gun"><div id="thermal" hidden></div><div id="ammoLine"></div><button id="weaponTitle" title="Cycle weapon (E)" aria-label="Cycle weapon"></button><button id="mag" title="Reload (R)" aria-label="Reload"></button></div>
@@ -82,7 +83,7 @@
  <button id="backToField" title="Return to the battle (V)">Return</button>
 </section>
 <dialog id="pause" aria-labelledby="mapTitle">
- <div id="mapHead"><div><div class="brandline"><i></i> FRAME OVERDRIVE &nbsp; / &nbsp; v0.11</div><h2 id="mapTitle">World map</h2></div>
+ <div id="mapHead"><div><div class="brandline"><i></i> FRAME OVERDRIVE &nbsp; / &nbsp; v0.12</div><h2 id="mapTitle">World map</h2></div>
  <div id="menuTools"><button id="graphicsTab" aria-controls="graphicsPanel" aria-expanded="false">Graphics</button>
  <button id="resume">Resume &nbsp; ×</button></div></div>
  <div id="mapLayout">

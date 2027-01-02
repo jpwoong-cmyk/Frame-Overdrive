@@ -106,7 +106,13 @@ export function chart(el,sim,angle){
   }
   for(const a of sim.wildlife?.active||[])if(a.root.visible)circle(c,...point(a.position),4,'#ffdc89')
   const boss=sim.mission?.boss
-  if(boss?.hp){
+  if(sim.route){
+   const escort=sim.troops.find(t=>t.hp&&t.unit?.escort)
+   const [x,y]=point(escort?.position||sim.route.gate)
+   const k=Math.min(1,(u-23)/Math.max(1,Math.hypot(x-u,y-u)))
+   c.fillStyle=escort?'#ffd588':'#7dfffc';c.font='bold 34px Arial'
+   c.fillText(escort?'!':'◆',u+(x-u)*k,u+(y-u)*k+11)
+  }else if(boss?.hp){
    const [x,y]=point(boss),k=Math.min(1,(u-22)/Math.max(1,Math.hypot(x-u,y-u)))
    c.fillStyle='#ff3858';c.fillText('B',u+(x-u)*k,u+(y-u)*k+7)
   }

@@ -235,3 +235,8 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 #base .person>div:first-child{min-width:0;overflow-wrap:anywhere}
 #base .crewActions button+button{background:#243b49;color:white}
 #base #message{color:#ffb076}
+#personnel select{display:block;width:100%;margin-top:8px;padding:10px;background:#0e202a;color:#c4f7ff;border:1px solid #57727d;font:inherit}
+#screenChoice{background:#0c161f;color:#effaff;border:1px solid #46606d;border-top:3px solid #ff7640;padding:26px;width:min(90vw,320px);text-align:center}
+#screenChoice::backdrop{background:#040b11d9}
+#screenChoice div{font:bold 14px monospace;letter-spacing:.16em;margin-bottom:18px}
+#screenChoice button{width:100%;min-height:44px}

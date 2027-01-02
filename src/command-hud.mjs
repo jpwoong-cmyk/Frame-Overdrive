@@ -30,7 +30,7 @@ export function commandHUD(root,sim,posts,notice){
   const options=['Follow',g&&technician(g)?'Focus Repair':'Rush Attack','Defend on Spot','Autonomous','Cancel']
   options.forEach((name,i)=>{
    const btn=document.createElement('button')
-   btn.textContent=(i===4?'Esc':i+1)+'  '+name
+   btn.textContent=matchMedia('(pointer:coarse)').matches?name:(i===4?'Esc':i+1)+'  '+name
    btn.onclick=()=>i===4?cancel():issue(i+1)
    menu.append(btn)
   })
@@ -41,7 +41,7 @@ export function commandHUD(root,sim,posts,notice){
   cancel()
  }
  const normal=full()
- return {cancel,key(n){
+ return {cancel,get pending(){return pending},key(n){
   if(!n||n>5)return false
   if(!pending)select(n)
   else if(n<=4)issue(n)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frame Overdrive v0.11 · HQ 05</title>
+<title>Frame Overdrive v0.12 · HQ 05</title>
 <style>html{background:#000;color:white}a{color:inherit}</style>
 <script>
  // Resolve old bookmarks before loading either 3D scene.
@@ -19,7 +19,7 @@
  }
  // Check only at launch. An old copy of this launcher can find newer bundles.
  async function launch(){
-  let build='dcaae8473630'
+  let build='df12ae06a6eb'
   if(/^https?:$/.test(here.protocol)&&typeof fetch==='function'){
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),3000)
@@ -35,10 +35,20 @@
    finally{clearTimeout(timeout)}
   }
   next.searchParams.set('build',build)
-  location.replace(next.href)
+  if(typeof document==='undefined'||window!==top||!/^https?:$/.test(here.protocol)){
+   location.replace(next.href)
+   return
+  }
+  // Keep the fullscreen host alive through HQ / mission document changes.
+  document.documentElement.dataset.frameHost='game'
+  const view=document.createElement('iframe')
+  view.allow='fullscreen';view.title='Frame Overdrive';view.src=next.href
+  view.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:none;background:black'
+  if(!document.body)await new Promise(resolve=>addEventListener('DOMContentLoaded',resolve,{once:true}))
+  document.body.replaceChildren(view)
  }
  launch()
 </script>
 </head>
-<body><a href="login.html?build=dcaae8473630">Enter Frame Overdrive</a></body>
+<body><a href="login.html?build=df12ae06a6eb">Enter Frame Overdrive</a></body>
 </html>

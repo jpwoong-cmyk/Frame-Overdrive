@@ -21,3 +21,66 @@
  #pause #mapHead{gap:6px}
  #pause #mapRegion{font-size:13px}
 }
+#taskLine{position:absolute;left:var(--gap);top:calc(var(--gap) + 118px);font:700 12px/1.55 monospace;text-shadow:0 1px 4px #081726;color:#fff;background:#081723bc;border-left:2px solid #66edf6;padding:5px 9px;white-space:pre}
+#routeLine{display:block;color:#8ff6ff}
+#field #squad:has(#orders:not([hidden])){transform:none;z-index:12}
+#field #squad #orders{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(322px,92vw);overflow:auto;max-height:94dvh;box-shadow:0 0 0 120vmax #02080fad;gap:5px;padding:12px}
+#field #squad #orders button{min-height:44px;padding:10px 14px;font:700 14px Arial;justify-items:start;align-items:center}
+#field #squad #orders button:last-child{color:#ffa078}
+#arena:has(#orders:not([hidden])) :is(#reticle,#gun,#take,#notice,#drivePad,#shoot,#leap,#aimZ,#dash,#mouseAim,#squad>button,#fieldSupport){visibility:hidden}
+@media (max-width:835px),(pointer:coarse),(max-height:550px){
+ #taskLine{top:109px;font-size:11px;padding:4px 6px}
+ #field #squad>button{width:44px;min-height:48px}
+ #squad svg,#squad button:first-child svg{width:29px}
+ #field #squad small{max-width:40px}
+ #region strong{font-size:clamp(14px,4.2vw,19px);max-width:calc(100vw - 192px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #field #aimZ{min-height:44px}
+ #field #notice{top:30%;max-width:72vw;white-space:pre-line;text-align:center}
+ #field #fieldSupport{top:158px;height:fit-content;max-width:48vw;bottom:auto}
+ #field #cargo{min-height:40px}
+ #field #take{min-height:44px}
+}
+@media (max-width:550px) and (orientation:portrait){
+ #field #squad{left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));gap:4px}
+ #field #gun{bottom:77px;width:170px;right:12px}
+ .fieldmode #arena #drivePad,.fieldmode #arena #shoot,.fieldmode #arena #leap{bottom:141px}
+ .fieldmode #arena #dash,#field #aimZ{bottom:214px}
+ #field #fieldSupport{bottom:78px;top:auto;left:9px;max-width:35vw}
+ #taskLine{font-size:clamp(9px,2.77vw,11px)}
+ #field #cargo{font-size:0;gap:0;width:58px;right:27px}
+ #field #cargo::before{content:'Bag';font-size:10px;letter-spacing:0;margin-right:5px}
+ #field #notice{top:25%}
+ #field #take{top:55%}
+}
+@media (orientation:landscape) and (max-height:550px){
+ #taskLine{top:93px;font-size:10px}
+ #field #squad{bottom:8px;left:calc(50% - 76px);transform:translateX(-50%);gap:2px}
+ #field #gun{left:calc(50% + 46px);right:auto;width:135px;bottom:9px}
+ #field #notice{top:21%;max-width:32vw}
+ #field #fieldSupport{top:136px;max-width:28vw}
+ #field #take{top:58%}
+ #field #gun #mag small{display:none}
+ #field #gun #weaponTitle{max-width:calc(100% - 32px)}
+ #field #squad #orders{grid-template-columns:1fr 1fr}
+ #field #squad #orders :is(b,button:last-child){grid-column:1/-1}
+}
+@media (orientation:landscape) and (max-height:550px) and (max-width:655px){
+ #field #squad{left:calc(50% - 12px);bottom:5px}
+ #field #gun{left:auto;right:153px;top:auto;bottom:69px}
+
+ #field #cargo{top:48px}
+ #field #aimZ{bottom:78px}
+}
+@media (max-width:355px) and (orientation:portrait){
+ #field #radar{width:76px;height:76px}
+ #field #cargo{right:20px;top:104px}
+ #field #region div{font-size:8px;letter-spacing:.08em}
+ #field #contacts,#field #readings{letter-spacing:0}
+ #field #take{top:49%;max-width:50%}
+}
+#field #squad>button{grid-template-rows:auto auto;row-gap:3px}
+#field #squad>button svg{display:block;align-self:center}
+@media (max-width:835px),(pointer:coarse),(max-height:550px){
+ #field #squad>button{height:56px}
+ #field #squad>button svg{height:36px}
+}

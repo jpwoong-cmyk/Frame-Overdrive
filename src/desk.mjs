@@ -1,6 +1,7 @@
+import {moodOf} from './personality.mjs'
 import {profiles,verbs} from './crew.mjs'
 import {label,activate,inventory,validName} from './recovery.mjs'
-import {repairCost} from './economy.mjs'
+import {repairCost,repairPrice} from './economy.mjs'
 import {balance} from './wallet.mjs'
 import {flush} from './cloud.mjs'
 import {condition} from './integrity.mjs'
@@ -47,7 +48,7 @@ export function crewDesk(hud,crew,onChange,go,onRepair,observe,deploy){
   const {pilot,storage,actors}=crew,n=actors.length,active=crew.servicing()
   find('#deskName').textContent=hiring?'Starter companion':service?'Repairs & chassis':'Crew'
   find('#blurb').textContent=hiring?crew.starterLost?'Starter lost on deployment. Recover a chassis in World.':'Name your starter here. Recover more chassis in World.':service?
-   balance(pilot,storage)+' OD · Restore a recovered chassis for '+repairCost+' OD. Existing crew use the service bed.':
+   balance(pilot,storage)+' OD · Restore a recovered chassis for '+repairCost+' OD. FrameX or FrameZ armour adds 5 OD.':
    crew.activeCount()+' / 4 active · Stored Frames stay at HQ. Posted Frames fight independently.'
   const focusId=document.activeElement?.dataset.crew
   list.replaceChildren()
@@ -58,26 +59,35 @@ export function crewDesk(hud,crew,onChange,go,onRepair,observe,deploy){
     const title='Frame'+hull.origin+' · '+hull.serial.slice(0,6)
     const {info,actions}=row(title,hull.parts[4]?'DISABLED':'WRECK',condition(hull.parts)+'% integrity · Traits revealed on activation','#ff985f')
     const read=naming(info,title)
+    const choice=node(info,'select','')
+    choice.setAttribute('aria-label',title+' armour')
+    for(const [value,text] of [['','Steel · 25 OD'],['X','FrameX · 30 OD'],['Z','FrameZ · 30 OD']])choice.add(new Option(text,value))
     const b=button(actions,'Repair · '+repairCost+' OD',async()=>{
      const name=read()
      saving=true;b.disabled=true
      try{
       await flush()
-      const a=activate(pilot,storage,hull.serial,name)
+      const a=activate(pilot,storage,hull.serial,name,Math.random,choice.value||null)
       crew.addRecovered(a);refresh()
       message.textContent=name+' restored. Open Crew to activate.'
       await flush()
      }finally{saving=false;b.disabled=false}
     })
-    b.disabled=balance(pilot,storage)<repairCost
+    choice.onchange=()=>{
+     const price=repairPrice(choice.value)
+     b.textContent='Repair · '+price+' OD'
+     b.disabled=balance(pilot,storage)<price
+    }
+    choice.onchange()
    }
    node(list,'h3','Service bed')
   }
   if(!n&&!hiring&&!crew.starterLost)button(list,'Walk to Recruit',()=>{dialog.close();go('recruit')})
   for(const a of hiring?crew.starterLost?[]:[actors[0]]:actors){
    const id=a?.id??crew.starterId,p=a?.profile??profiles[id],title=a?label(a):'Steel'
-   const {info,actions}=row(title,p.type,hiring?p.intro:status(a),p.color)
-   node(info,'span',(a?.origin?'Frame'+a.origin+' · ':'')+'Condition '+(a?.condition??100)+'%')
+   const {info,actions}=row(title,(a?moodOf(a).name+' · ':'')+p.type,hiring?p.intro:status(a),p.color)
+   if(a&&!service)node(info,'p',moodOf(a).note)
+   node(info,'span',(a?.origin?'Frame'+a.origin+' chassis · '+(a.shell?'Frame'+a.shell:'Steel')+' armour · ':'')+'Condition '+(a?.condition??100)+'%')
    if(a?.stats)node(info,'p',Object.entries(a.stats).map(([k,v])=>k+' '+v).join(' · '))
    if(!service){
     const read=naming(info,title,a?.name)

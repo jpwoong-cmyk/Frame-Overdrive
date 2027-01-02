@@ -1,3 +1,4 @@
+import {crossing} from './crossing.mjs'
 import {locations,climate,districts,shore,channel,routes,EDGE,regionAt} from './world.mjs'
 import {noise,elevation} from './region.mjs'
 const anchors=[[0,0],[-26000,-24800],[0,-31500],[24400,-26000],[-30000,0],[29600,0],[-24600,23800],[0,26300],[25200,24800]]
@@ -90,8 +91,12 @@ export function installAtlas(travel,mission,posts=[]){
   chosen=i;sel.value=String(i)
   const end=mission.result
   sel.disabled=!!end;drop.hidden=!!end
-  drop.disabled=i<0
-  drop.textContent=i<0?'Choose a region':(pilot?'Travel to ':'Land in ')+districts[i]
+  const from=pilot&&regionAt(pilot.x,pilot.z)
+  const road=pilot&&i>=0&&i!==from
+  const convoy=mission.escort
+  const intercept=convoy?.left&&convoy.from===from&&convoy.to===i
+  drop.disabled=i<0||!!(road&&!crossing(mission.roads,from,i))||!!(road&&convoy?.left&&!intercept)
+  drop.textContent=i<0?'Choose a region':(intercept?'Intercept → ':road?'Take road → ':pilot?'Next patrol · ':'Land in ')+districts[i]
   if(end)hint.textContent='Final troop positions'
   else if(i<0)hint.textContent='Select a region on the map or in the list.'
   else{
@@ -100,8 +105,11 @@ export function installAtlas(travel,mission,posts=[]){
    if(mission.boss?.hp&&mission.boss.site.region===i)hint.textContent+=' · Boss active'
    else if(mission.enemy&&!n[mission.enemy])hint.textContent+='  ·  Clear'
   }
+  if(!end&&road)hint.textContent=drop.disabled?(convoy?.left?'Intercept first on the road to '+convoy.name+'.':'Choose a bordering region first.'):'Follow the cyan marker for 248 m to enter '+districts[i]+'. '+(intercept?'Stop all three runners before time runs out.':'')
+  if(!end&&onRoad){drop.disabled=true;drop.textContent='Crossing in progress';hint.textContent='Resume to continue to '+onRoad.name+'.'}
   draw()
  }
+ let onRoad
  sel.onchange=()=>open(Number(sel.value))
  drop.onclick=()=>{if(chosen>=0&&!mission.result)travel(chosen)}
  canvas.onclick=e=>{
@@ -111,13 +119,14 @@ export function installAtlas(travel,mission,posts=[]){
   const X=(x-440)*view.r/440,Z=(z-440)*view.r/440
   if(hit||shore(X,Z)>0)open(hit?.i??regionAt(X,Z))
  }
- return {show(p){
+ return {show(p,route){
+  onRoad=route
   pilot=p
   $('mapPosition').textContent=p?'Current region  /  '+districts[regionAt(p.x,p.z)]:'Landing region'
   districts.forEach((name,i)=>{
    const n=mission.regional(i)
    sel.options[i+1].textContent=(mission.boss?.hp&&mission.boss.site.region===i?'BOSS · ':'')+name+'   ·   X '+n.X+'   /   Z '+n.Z
   })
-  open(-1)
+  open(p&&mission.escort?.left?mission.escort.to:-1)
  }}
 }

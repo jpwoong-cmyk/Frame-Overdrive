@@ -48,7 +48,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const {root,gate,nearWall}=hall
  const brain=core();brain.resume()
  const crew=createCrew(account.id,gameStorage(),Math.random,brain)
- const renderCrew=residents(root,body,shadow)
+ const renderCrew=residents(root,body,shadow,home.studio)
  function crewCount(){
   hall.starterScreen(crew.starterLost?'LOST':crew.actors.length?label(crew.actors[0]):'READY')
   hud.querySelector('.ribbon b').textContent='HQ 05  /  '+balance(account.id)+' OD'

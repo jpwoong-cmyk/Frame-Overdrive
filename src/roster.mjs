@@ -27,6 +27,7 @@ export const factions={
  },
  Z:{story:[],troops:[{role:'infantry',set:2}]}
 }
+export const shellFor=a=>a.shell==='X'?factions.X.troops[a.id%factions.X.troops.length]:a.shell==='Z'?factions.Z.troops[0]:null
 export function patrolMember(round,slot){
  return slot<2?factions.X.troops[((round-1)*2+slot)%families.length]:factions.Z.troops[0]
 }

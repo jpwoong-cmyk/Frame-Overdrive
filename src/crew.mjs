@@ -1,3 +1,4 @@
+import {moodOf} from './personality.mjs'
 import {validName,inventory} from './recovery.mjs'
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
@@ -46,7 +47,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
  const point=b=>spot(b.x,b.z)
  const squash=value=>Math.min(1,Math.max(0,value))
  function save(data){storage.setItem(crewKey(pilot),JSON.stringify(data))}
- function records(){return actors.map(({id,name,role,condition,post,stats,origin,reserve,parts})=>({id,name,role,condition,post,stats,origin,reserve,parts}))}
+ function records(){return actors.map(({id,name,role,condition,post,stats,origin,reserve,parts,shell,mood})=>({id,name,role,condition,post,stats,origin,reserve,parts,shell,mood}))}
  function rename(a,name){
   if(!actors.includes(a)||!validName(name))return false
   const rows=records();rows.find(r=>r.id===a.id).name=name;save(rows);a.name=name;return true
@@ -110,7 +111,9 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
   }
  }
  function choose(a,first=false){
+  const temperament=moodOf(a)
   const prefs={...a.profile.likes,slack:a.profile.likes.slack||2}
+  for(const kind of Object.keys(temperament.likes))prefs[kind]??=2
   const options=berths.filter(b=>prefs[b.kind]&&available(b,a)&&b!==a.spot)
   const needs=a.needs
   const seat=options.find(b=>b.seat)
@@ -120,12 +123,12 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
    const rest=b.kind==='slack',stim=['dance','train','study','read','inspect'].includes(b.kind)
    const utility=rest?1+(100-needs.energy)/16:stim?.35+needs.energy/75+needs.boredom/45:1+needs.social/60
    const weight=rest&&neighbour?1+needs.social/14:1
-   return prefs[b.kind]*utility*weight*(a.spot?.kind===b.kind?.06:1)/options.filter(c=>b.kind===c.kind).length
+   return prefs[b.kind]*(temperament.likes[b.kind]||1)*(neighbour&&rest?temperament.social:1)*utility*weight*(a.spot?.kind===b.kind?.06:1)/options.filter(c=>b.kind===c.kind).length
   })
   const suggestion=a.suggestion;a.suggestion=null
   if(suggestion&&needs.energy>12){const b=options.find(b=>b.kind===suggestion);if(b)return b}
   const kinds=[...new Set(options.map(b=>b.kind))]
-  if(!first&&kinds.length>1)brain?.ask('crew-'+a.id,kinds,{personality:a.profile.type,needs,previous:a.kind,condition:a.condition},choice=>{if(!busy(a))a.suggestion=choice})
+  if(!first&&kinds.length>1)brain?.ask('crew-'+a.id,kinds,{personality:temperament.name+" "+a.profile.type,needs,previous:a.kind,condition:a.condition},choice=>{if(!busy(a))a.suggestion=choice})
   if(first)return options.find(b=>b.kind===Object.keys(prefs)[0])??options.find(b=>b.kind==='read')??options[0]
   let roll=random()*weights.reduce((x,y)=>x+y,0)
   return options.find((b,i)=>(roll-=weights[i])<=0)??options.at(-1)
@@ -134,10 +137,10 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
   if(!b)return
   a.delay=0;a.goal=b;a.route=floor.path(a.position,point(b));a.blocked=0
  }
- function add({id,condition,post=null,role=id,name,stats,origin,reserve=false,parts},arrive){
+ function add({id,condition,post=null,role=id,name,stats,origin,reserve=false,parts,shell,mood},arrive){
   const profile=profiles[role]
   const stored=memory[id]||{},needs=Object.fromEntries(['energy','boredom','social'].map((k,i)=>[k,Number.isFinite(stored[k])?clamp(stored[k],0,100):[80,40,40][i]]))
-  const a={id,role,name,profile,stats,origin,reserve,parts,post,needs,armour:companionKit(pilot,id,profile,storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
+  const a={id,role,name,shell,mood,profile,stats,origin,reserve,parts,post,needs,armour:companionKit(pilot,id,profile,storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
    visits:0,away:0,chat:null,goal:null,spot:null,route:[],wait:0,blocked:0,service:0}
   const b=post||reserve?null:choose(a,true)
   actors.push(a)
@@ -233,7 +236,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
       const data=records();const repaired=data.find(b=>b.id===a.id);repaired.condition=100;delete repaired.parts
       try{save(data);a.parts=null;a.condition=100;a.failed=false;a.wait=.85;a.service=0}catch{a.service=0;a.wait=.1;send(a,choose(a));a.failed=true}
      }
-    }else if((a.wait-=dt)<=0)send(a,choose(a))
+    }else if(a.condition>1&&(a.wait-=dt)<=0)send(a,choose(a))
    }
    const dist=a.position.distanceTo(from)
    a.cycle+=dist/cycleLength

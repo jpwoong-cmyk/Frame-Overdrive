@@ -105,7 +105,8 @@ const fragmentShader=`
  }
  if(coat.w>1.5 && s>=21.)c=mix(c,vec3(.42,.46,.51)*(.39+.87*shade),.32);
  if(s<5.||s>=17.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
- c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
+ if(accent<0.)c=mix(c,vec3(.065,.078,.09)*(.5+shade)+vec3(.44,.11,.025)*edge,-accent);
+ else c=mix(c,vec3(1.,.34,.13),accent*(.23+.44*edge));
  gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),1.);
  }`
 const modelLoads=new Map(),meshOffsets=[]
@@ -156,10 +157,11 @@ function paint(material,v,troop=false){
  u.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,troop?2:1)
 }
 function dress(part,kit,i){
- part.geometry=geometryAt(modelIndex(kit,i))
+ part.geometry=geometryAt(modelIndex(kit.shell||kit,i))
  const player=Array.isArray(kit)
  part.visible=!player||!i||!!kit[i-1]
- paint(part.material,player?kit[i-1]:kit.color,!!kit.color)
+ if(kit.shell?.color&&kit[i-1]===1)paint(part.material,kit.shell.color,true)
+ else paint(part.material,player?kit[i-1]:kit.color,!!kit.color)
 }
 async function load(){
  await Promise.all([ensureSet(1),ensureSet(2),ensureSet('infantry')])
@@ -206,9 +208,10 @@ function combatPose(bones,parts,pads,equipment){
   const {matrices,p,recoil,air}=solve(mode,t,effects,live)
   parts[0].material.uniforms.optics.value.copy(live.eyes)
   names.forEach((name,i)=>bones[i].copy(matrices[name]))
-  for(const part of parts){
+  for(let i=0;i<parts.length;i++){
+   const part=parts[i]
    part.material.uniforms.ghost.value=0
-   part.material.uniforms.accent.value=live.flash||0
+   part.material.uniforms.accent.value=live.flash>.08?live.flash:((live.parts?.[i-1]??100)-100)*.0095
   }
   for(const [index,key] of ['Foot.R','Foot.L'].entries()){
    const foot=p[key],pad=pads[1+index]

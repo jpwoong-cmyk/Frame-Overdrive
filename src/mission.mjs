@@ -1,4 +1,5 @@
 import {full,distantHit,mobility} from './integrity.mjs'
+import {crossing,interception} from './crossing.mjs'
 import {duration} from './operation.mjs'
 import {strategy} from './strategy.mjs'
 import {highways,walkRoad,roadDrop} from './highways.mjs'
@@ -7,7 +8,7 @@ import {locations,districts,regionAt} from './world.mjs'
 const opposite=side=>side==='X'?'Z':'X'
 export const strength=100
 export const streetCapacity=4
-export function campaign(random=Math.random,brain=null,strategic=false){
+export function campaign(random=Math.random,brain=null,strategic=false,operations=false){
  const blocks=locations.map(site=>({site,units:[],visits:0}))
  const regions=districts.map((_,i)=>blocks.filter(b=>b.site.region===i))
  const pick=arr=>arr[Math.floor(random()*arr.length)]
@@ -60,8 +61,29 @@ export function campaign(random=Math.random,brain=null,strategic=false){
  // The commander is additional to the 100 troops and never enters convoy AI.
  let boss=null,remaining=duration
  const arrival=strategic?120+random()*360:Infinity
- function spawn(){
-  const block=pick(pick(regions))
+ let escort=null,kills=0,serial=1200,clearTime=0
+ function credit(u){
+  if(!operations||result||u.hp||u.credited||u.side!==enemy)return
+  u.credited=true
+  kills++
+ }
+ function wave(site,dt){
+  if(!operations||!enemy||result||kills>=50||!site||site.road)return false
+  const block=blocks.find(b=>b.site===site)
+  if(!block||block.units.some(u=>u.hp&&u.side===enemy)){clearTime=0;return false}
+  clearTime+=dt
+  if(clearTime<6)return false
+  clearTime=0
+  const reserved=roads.filter(b=>b.site.target===block).flatMap(b=>b.units).filter(u=>u.hp&&u.side===enemy).length
+  const count=Math.min(50-kills,streetCapacity-reserved)
+  for(let i=0;i<count;i++){
+   block.units.push({id:serial++,side:enemy,hp:222,parts:full(),skin:Math.floor(random()*12),
+    x:site.x-3+i*2,z:site.z-27-random()*5,dir:1,speed:2,wait:0,cool:1})
+  }
+  return count>0
+ }
+ function spawn(region){
+  const block=pick(regions[region]||pick(regions))
   const {site}=block
   boss={site,side:enemy,boss:true,id:101,skin:0,x:site.x,z:site.z-6,
    hp:1450,dir:1,speed:1.8,wait:0,cool:0}
@@ -72,9 +94,15 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   return n
  }
  const alive=tally(blocks)
- function hit(side){
+ function hit(side,region=0){
   if(enemy||result||!['X','Z'].includes(side))return false
   enemy=side
+  if(operations){
+   const route=pick(districts.map((_,i)=>crossing(roads,region,i)).filter(Boolean))
+   escort=interception(route,enemy,full)
+   blocks.push(escort)
+   spawn(route.to)
+  }
   return true
  }
  function landing(region,current,posts=[]){
@@ -84,7 +112,11 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   if(destination)return {site:destination,x:destination.x,z:destination.z+35,yaw:0}
   const matches=u=>u.hp&&(!enemy||enemy===u.side)&&regionAt(u.x,u.z)===region
   const posted=b=>posts.some(g=>g.hp&&g.post===b.site.name)
-  let options=blocks.filter(b=>b.units.some(matches)||(!b.site.road&&b.site.region===region&&posted(b)))
+  let options=blocks.filter(b=>!b.site.objective&&(b.units.some(matches)||(!b.site.road&&b.site.region===region&&posted(b))))
+  if(operations){
+   const towns=options.filter(b=>!b.site.road)
+   options=towns.length?towns:regions[region]
+  }
   if(!options.length)options=regions[region]
   if(options.length>1)options=options.filter(b=>b.site!==current)
   const stationed=options.filter(b=>posted(b)&&!b.visits)
@@ -101,6 +133,7 @@ export function campaign(random=Math.random,brain=null,strategic=false){
  function background(dt,local){
   if(result)return
   if(strategic)remaining=Math.max(0,remaining-dt)
+  if(escort?.left)escort.remaining=Math.max(0,escort.remaining-dt)
   elapsed+=dt
   if(elapsed<.25||result)return
   const step=elapsed
@@ -148,15 +181,20 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   if(!hp)return finish('disabled')
   if(enemy&&!alive[opposite(enemy)]&&!reinforcements)return finish('defeat')
   if(remaining<=1e-7)return finish('timeout')
+  if(operations&&enemy){
+   if(escort.left&&escort.remaining<=0)return finish('escaped')
+   if(!escort.left&&!boss.hp&&kills>=50)return finish('victory')
+   return null
+  }
   if(strategic&&enemy&&!boss&&(duration-remaining>=arrival||alive[enemy]<=30))spawn()
   if(enemy&&!alive[enemy])return boss?.hp?null:finish('victory')
-  if(!alive.X||!alive.Z)return finish('uncommitted')
+  if(!enemy&&(!alive.X||!alive.Z))return finish('uncommitted')
   return null
  }
  function nearby(p,radius){
   for(const b of roads)for(const u of b.units)if(u.hp&&(p.x-u.x)**2+(p.z-u.z)**2<radius*radius)return b.site
  }
- return {blocks,roads,get boss(){return boss},get remaining(){return remaining},orders:command?.orders,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
+ return {blocks,roads,credit,wave,get kills(){return kills},get escort(){return escort},get boss(){return boss},get remaining(){return remaining},orders:command?.orders,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
   regional:i=>tally(blocks,i),get result(){return result},
   get enemy(){return enemy},get ally(){return enemy&&opposite(enemy)}}
 }

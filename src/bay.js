@@ -14,6 +14,27 @@ import {colour,readPaint,infantryStart,infantrySlots,factions,modelIndex} from '
 const library=[],names=Object.keys(skeleton.p),ranges=skeleton.groups
 /*MODEL*/
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
+async function enterScreen(reason){
+ if(!['ended','skipped'].includes(reason))return
+ let host=document
+ try{if(parent.document.documentElement.dataset.frameHost==='game')host=parent.document}catch{}
+ if(!host.fullscreenEnabled||host.fullscreenElement)return
+ const expand=()=>host.documentElement.requestFullscreen({navigationUI:'hide'})
+ if(navigator.userActivation?.isActive){
+  try{await expand();return}catch{}
+ }
+ // Autoplay does not grant fullscreen permission. Offer a deliberate gesture.
+ const box=document.createElement('dialog')
+ box.id='screenChoice'
+ box.innerHTML='<div>FRAME OVERDRIVE</div><button>Enter fullscreen</button><button class="link">Play windowed</button>'
+ document.body.append(box)
+ const [yes,no]=box.querySelectorAll('button')
+ yes.onclick=()=>{expand().catch(()=>{});box.close()}
+ no.onclick=()=>box.close()
+ box.onclose=()=>box.remove()
+ box.showModal()
+}
+window.jDeaMouseBoot?.then(enterScreen)
 async function init(){
  const resetPilot=eraseOldPilots()
  const cloud=cloudMode()

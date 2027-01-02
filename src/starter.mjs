@@ -1,3 +1,4 @@
+import {moods} from './personality.mjs'
 import {saves} from './save-keys.mjs'
 const prefix=saves.hunt
 export function starter(id,s,random=Math.random,outfit=Array(13).fill(1)){
@@ -8,7 +9,7 @@ export function starter(id,s,random=Math.random,outfit=Array(13).fill(1)){
   [prefix(id)]:'1',[prefix(id)+'.salvage']:'[]',
   [saves.paint]:JSON.stringify({outfit,last:outfit}),
   [saves.gear]:JSON.stringify({armR:'striker01'}),
-  [saves.crew(id)]:JSON.stringify([{id:n,condition:100,post:null}]),
+  [saves.crew(id)]:JSON.stringify([{id:n,mood:Math.floor(random()*moods.length),condition:100,post:null}]),
   [saves.colours(id)+'.'+n]:JSON.stringify(Array(13).fill(1)),
   [saves.fittings(id)+'.'+n]:'{}'
  }

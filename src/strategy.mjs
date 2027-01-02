@@ -40,7 +40,7 @@ export function strategy(blocks,roads,random,brain){
  function advance(dt,local){
   clock+=dt
   // Off-screen contacts include road traffic crossing a convoy's route.
-  const live=blocks.filter(b=>b.site!==local).flatMap(b=>b.units.filter(u=>u.hp).map(u=>({u,b})))
+  const live=blocks.filter(b=>b.site!==local&&!b.site.objective).flatMap(b=>b.units.filter(u=>u.hp).map(u=>({u,b})))
   const grid=new Map(),cell=(x,z)=>Math.floor(x/28)+','+Math.floor(z/28)
   for(const e of live){const k=cell(e.u.x,e.u.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(e)}
   const nearby=(u,b)=>{

@@ -50,6 +50,7 @@ export function reserves(posts,mission,random,saveGuard,notice){
    const bot={parts:g.parts,guard:g,max:1000,arms:weapons,hp:g.hp}
    const guns=weapons.filter(m=>m.spec&&!['guard','repair'].includes(m.spec.kind)&&working(bot,m))
    if(guns.length)distantHit(target,Math.round((g.stats?.power||100)*.3),random)
+   if(!target.hp)mission.credit?.(target)
    if(target.hp&&target.parts?.[8]){
     distantHit(bot,15+Math.floor(random()*21),random)
     g.hp=bot.hp;saveGuard(g)

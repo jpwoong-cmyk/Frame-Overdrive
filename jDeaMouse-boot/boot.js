@@ -10,7 +10,9 @@
   try { seen = sessionStorage.getItem(key) === 'seen'; } catch { /* Private browsing */ }
 
   window.jDeaMouseBoot = Promise.resolve('bypassed');
-  if (window !== window.top || motion.matches || (seen && !replay) ||
+  let hostedGame = false;
+  try { hostedGame = window.parent.document.documentElement.dataset.frameHost === 'game'; } catch {}
+  if ((window !== window.top && !hostedGame) || motion.matches || (seen && !replay) ||
       (skipWhen && document.documentElement.matches(skipWhen)) ||
       !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) return;
 
