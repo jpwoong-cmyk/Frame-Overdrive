@@ -64,6 +64,15 @@ const adapter={
   if(k===saves.pilot)return JSON.stringify({id:current.id})
   return current.data[k]??null
  },
+ exchange(entries,order){
+  if(!current||current.dirty)throw failure('unavailable')
+  const data={...current.data,...Object.fromEntries(entries)}
+  if(!validSave(current.id,data)||new TextEncoder().encode(JSON.stringify(data)).length>500000)throw failure('save')
+  const prior=current
+  current={...current,data,sending:data,order,dirty:true}
+  try{persist()}catch(e){current=prior;throw e}
+  schedule(0)
+ },
  setItem(k,v){
   if(!current)throw failure('session')
   if(current.data[k]===v)return
@@ -99,10 +108,10 @@ export function flush(){
    current.sending??=current.data
    persist()
    const {token,sending,revision}=current
-   const result=await request('save',{data:sending,revision},token)
+   const result=await request('save',{data:sending,revision,order:current.order},token)
    if(current?.token!==token)return
    current.dirty=current.data!==sending&&JSON.stringify(current.data)!==JSON.stringify(sending)
-   current.revision=result.revision;delete current.sending
+   current.revision=result.revision;delete current.sending;delete current.order
    persist()
   }
   show(null)

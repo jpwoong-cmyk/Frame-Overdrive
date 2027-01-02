@@ -1,4 +1,10 @@
-# Frame Overdrive v0.9 · Cloud pilots
+# Frame Overdrive v0.10 · Remote vendors
+
+From **HQ → Armoury → Remote vendors**, choose any of the 12 Signature contacts. There are no vendor characters in HQ or the regions. Each offers Basic Grade 01 equipment once per listing per UTC day. Select a spare to sell it after confirmation. Starter gear and pre-update items stay with the crew. The cloud checks the order, inventory and OD cost together before saving.
+
+Weapons from patrols are Basic or Intermediate. The boss guarantees an Intermediate or Rare item even when it is the last enemy. Each new copy has its own roll. Choose a specific weapon in the Armoury or use **Armour → Recovered armour** to reinforce a matching slot. The same copy cannot be used twice. Reinforcement reduces incoming damage by up to 35% and does not repaint the Frame. Previously saved items keep their base values.
+
+## Cloud pilots
 
 [Play Frame Overdrive](https://jpwoong-cmyk.github.io/Frame-Overdrive/). The hosted game opens in **Cloud pilot** mode. Select **Register**, choose a Frame ID and a unique 12–80 character Frame Code, then save the recovery key somewhere safe. **Recover Frame Code** issues a replacement key and invalidates the old one. No email is collected.
 
@@ -16,7 +22,7 @@ The setup SQL in `supabase/frameoverdrive.sql` has already been applied. From `s
 
 New pilots start with a single Striker machine gun on the right forearm and one unarmed Steel companion. All Frames draw from the same inventory. To transfer a weapon, remove it from its current mount in the Armoury, then fit it to another Frame. A paired set or a two-handed Colossus uses one copy. Equip an offensive weapon before leaving HQ.
 
-Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual armour plates. Collect a gold beacon with **G** or **Take**. Recovered equipment goes into the Armoury immediately. Armour plates are stored as spares with their condition. Early withdrawal keeps collected items and pays no mission coins.
+Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual armour plates. Collect a gold beacon with **G** or **Take**. Recovered equipment goes into the Armoury immediately. Armour plates are stored as spares with their condition until fitted. Early withdrawal keeps collected items and pays no mission coins.
 
 Small gold dots on the radar mark neutral mechanical animals along roads. Lock with **Q** and fire with **F**. Hunting one leaves the faction choice open. The first three become autonomous drones for that mission, including duplicates. Offensive drones wait for you to choose an enemy. They follow you across regions and leave when the mission ends.
 
@@ -47,6 +53,10 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 - **World** starts your own mission. Companion deployment is independent.
 
 ## World missions
+
+The ten-minute clock starts on landing and pauses with the map. After you take a side, one enemy commander appears at a random time between minutes two and eight or at 70 enemy losses, whichever comes first. A late choice can trigger it immediately. Select the marked region to reach the boss. The commander is additional to the 200 troops. Defeat the commander and every opposing troop before time expires. Zero allies, a disabled pilot or timeout ends the mission with no OD. Collected items stay with you on every outcome.
+
+Red chevrons around the pilot show nearby hostile counts within 180 metres. Darker red means more contacts. The radar's cyan arrow shows actual movement, including strafing. **B** shows the bearing to a live commander.
 
 Choose one of the nine regions on the map or in the list, then confirm the landing. Each mission begins with 100 FrameX and 100 FrameZ troops. The first faction you damage becomes the enemy. Destroy all of its troops while keeping your allies alive.
 

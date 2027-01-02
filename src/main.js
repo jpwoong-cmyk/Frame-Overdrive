@@ -5,6 +5,7 @@ import {createArena} from './arena.mjs'
 import {fitOpponent,readGear} from './equipment.mjs'
 import {startField} from './field.mjs'
 import {lightRig} from './field-rig.mjs'
+import {applyCopies} from './exchange.mjs'
 import {activePilot,eraseOldPilots} from './save-keys.mjs'
 import {hunting} from './hunt.mjs'
 import {fieldLoad} from './field-loadout.mjs'
@@ -250,6 +251,7 @@ async function boot(){
 
 function startPractice(){
  const player=buildOpponent(outfit,readGear())
+ applyCopies(player.gear,activePilot(gameStorage()))
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  let width,height,pending=false
  function draw(){

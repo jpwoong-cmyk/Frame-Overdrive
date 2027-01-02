@@ -1,3 +1,5 @@
+import {details} from './rolls.mjs'
+import {districts} from './world.mjs'
 import {wildforms} from './wildforms.mjs'
 import {rollDrop} from './hunt.mjs'
 import {guardChoices} from './strategy.mjs'
@@ -20,7 +22,7 @@ import {boostTrail} from './boost-trail.mjs'
 const V=T.Vector3,up=new V(0,1,0),clamp=T.MathUtils.clamp
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export {bootLoad} from './field-loadout.mjs'
-export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],createGuard,saveGuard=()=>{},seed=5709,brain=null,strategic=false}){
+export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],createGuard,saveGuard=()=>{},seed=5709,brain=null,strategic=false,createBoss}){
  npc.forEach(addFieldLOD)
  for(const rig of [player,...npc]){
   rig.cast=fieldShadow()
@@ -57,7 +59,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  const crate=new T.BoxGeometry(.89,.52,.55),shell=new T.MeshStandardMaterial({color:0x687880})
  const gold=paint()
  function equip(obj,rig){
-  obj.rig=rig;setMounts(obj,rig.gear)
+  obj.rig=rig;obj.protection=rig.gear.protection||0;setMounts(obj,rig.gear)
   scene.add(rig.model)
  }
  let me
@@ -68,7 +70,12 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  }
  put(0,0)
  function spawnLoot(b){
-  const drop=strategic?rollDrop(random):null
+  const drop=strategic?rollDrop(random,!!b.unit?.boss):null
+  if(drop&&b.unit?.boss){
+   bag.unshift(drop)
+   if(saveBag()!==false){notice('Boss recovered · '+drop.label+' · '+details(drop));return 'boss'}
+   bag.shift();notice('Storage full · Boss drop could not be saved')
+  }
   if(strategic&&!drop)return false
   const w=drop?.id??b.arms[0].id,p=b.position.clone()
   const weapon=drop?drop.kind==='weapon':random()<.6||!loot.some(t=>t.kind==='weapon')
@@ -83,7 +90,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   halo.position.y=.065;beam.position.y=1.2
   root.add(halo,beam);root.position.copy(p);scene.add(root)
   if(loot.length>=70)erase(0)
-  loot.push({id,condition,label,kind,position:p,root,piece,until:time+100})
+  loot.push({drop,id,condition,label,kind,position:p,root,piece,until:time+100})
  }
  function erase(i){
   const [v]=loot.splice(i,1);scene.remove(v.root)
@@ -102,7 +109,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   if(!t||dist(t.position,me.position)>5.2){notice('Move within 5 m of the gold beacon');return}
   const {id,kind,label,condition}=t
   if(kind==='ammo')for(const m of me.arms){m.ammo=m.cap;m.reloading=0}
-  bag.unshift({id,kind,label,condition})
+  bag.unshift(t.drop||{id,kind,label,condition})
   if(saveBag()===false){bag.shift();notice('Storage full · salvage left on ground');return}
   sound('salvage');notice(label+' recovered  ·  '+condition+'%')
   erase(loot.indexOf(t))
@@ -127,7 +134,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   if(s.intercepted||(b===me&&wildlife?.protectedAt(time)))return
   if(b.wild){
    if(s.shooter===me&&b.hp){
-    const amount=Math.min(b.hp,damage[s.id]||1)
+    const amount=Math.min(b.hp,Math.round((damage[s.id]||1)*(s.spec?.power||1)))
     wildlife.hit(b,amount,time);number(zone,amount,false);mark=time+.15;sound(b.hp?'gun':'salvage')
    }
    return
@@ -149,7 +156,8 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    b.end=time;b.status=zone===b.boxes[1]?'Destroyed':'Disabled'
    b.rig.model.visible=false;b.rig.cast.obj.visible=false
    if(b.guard){notice(b.guard.name+' disabled · Returned to HQ for repairs');return}
-   const dropped=spawnLoot(b)!==false;sound('burst')
+   const outcome=spawnLoot(b),dropped=outcome!==false;sound('burst')
+   if(outcome==='boss')return
    notice('Frame'+b.side+' '+b.status.toLowerCase()+(dropped?'  ·  Salvage marked':''))
   }else if(s.shooter===me)b.engaged=time+7
  }))
@@ -158,6 +166,21 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   FX.forEach(f=>f.clear());visibleRounds.length=0
   for(const link of links.values())link.visible=false
 
+ }
+ let commander
+ function bringBoss(){
+  const unit=mission.boss
+  if(!unit?.hp||site!==unit.site||troops.some(t=>t.unit===unit))return
+  const {x,z,side,hp}=unit
+  if(!commander){
+   commander=createBoss?createBoss(side):null
+   if(!commander)return
+   commander.model.scale.setScalar(1.55)
+   commander.cast=fieldShadow();scene.add(commander.cast.obj)
+  }
+  const b=Object.assign(fighter(x,z),{unit,index:101,line:0,side,heading:0,hp,max:1450,maxHP:1450,
+    status:'Commander',pace:0,engaged:0,nextEvade:time+3,shootAt:time+1.5})
+  b.position.y=ground(x,z);equip(b,commander);commander.model.visible=true;troops.push(b)
  }
  function start(at){
   flush()
@@ -281,7 +304,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const toPlayer=dist(p,me.position)
   b.rig.distance?.(toPlayer)
   if(b.side===mission.enemy&&me.hp&&!safe(me.position.x,me.position.z)&&
-     (toPlayer<25||(b.engaged>time&&toPlayer<82)))other.unshift(me)
+     (toPlayer<(b.unit.boss?55:25)||(b.engaged>time&&toPlayer<82)))other.unshift(me)
   const enemy=other[0]===me?me:closest(other,p)
   const direction=new V(),goal=new V(),wave=Math.sin(time*.78+b.pace)
   let burst=false
@@ -294,7 +317,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    if(aim&&time>=b.shootAt){
     b.lastTarget=goal.clone()
     b.lastTarget.y+=random()*.79-.41
-    b.endBurst=time+.67
+    b.endBurst=time+(b.unit.boss?1.25:.67)
     b.shootAt=time+1.52+random()*1.1
    }
    burst=aim&&b.endBurst>time
@@ -382,7 +405,10 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   for(const b of troops)if(b.unit){
    b.unit.hp=b.hp;b.unit.x=b.position.x;b.unit.z=b.position.z
   }
+  const previous=mission.boss
   mission.check(me.hp)
+  if(!previous&&mission.boss)notice('Boss detected · '+districts[mission.boss.site.region]+' · Open map')
+  bringBoss()
  }
  return {mission,get me(){return me},get site(){return site},get time(){return time},
   get impact(){return impact>time},get marked(){return mark>time},

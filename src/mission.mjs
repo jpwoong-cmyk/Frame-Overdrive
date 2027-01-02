@@ -1,3 +1,4 @@
+import {duration} from './operation.mjs'
 import {strategy} from './strategy.mjs'
 import {highways,walkRoad,roadDrop} from './highways.mjs'
 import {locations,districts,regionAt} from './world.mjs'
@@ -54,6 +55,15 @@ export function campaign(random=Math.random,brain=null,strategic=false){
  blocks.push(...roads)
  const command=strategic?strategy(blocks,roads,random,brain):null
  let enemy=null,result=null,elapsed=0
+ // The commander is additional to the 100 troops and never enters convoy AI.
+ let boss=null,remaining=duration
+ const arrival=strategic?120+random()*360:Infinity
+ function spawn(){
+  const block=pick(pick(regions))
+  const {site}=block
+  boss={site,side:enemy,boss:true,id:101,skin:0,x:site.x,z:site.z-6,
+   hp:1450,dir:1,speed:1.8,wait:0,cool:0}
+ }
  const tally=(group,region)=>{
   const n={X:0,Z:0}
   for(const street of group)for(const u of street.units)if(u.hp>0&&(region===undefined||regionAt(u.x,u.z)===region))n[u.side]++
@@ -67,6 +77,9 @@ export function campaign(random=Math.random,brain=null,strategic=false){
  }
  function landing(region,current,posts=[]){
   if(result||!Number.isInteger(region)||!regions[region])return null
+  // Regional landings stay region-only. A live commander takes priority.
+  const destination=boss?.hp&&boss.site.region===region&&(boss.site!==current||!alive[enemy])?boss.site:null
+  if(destination)return {site:destination,x:destination.x,z:destination.z+35,yaw:0}
   const matches=u=>u.hp&&(!enemy||enemy===u.side)&&regionAt(u.x,u.z)===region
   const posted=b=>posts.some(g=>g.hp&&g.post===b.site.name)
   let options=blocks.filter(b=>b.units.some(matches)||(!b.site.road&&b.site.region===region&&posted(b)))
@@ -84,6 +97,8 @@ export function campaign(random=Math.random,brain=null,strategic=false){
  // No meshes or projectiles for distant streets. Units share position and HP
  // with the detailed simulation, which takes ownership near the pilot.
  function background(dt,local){
+  if(result)return
+  if(strategic)remaining=Math.max(0,remaining-dt)
   elapsed+=dt
   if(elapsed<.25||result)return
   const step=elapsed
@@ -129,14 +144,16 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   for(const b of blocks)for(const u of b.units)if(u.hp>0)alive[u.side]++
   if(!hp)return finish('disabled')
   if(enemy&&!alive[opposite(enemy)])return finish('defeat')
-  if(enemy&&!alive[enemy])return finish('victory')
+  if(remaining<=1e-7)return finish('timeout')
+  if(strategic&&enemy&&!boss&&(duration-remaining>=arrival||alive[enemy]<=30))spawn()
+  if(enemy&&!alive[enemy])return boss?.hp?null:finish('victory')
   if(!alive.X||!alive.Z)return finish('uncommitted')
   return null
  }
  function nearby(p,radius){
   for(const b of roads)for(const u of b.units)if(u.hp&&(p.x-u.x)**2+(p.z-u.z)**2<radius*radius)return b.site
  }
- return {blocks,roads,orders:command?.orders,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
+ return {blocks,roads,get boss(){return boss},get remaining(){return remaining},orders:command?.orders,nearby,alive,hit,landing,check,background,abort:()=>finish('withdrawn'),
   regional:i=>tally(blocks,i),get result(){return result},
   get enemy(){return enemy},get ally(){return enemy&&opposite(enemy)}}
 }

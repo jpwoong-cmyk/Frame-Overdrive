@@ -79,6 +79,8 @@ export function installAtlas(travel,mission,posts=[]){
    label('X '+n.X,u-42,v+36,25,'#89eeff')
    label('Z '+n.Z,u+42,v+36,25,'#ff937c')
   })
+  const boss=mission.boss
+  if(boss?.hp)label('BOSS',sx(boss.x),sz(boss.z)-13,25,'#ff6d82')
   label('N ↑',828,42,28,'white')
   const len=10000*440/view.r
   c.beginPath();c.moveTo(32,835);c.lineTo(32,847);c.lineTo(32+len,847);c.lineTo(32+len,835);line('white',4)
@@ -95,7 +97,8 @@ export function installAtlas(travel,mission,posts=[]){
   else{
    const n=mission.regional(i)
    hint.textContent=districts[i]+'  ·  '+n.X+' FrameX  /  '+n.Z+' FrameZ'
-   if(mission.enemy&&!n[mission.enemy])hint.textContent+='  ·  Clear'
+   if(mission.boss?.hp&&mission.boss.site.region===i)hint.textContent+=' · Boss active'
+   else if(mission.enemy&&!n[mission.enemy])hint.textContent+='  ·  Clear'
   }
   draw()
  }
@@ -113,7 +116,7 @@ export function installAtlas(travel,mission,posts=[]){
   $('mapPosition').textContent=p?'Current region  /  '+districts[regionAt(p.x,p.z)]:'Landing region'
   districts.forEach((name,i)=>{
    const n=mission.regional(i)
-   sel.options[i+1].textContent=name+'   ·   X '+n.X+'   /   Z '+n.Z
+   sel.options[i+1].textContent=(mission.boss?.hp&&mission.boss.site.region===i?'BOSS · ':'')+name+'   ·   X '+n.X+'   /   Z '+n.Z
   })
   open(-1)
  }}

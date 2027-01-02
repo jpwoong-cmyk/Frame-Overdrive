@@ -20,7 +20,8 @@ export function fighter(x,z){
 }
 export function registerHit(attacker,victim,shot){
  if(!attacker.hp||!victim.hp||protectedByDash(victim))return 0
- let raw=damage[shot.id]
+ let raw=Math.round(damage[shot.id]*(shot.spec?.power||1))
+ if(victim.protection)raw=Math.max(1,raw-Math.min(Math.floor(raw*.35),victim.protection))
  const blocked=absorbBoulder(victim,raw);raw-=blocked
  victim.lastBlocked=blocked
  const amount=Math.min(victim.hp,raw)
@@ -38,6 +39,7 @@ export function hitZones(state,model){
  let index=0
  function sphere(point,radius){
   const zone=boxes[index]??={position:new V(),radius}
+  zone.radius=radius*model.scale.x
   zone.position.copy(point).applyMatrix4(model.matrixWorld)
   index++
  }

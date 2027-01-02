@@ -1,4 +1,7 @@
-import {cloudMode} from './cloud.mjs'
+import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.mjs'
+import {balance} from './wallet.mjs'
+import {details} from './rolls.mjs'
+import {cloudMode,gameStorage} from './cloud.mjs'
 import {stock,fits} from './hunt.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
@@ -11,7 +14,27 @@ import {shoulderGrade01} from './shoulder-arsenal.mjs'
 import {profiles} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
 export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced){
- const inventory=stock(pilot)
+ let inventory=stock(pilot)
+ const owner=()=>actor?.id??'pilot'
+ function bindings(){
+  const loads={pilot:player.value}
+  for(const a of crew.actors)loads[a.id]=a.gear.value
+  const state=market(pilot)
+  state.slots=assignments(copies(inventory.items),state,loads)
+  return state
+ }
+ function bind(state){gameStorage().setItem(marketKey(pilot),JSON.stringify(state))}
+ function shop(){
+  page('select','01   /   ARMOURY','Remote vendors')
+  button(list,'‹ All Frames',select,'returnList')
+  const box=line(list,'','div')
+  showShop(box,pilot,dealers,()=>{
+   inventory=stock(pilot)
+   const ribbon=hud.querySelector('.ribbon b')
+   if(ribbon)ribbon.textContent='HQ 05  /  '+balance(pilot)+' OD'
+  })
+ }
+
  const canFit=next=>!inventory||fits(inventory.counts,[player,...crew.actors.map(a=>a.gear)].map(g=>g===gear?next:g.value))
  const panel=document.createElement('aside')
  panel.id='fitPanel';panel.hidden=true;panel.setAttribute('aria-label','Hangar stations')
@@ -136,6 +159,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    line(el,describe((a?a.gear:player).value),'small')
   }
   if(!crew.actors.length)line(list,'Recruited companions will appear here.')
+  if(inventory&&!preview)button(list,'Remote vendors  ·  12 online',shop,'finishFit')
 
  }
  function fit(){
@@ -164,11 +188,32 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    if(painted)return
    painted=true
    if(inventory){
-    const parts=inventory.items.filter(t=>t.kind==='armour')
+    const parts=copies(inventory.items).filter(t=>t.kind==='armour')
     const spares=line(colours,'','details')
     line(spares,'Recovered armour · '+parts.length+' spares','summary')
     if(!parts.length)line(spares,'Collect armour at gold beacons in World.')
-    for(const t of parts)line(spares,t.label+' · '+t.condition+'%','div')
+    for(const t of parts){
+     const row=line(spares,'','div');row.className='fitRow'
+     line(row,t.label+' · '+details(t)+' · '+t.condition+'%','div')
+     if(!t.serial)continue
+     const slot=owner()+'.'+t.id
+     const fitPlate=button(row,'',()=>{
+      const state=bindings()
+      if(state.slots[slot]===t.ref)delete state.slots[slot]
+      else state.slots[slot]=t.ref
+      bind(state);syncPlates()
+     })
+     fitPlate.update=slots=>{
+      const on=slots[slot]===t.ref,used=Object.values(slots).includes(t.ref)
+      fitPlate.textContent=on?'Remove':used?'In use':'Reinforce'
+      fitPlate.disabled=used&&!on
+     }
+    }
+    function syncPlates(){
+     const {slots}=bindings()
+     for(const b of spares.querySelectorAll('button'))b.update(slots)
+    }
+    syncPlates()
    }
    paintEditor(colours,target.slots,null,{prefix:'bay-',allowBare:true,original:target.original,
     commit(next){
@@ -180,22 +225,38 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   for(const [key,label] of catalogue)selectZone.add(new Option(label,key))
   selectZone.value=zone;nav.append(selectZone)
   const rows=document.createElement('div');weapons.append(rows)
+  let fitted={}
   function draw(){
    const [,label,...items]=catalogue.find(a=>a[0]===zone)
    rows.replaceChildren()
    const owned=inventory?items.filter(([id])=>inventory.counts[id]):items
-   for(const [id,title] of owned){
+   const units=inventory?copies(inventory.items):[]
+   for(const [id,title] of owned)for(const copy of inventory?units.filter(t=>t.id===id):[null]){
     const row=document.createElement('div');row.className='fitRow';rows.append(row)
     const info=document.createElement('div');row.append(info)
-    line(info,title+(inventory?' ×'+inventory.counts[id]:''),'strong')
+    line(info,title+(copy?.serial?' · '+(copy.serial.startsWith('shop-')?copy.serial.split('-').slice(1,3).join('/') :copy.serial.slice(-4)):''),'strong')
+    if(copy)line(info,details(copy),'small')
     const item=specs[id],pair=crownPair(id)||zone==='temple'||zone==='shin'
     line(info,id===heavyGun?'Both forearms':item?.type||item?.variant||(pair?'Matched pair':label),'small')
     for(const side of id===heavyGun?['']:sides(zone)){
-     const active=()=>gear.value[id===heavyGun?'armR':zone+side]===id
+     const slot=owner()+'.'+(id===heavyGun?'armR':zone+side)
+     const active=()=>copy?fitted[slot]===copy.ref:gear.value[id===heavyGun?'armR':zone+side]===id
+     const change=()=>{
+      const key=id===heavyGun?'armR':zone+side
+      return !active()&&gear.value[key]===id?{...gear.value}:changeGear(gear.value,zone,id,side)
+     }
      const b=button(row,'',()=>{
-      const next=changeGear(gear.value,zone,id,side)
+      const next=change(),on=active(),previous=gear.value
       if(!canFit(next)){msg.textContent='Already fitted. Remove it from the other mount first.';return}
-      try{gear.save(next)}
+      try{
+       const state=copy&&bindings()
+       gear.save(next)
+       if(copy){
+        if(on)delete state.slots[slot];else state.slots[slot]=copy.ref
+        for(const k of Object.keys(previous))if(!next[k])delete state.slots[owner()+'.'+k]
+        try{bind(state)}catch(e){gear.save(previous);throw e}
+       }
+      }
       catch{msg.textContent='Could not save this change. Check browser storage.';return}
       refresh()
      })
@@ -203,7 +264,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
      b.sync=()=>{
       const on=active()
       b.textContent=side?(on?'✓ ':'')+side:on?'Remove':id===heavyGun?'Fit both':pair?'Fit pair':'Equip'
-      b.disabled=!on&&!canFit(changeGear(gear.value,zone,id,side))
+      b.disabled=!on&&(!canFit(change())||!!copy&&Object.values(fitted).includes(copy.ref))
       if(b.disabled)b.title='All copies fitted. Remove one first.'
       b.setAttribute('aria-pressed',on)
       b.ariaLabel=(on?'Remove ':'Equip ')+title+(side==='L'?' left':side==='R'?' right':'')
@@ -214,6 +275,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    refresh()
   }
   function refresh(){
+   if(inventory)fitted=bindings().slots
    for(const b of rows.querySelectorAll('button'))b.sync()
    summary.textContent=describe(gear.value)
    msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   '+(cloudMode()?'Cloud autosave':'Saved on this device')

@@ -1,3 +1,4 @@
+import {stamp} from './rolls.mjs'
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {catalogue} from './equipment.mjs'
@@ -9,13 +10,13 @@ export {starter} from './starter.mjs'
 const weapons=catalogue.filter(([zone])=>zone!=='shin').flatMap(([, ,...items])=>items)
 const legs=catalogue.find(([zone])=>zone==='shin').slice(2)
 export const armourParts=['Helmet cap','Left temple','Right temple','Jaw','Torso','Left shoulder','Right shoulder','Left forearm','Right forearm','Left knee','Right knee','Left foot','Right foot']
-export function rollDrop(random){
+export function rollDrop(random,boss=false){
  const roll=random()
- if(roll<.4)return null
- const armour=roll<.7,parts=armour?armourParts:roll<.9?weapons:legs
+ if(!boss&&roll<.4)return null
+ const armour=roll<.7&&(!boss||roll>=.4),parts=armour?armourParts:roll<.9?weapons:legs
  const i=Math.floor(random()*parts.length)
  const [id,label]=armour?['plate-'+(i+1),parts[i]]:parts[i]
- return {id,label,kind:armour?'armour':'weapon',condition:Math.round(29+random()*57)}
+ return stamp({id,label,kind:armour?'armour':'weapon',condition:Math.round(29+random()*57)},boss,random)
 }
 export function stock(pilot,s=gameStorage()){
  if(!hunting(pilot,s))return null

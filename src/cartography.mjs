@@ -105,10 +105,20 @@ export function chart(el,sim,angle){
    circle(c,x,z,11,'#0a1619');circle(c,x,z,8,b.guard?'#7ef0ae':b.side==='X'?blue:red)
   }
   for(const a of sim.wildlife?.active||[])if(a.root.visible)circle(c,...point(a.position),4,'#ffdc89')
+  const boss=sim.mission?.boss
+  if(boss?.hp){
+   const [x,y]=point(boss),k=Math.min(1,(u-22)/Math.max(1,Math.hypot(x-u,y-u)))
+   c.fillStyle='#ff3858';c.fillText('B',u+(x-u)*k,u+(y-u)*k+7)
+  }
   for(const t of sim.loot)circle(c,...point(t.position),6,gold)
   const [x,z]=point({x:0,z:34});c.fillStyle='#fff';c.font='bold 24px Arial';c.fillText('H',x,z+8)
  }
  const [x,z]=point(p)
+ const v=sim.me.velocity
+ if(v&&Math.hypot(v.x,v.z)>.25){
+  c.save();c.translate(x,z);c.rotate(Math.atan2(v.x,-v.z)-angle)
+  line(c,0,-18,0,-61,4,blue);line(c,0,-61,-9,-51,4,blue);line(c,0,-61,9,-51,4,blue);c.restore()
+ }
  c.save();c.translate(x,z);
  c.beginPath();c.moveTo(0,-17);c.lineTo(12,13);c.lineTo(0,8);c.lineTo(-12,13);c.closePath()
  c.fillStyle='#fff';c.strokeStyle='#162733';c.lineWidth=3;c.stroke();c.fill();c.restore()

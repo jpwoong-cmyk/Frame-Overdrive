@@ -1,3 +1,4 @@
+import {verifyEconomy} from '../../../src/economy.mjs'
 // The game has its own identity space. No project Auth users or public RPCs.
 import postgres from 'npm:postgres@3.4.7'
 import {initialSave,validSave,paintValid} from '../../../src/cloud-data.mjs'
@@ -50,6 +51,7 @@ async function session(req,body){
  if(body.op==='load')return reply(profile(current))
  if(!Number.isSafeInteger(body.revision)||!validSave(current.frame_id,body.data))return fail('save')
  if(!await allowed('save:'+digest,180))return fail('limit',429)
+ if(Number(current.revision)===body.revision&&!verifyEconomy(current.frame_id,current.snapshot,body.data,body.order))return fail('save')
  // Lost responses and page transitions can send a save twice.
  const [row]=await sql`update frameoverdrive.pilots set
    snapshot=${sql.json(body.data)},revision=revision+1,updated_at=now()

@@ -1,3 +1,4 @@
+import {calibrated} from './rolls.mjs'
 import {dashing,advanceDash} from './dash.mjs'
 import {MathUtils} from 'three'
 import {syncUtilities,poseUtilities} from './utility.mjs'
@@ -46,7 +47,7 @@ export const muzzle=(id,i=0)=>{
  }
 }
 export function magazines(mounts){
- return mounts.filter(m=>profiles[m.id]).map(m=>({...m,spec:profiles[m.id],ready:0,sequence:0,queued:0,heat:0,thermalTime:0,locked:false,chargeUntil:0,charging:false,spunUp:false}))
+ return mounts.filter(m=>profiles[m.id]).map(m=>({...m,spec:calibrated(profiles[m.id],m.copy),ready:0,sequence:0,queued:0,heat:0,thermalTime:0,locked:false,chargeUntil:0,charging:false,spunUp:false}))
 }
 export const isSelected=(key,selected)=>!selected||selected===key||(selected==="capPair"&&(key==="capL"||key==="capR"))||(selected==="templePair"&&(key==="templeL"||key==="templeR"))
 export function trigger(mounts,time,pressed,selected,emit){

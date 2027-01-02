@@ -20,7 +20,7 @@ export function damageUI(destination='Hangar'){
    first.textContent=m.spec.name
    const slot=document.createElement('small')
    slot.textContent=m.label;first.append(slot)
-   for(const num of [damage[m.id],row?.hits||0,row?.total||0])tr.insertCell().textContent=num
+   for(const num of [Math.round(damage[m.id]*(m.spec.power||1)),row?.hits||0,row?.total||0])tr.insertCell().textContent=num
   }
   $('continue').textContent=bot.hp&&state.hp?'Resume':destination
   dialog.showModal()

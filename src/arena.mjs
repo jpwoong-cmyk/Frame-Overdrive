@@ -77,7 +77,7 @@ export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,s
  }
  lockButton.onclick=toggleLock
  function reset(){
-  state=fighter(0,11)
+  state=fighter(0,11);state.mobility=shelf.effects().mobility||1;state.protection=shelf.protection||0
   duel=['duel','still'].includes(practice.value)
   stage.showTargets(practice.value==='targets')
   enemy.model.visible=duel
