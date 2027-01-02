@@ -1,3 +1,4 @@
+import {resolveUpgrade} from '../../../src/upgrades.mjs'
 import {verifyEconomy} from '../../../src/economy.mjs'
 // The game has its own identity space. No project Auth users or public RPCs.
 import postgres from 'npm:postgres@3.4.7'
@@ -49,6 +50,21 @@ async function session(req,body){
  const [current]=await sql`select frame_id,revision,snapshot from frameoverdrive.pilots where session_hash=${digest} and expires_at>now()`
  if(!current)return fail('session',401)
  if(body.op==='load')return reply(profile(current))
+ if(body.op==='upgrade'){
+  if(!await allowed('save:'+digest,180))return fail('limit',429)
+  if(Number(current.revision)!==body.revision)return fail('conflict',409)
+  const result=resolveUpgrade(current.frame_id,current.snapshot,body.order,
+   ()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)
+  if(!result)return fail('upgrade')
+  const next={...current.snapshot,...result.patch}
+  if(!validSave(current.frame_id,next)||bytes.encode(JSON.stringify(next)).length>500000)return fail('save')
+  // Only one attempt can spend this spare at this revision.
+  const [row]=await sql`update frameoverdrive.pilots set
+   snapshot=${sql.json(next)},revision=revision+1,updated_at=now()
+   where session_hash=${digest} and expires_at>now() and revision=${body.revision}
+   returning revision`
+  return row?reply({...result,revision:Number(row.revision)}):fail('conflict',409)
+ }
  if(!Number.isSafeInteger(body.revision)||!validSave(current.frame_id,body.data))return fail('save')
  if(!await allowed('save:'+digest,180))return fail('limit',429)
  if(Number(current.revision)===body.revision&&!verifyEconomy(current.frame_id,current.snapshot,body.data,body.order))return fail('save')
@@ -103,7 +119,7 @@ Deno.serve(async req=>{
  if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return fail('content',415)
  try{
   const body=await readBody(req)
-  if(['save','load','logout'].includes(body?.op))return await session(req,body)
+  if(['save','load','logout','upgrade'].includes(body?.op))return await session(req,body)
   if(['register','login','recover'].includes(body?.op))return await account(req,body)
   return fail('request')
  }catch(error){

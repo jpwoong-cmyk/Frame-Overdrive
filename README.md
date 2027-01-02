@@ -1,4 +1,10 @@
-# Frame Overdrive v0.13.1 · Faction bosses and Frame viewer
+# Frame Overdrive v0.14 · Weapon upgrades
+
+In **HQ → Armoury → Weapons**, select **Upgrade** on the copy you want to keep. Choose one unequipped spare of the same model. Any rarity works. The spare is consumed even on failure. Upgrades cost no OD. Each level adds 5% of the original rolled damage, utility capacity or foreleg effect, up to 50% at +10. Rarity, condition and Grade 01 stay separate.
+
++1 through +4 are guaranteed. Attempts at +5 through +10 have a 5%, 10%, 15%, 20%, 25% and 30% chance of permanently destroying the target, respectively. The original starter Striker resets to +0 instead and can never be spent as a spare. Other Strikers can break permanently. Cloud attempts resolve in the Frame Overdrive function against the current save revision.
+
+## Faction bosses and Frame viewer
 
 Press **F8** at login or in HQ to open the temporary 3D viewer. Switch collections to see the bosses, troops, vendors and starting Steel armour. Drag or use the arrow keys to rotate, scroll to zoom and press **F8** or **Esc** to return. Previewing a suit leaves your inventory and equipment unchanged.
 

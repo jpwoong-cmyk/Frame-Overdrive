@@ -86,6 +86,7 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
  const wallet=saves.wallet(id),bag=saves.hunt(id)+'.salvage',key=marketKey(id)
  const old=JSON.parse(previous[bag]),items=JSON.parse(next[bag])
  const a=JSON.parse(previous[key]||'{"slots":{},"bought":[]}'),b=JSON.parse(next[key]||'{"slots":{},"bought":[]}')
+ if((a.starterLevel??0)!==(b.starterLevel??0))return false
  const cash=Number(previous[wallet]||0),delta=Number(next[wallet]||0)-cash
  const same=(l,r)=>JSON.stringify(l)===JSON.stringify(r)
  const crew=saves.crew(id),oldCrew=JSON.parse(previous[crew]||'[]'),nextCrew=JSON.parse(next[crew]||'[]')
@@ -109,7 +110,7 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
   // Combat remains single-player. A victory can pay at most 100 survivors.
   if(delta<0||delta>100||!same(a.bought,b.bought))return false
   const count=items.length-old.length
-  return count>=0&&same(items.slice(count),old)&&items.slice(0,count).every(t=>!t.serial?.startsWith('shop-'))
+  return count>=0&&same(items.slice(count),old)&&items.slice(0,count).every(t=>!t.level&&!t.serial?.startsWith('shop-'))
  }
  if(typeof order.serial!=='string'||!same(a.slots,b.slots))return false
  if(order.sell===true){
@@ -118,7 +119,7 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
     delta===resale(t)&&same(items,old.filter(v=>v!==t))
  }
  const t=items[0]
- if(!t||t.serial!==order.serial||!same(items.slice(1),old))return false
+ if(!t||t.level||t.serial!==order.serial||!same(items.slice(1),old))return false
  const [,day,i]=t.serial.split('-')
  if(!Number.isInteger(+i)||!ids[+i]?.includes(t.id)||t.serial!=='shop-'+day+'-'+Number(i)+'-'+t.id)return false
  if(+day>Math.floor(now/86400000)+1||+day<Math.floor(now/86400000)-1)return false

@@ -23,39 +23,16 @@ export const dealers=factions.X.story.map((a,i)=>{
 export function market(id,s=gameStorage()){
  return JSON.parse(s.getItem(marketKey(id))||'{"slots":{},"bought":[]}')
 }
-// Preserve the order of old, unnumbered items as new salvage is prepended.
-export function copies(items){
- const old=[{id:'striker01',label:'Striker',kind:'weapon',ref:'starter',condition:100}]
- for(const t of items.slice().reverse())old.push({...t,ref:t.serial||'legacy-'+old.length})
- return old
-}
-export function assignments(items,state,loads){
- const slots={},taken=new Set(),todo=[]
- for(const [owner,load] of Object.entries(loads))for(const [mount,id] of Object.entries(load)){
-  if(mount==='armL'&&id==='colossus01')continue
-  todo.push([owner+'.'+mount,id])
- }
- for(const [slot,ref] of Object.entries(state.slots)){
-  const t=items.find(v=>v.ref===ref)
-  if(!t||taken.has(ref))continue
-  if(t.kind==='armour'?/^(pilot|[0-9]+)\./.test(slot)&&slot.split('.')[1]===t.id:todo.some(([k,id])=>slot===k&&id===t.id)){
-   slots[slot]=ref;taken.add(ref)
-  }
- }
- for(const [slot,id] of todo)if(!slots[slot]){
-  const t=items.find(v=>v.id===id&&!taken.has(v.ref))
-  if(t){slots[slot]=t.ref;taken.add(t.ref)}
- }
- return slots
-}
+import {copies,assignments,factor,level} from './upgrades.mjs'
+export {copies,assignments}
 export function tuning(id,owner='pilot',s=gameStorage()){
  if(!id)return {}
- const {slots}=market(id,s),items=JSON.parse(s.getItem(stash(id,s))||'[]')
+ const state=market(id,s),{slots}=state,items=copies(JSON.parse(s.getItem(stash(id,s))||'[]'),state)
  const result={protection:0}
  for(const [slot,ref] of Object.entries(slots)){
   const [who,key]=slot.split('.')
   if(who!==String(owner))continue
-  const t=items.find(v=>v.serial===ref)
+  const t=items.find(v=>v.ref===ref)
   if(!t)continue
   if(t.kind==='armour')result.protection+=bonus(t).protection||0
   else result[key]=t
@@ -98,6 +75,7 @@ export function applyCopies(gear,id,owner){
  if(load.shin)gear.effects=()=>{
   const state=effects()
   state.mobility=(state.mobility||1)*(1+(bonus(load.shin).mobility||0)/100)
+  if(state[load.shin.id])state[load.shin.id]*=factor(load.shin)
   return state
  }
 }
@@ -127,9 +105,9 @@ export function showShop(box,pilot,vendors,changed,selectedVendor=()=>{}){
   status.setAttribute('role','status')
   if(!v)return
   function row(t,sell){
-   const cost=sell?resale(t):price(t.id)
-   const b=add('button',(sell?'Sell ':'Buy ')+t.label+' · '+cost+' OD',async()=>{
-    if(sell&&!confirm('Sell '+t.label+' for '+cost+' OD?'))return
+   const cost=sell?resale(t):price(t.id),name=t.label+(level(t)?' +'+level(t):'')
+   const b=add('button',(sell?'Sell ':'Buy ')+name+' · '+cost+' OD',async()=>{
+    if(sell&&!confirm('Sell '+name+' for '+cost+' OD?'))return
     try{
      box.inert=true
      if(cloudMode()){

@@ -2,7 +2,8 @@ import {contact} from './vendor-call.mjs'
 import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.mjs'
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
-import {cloudMode,gameStorage} from './cloud.mjs'
+import {level,risks,effect} from './upgrades.mjs'
+import {cloudMode,gameStorage,upgradeWeapon} from './cloud.mjs'
 import {stock,fits,legacyStock,stash} from './hunt.mjs'
 import {wear,repaint,fittedPlates,loadPlates,donorFinish} from './plate-style.mjs'
 import {paintEditor} from './paint.mjs'
@@ -296,17 +297,89 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   for(const [key,label] of catalogue)selectZone.add(new Option(label,key))
   selectZone.value=zone;nav.append(selectZone)
   const rows=document.createElement('div');weapons.append(rows)
+  const refName=t=>t.ref==='starter'?'Starter':t.serial?.startsWith('shop-')?'Shop '+t.serial.split('-').slice(1,3).join('/') :t.serial?'#'+t.serial.slice(-6):t.ref
+  function upgrade(copy,title,units){
+   const from=level(copy),to=from+1,risk=risks[to],starter=copy.ref==='starter'
+   const slots=bindings().slots,worn=new Set(Object.values(slots))
+   const spares=units.filter(t=>t.kind==='weapon'&&t.id===copy.id&&t!==copy&&t.ref!=='starter'&&!worn.has(t.ref))
+    .sort((a,b)=>level(a)-level(b)||(a.tier||0)-(b.tier||0)||a.condition-b.condition)
+   const dialog=document.createElement('dialog')
+   dialog.id='upgradeWeapon';dialog.setAttribute('aria-labelledby','upgradeTitle')
+   document.body.append(dialog)
+   dialog.onclose=()=>dialog.remove()
+   dialog.onkeydown=e=>e.stopPropagation()
+   line(dialog,'ARMOURY   /   '+refName(copy),'b')
+   line(dialog,title+' +'+from+' → +'+to,'h2').id='upgradeTitle'
+   line(dialog,details(copy)+' · '+copy.condition+'% condition')
+   line(dialog,'On success  ·  '+effect(copy.id)+' bonus +'+from*5+'% → +'+to*5+'%','strong')
+   const slot=Object.keys(slots).find(k=>slots[k]===copy.ref)
+   if(slot){
+    const [who,key]=slot.split('.'),a=crew.actors.find(x=>String(x.id)===who)
+    line(dialog,'Fitted to '+(who==='pilot'?pilot:a?callsign(a):'companion #'+who)+' · '+(copy.id===heavyGun?'Both arms':mounts[key.replace(/[LR]$/,'')]+(key.match(/[LR]$/)?' '+key.at(-1):'')))
+   }
+   const label=line(dialog,'Cost  ·  1 spare '+title+' on every attempt','label')
+   const select=document.createElement('select')
+   if(spares.length){
+    label.append(select)
+    for(const t of spares)select.add(new Option(refName(t)+'  +'+level(t)+' · '+details(t)+' · '+t.condition+'% condition',t.ref))
+   }else line(dialog,'No spare available. Find another '+title+' or unequip a duplicate first. The starter is protected.')
+   const warning=line(dialog,'')
+   warning.className='odds'
+   const status=line(dialog,'');status.setAttribute('role','status')
+   const buttons=line(dialog,'','div')
+   const cancel=button(buttons,spares.length?'Cancel':'Close',()=>dialog.close())
+   const submit=button(buttons,'Confirm +'+to,async()=>{
+    const spare=spares[select.selectedIndex]
+    if(!spare||submit.disabled)return
+    submit.disabled=select.disabled=cancel.disabled=true
+    status.textContent='Upgrading…'
+    let result
+    try{
+     result=await upgradeWeapon(pilot,{id:copy.id,target:copy.ref,level:from,spare:spare.ref,spareLevel:level(spare)})
+    }catch(e){
+     status.textContent=e.message
+     cancel.disabled=false;cancel.textContent='Close'
+     return
+    }
+    if(result.broken&&!starter){
+     player.reload()
+     for(const a of crew.actors)a.gear.reload()
+    }
+    inventory=stock(pilot)
+    refreshWall(inventory.counts)
+    draw()
+    const message=result.broken?(starter?'Starter Striker broke and reset to +0.':title+' +'+from+' was destroyed.'):title+' upgraded to +'+to+'.'
+    dialog.replaceChildren()
+    line(dialog,message,'h2').id='upgradeTitle'
+    line(dialog,refName(spare)+' consumed. '+(result.broken?'':'Your '+effect(copy.id)+' bonus is now +'+to*5+'%.'))
+    button(dialog,'Done',()=>dialog.close()).focus()
+   })
+   submit.hidden=!spares.length
+   dialog.oncancel=e=>{if(cancel.disabled)e.preventDefault()}
+   function odds(){
+    const spare=spares[select.selectedIndex]
+    warning.textContent=(100-risk)+'% success · '+risk+'% break. '+(risk?(starter?'If it breaks, the starter resets to +0.':'If it breaks, this weapon is permanently destroyed.'):'Guaranteed upgrade.')
+    if(spare)warning.textContent+=' '+refName(spare)+' +'+level(spare)+' will be permanently consumed either way.'
+   }
+   select.onchange=odds;odds()
+   dialog.showModal();cancel.focus({preventScroll:true})
+  }
   let fitted={}
   function draw(){
    const [,label,...items]=catalogue.find(a=>a[0]===zone)
    rows.replaceChildren()
    const owned=items.filter(([id])=>(inventory?.counts??legacy)[id]>0)
-   const units=inventory?copies(inventory.items):[]
+   const units=inventory?copies(inventory.items,market(pilot)):[]
    for(const [id,title] of owned)for(const copy of inventory?units.filter(t=>t.id===id):[null]){
     const row=document.createElement('div');row.className='fitRow';rows.append(row)
     const info=document.createElement('div');row.append(info)
-    line(info,title+(copy?.serial?' · '+(copy.serial.startsWith('shop-')?copy.serial.split('-').slice(1,3).join('/') :copy.serial.slice(-4)):''),'strong')
-    if(copy)line(info,details(copy),'small')
+    line(info,title+(copy?' +'+level(copy):''),'strong')
+    if(copy){
+     line(info,refName(copy)+' · '+details(copy),'small')
+     if(level(copy))line(info,'+'+level(copy)*5+'% '+effect(id),'small')
+     if(level(copy)===10)line(info,'Maximum upgrade','small')
+     else button(info,'Upgrade',()=>upgrade(copy,title,units),'upgrade').ariaLabel='Upgrade '+title+' +'+level(copy)+' '+refName(copy)
+    }
     const item=specs[id],pair=crownPair(id)||zone==='temple'||zone==='shin'
     line(info,id===heavyGun?'Both forearms':item?.type||item?.variant||(pair?'Matched pair':label),'small')
     for(const side of id===heavyGun?['']:sides(zone)){
@@ -349,7 +422,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   }
   function refresh(){
    if(inventory)fitted=bindings().slots
-   for(const b of rows.querySelectorAll('button'))b.sync()
+   for(const b of rows.querySelectorAll('button[data-weapon]'))b.sync()
    summary.textContent=describe(gear.value)
    msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   '+(cloudMode()?'Cloud autosave':'Saved on this device')
   }

@@ -1,3 +1,4 @@
+import {readInventory,resolveUpgrade} from './upgrades.mjs'
 import {saves} from './save-keys.mjs'
 import {validSave} from './cloud-data.mjs'
 import {page} from './pages.mjs'
@@ -13,6 +14,7 @@ const messages={
  taken:'That Frame ID is taken. Choose another or activate it.',
  limit:'Too many attempts. Wait five minutes and try again.',
  session:'Session ended. Activate again.',conflict:'Another tab has a newer save.',
+ upgrade:'Inventory changed. Reopen the Armoury and check both copies.',
  save:'Could not save this loadout.',request:'Save too large or invalid.',
  unavailable:'Cloud unavailable. Check your connection and retry.'
 }
@@ -65,7 +67,7 @@ const adapter={
   return current.data[k]??null
  },
  exchange(entries,order){
-  if(!current||current.dirty)throw failure('unavailable')
+  if(pending||!current||current.dirty)throw failure('unavailable')
   const data={...current.data,...Object.fromEntries(entries)}
   if(!validSave(current.id,data)||new TextEncoder().encode(JSON.stringify(data)).length>500000)throw failure('save')
   const prior=current
@@ -159,4 +161,53 @@ if(hosted){
  window.addEventListener('online',sync)
  window.addEventListener('pagehide',sync)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()})
+}
+
+export async function upgradeWeapon(id,order){
+ if(!cloudMode()){
+  const storage=gameStorage(),before=readInventory(id,storage)
+  const result=resolveUpgrade(id,before,order)
+  if(!result)throw failure('upgrade')
+  const written=[]
+  try{
+   for(const [k,v] of Object.entries(result.patch)){storage.setItem(k,v);written.push(k)}
+  }catch{
+   for(const k of written.reverse())before[k]==null?storage.removeItem(k):storage.setItem(k,before[k])
+   throw failure('save')
+  }
+  return result
+ }
+ await flush()
+ if(current?.id!==id)throw failure('session')
+ if(pending||current.dirty)throw failure('conflict')
+ const {revision,token,data}=current
+ pending=(async()=>{
+  let result
+  try{result=await request('upgrade',{revision,order},token)}
+  catch(e){
+   if(e.reason!=='unavailable')throw e
+   // A lost reply might already have spent the spare. Check, never reroll.
+   const saved=await request('load',{},token)
+   if(saved.revision===revision)throw e
+   if(saved.revision===revision+1){
+    for(const roll of [0,.999]){
+     const candidate=resolveUpgrade(id,data,order,()=>roll)
+     if(candidate&&Object.entries({...data,...candidate.patch}).every(([k,v])=>saved.data[k]===v)
+       &&Object.keys(data).every(k=>k in saved.data)&&Object.keys(saved.data).length===Object.keys({...data,...candidate.patch}).length){
+      result={...candidate,revision:saved.revision};break
+     }
+    }
+   }
+   if(!result)throw failure('conflict')
+  }
+  if(current?.token!==token)throw failure('session')
+  current.data={...current.data,...result.patch}
+  current.revision=result.revision
+  persist()
+  return result
+ })().catch(e=>{
+  if(['session','conflict'].includes(e.reason))show(e)
+  throw e
+ }).finally(()=>{pending=null;if(current?.dirty)schedule(900)})
+ return pending
 }

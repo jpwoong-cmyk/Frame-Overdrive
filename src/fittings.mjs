@@ -26,7 +26,9 @@ export function loadout(pilot,id=null,storage=gameStorage()){
    if(items.some(([k])=>k===saved[zone+s]))load[zone+s]=saved[zone+s]
   if(load.armL===heavyGun||load.armR===heavyGun)load.armL=load.armR=heavyGun
  }
- return {get value(){return load},save(next){
+ return {get value(){return load},reload(){
+  load=id===null?readGear():JSON.parse(storage.getItem(key)||'{}')
+ },save(next){
   if(id===null){if(!rememberGear(next))throw Error('No storage')}
   else storage.setItem(key,JSON.stringify(next))
   load=next

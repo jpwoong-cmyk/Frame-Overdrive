@@ -1,3 +1,4 @@
+import {factor,level} from './upgrades.mjs'
 // A copy's serial seeds its roll. Never read multipliers directly from a save.
 export const rarity=['Basic','Intermediate','Rare']
 export function stamp(item,boss=false,random=Math.random){
@@ -22,9 +23,9 @@ export function bonus(t){
 }
 export const details=t=>rarity[t.tier||0]+' · '+(Object.entries(bonus(t)).map(([k,n])=>'+'+n+(k==='protection'?' HP reduction':'% '+(k==='rate'?'fire rate':k))).join(' · ')||'Standard')
 export function calibrated(spec,t){
- if(!t?.serial)return spec
- const b=bonus(t),out={...spec,power:1+(b.power||0)/100}
- if(b.capacity)out.capacity=Math.round(spec.capacity*(1+b.capacity/100))
+ if(!t?.serial&&!level(t))return spec
+ const b=bonus(t),out={...spec,power:(1+(b.power||0)/100)*factor(t)}
+ if(['technician01','boulder01'].includes(t.id))out.capacity=Math.round(spec.capacity*(1+(b.capacity||0)/100)*factor(t))
  if(b.rate)out.period/=1+b.rate/100
  if(b.range)out.range*=1+b.range/100
  if(b.velocity)out.speed*=1+b.velocity/100

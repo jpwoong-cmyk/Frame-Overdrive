@@ -25,11 +25,13 @@ const roster=x=>Array.isArray(x)&&x.every(a=>object(a)&&member(a.id)&&condition(
  new Set(x.map(a=>a.id)).size===x.length&&x.filter(a=>!a.reserve&&!a.post).length<=4
 const needs=x=>object(x)&&Object.entries(x).every(([k,v])=>/^[0-9]+$/.test(k)&&object(v)&&['energy','boredom','social'].every(n=>Number.isFinite(v[n])&&v[n]>=0&&v[n]<=100))
 const serial=s=>typeof s==='string'&&/^(?:[0-9a-f-]{36}|shop-\d{4,7}-\d{1,2}-[a-z0-9-]{1,40})$/.test(s)
-const market=m=>object(m)&&(m.nextId==null||member(m.nextId)&&m.nextId>=4)&&(m.starterLost==null||typeof m.starterLost==="boolean")&&(m.chassis==null||Array.isArray(m.chassis)&&m.chassis.every(t=>object(t)&&serial(t.serial)&&['X','Z'].includes(t.origin)&&integrity(t.parts)))&&(m.record===undefined||validRecord(m.record))&&object(m.slots)&&Array.isArray(m.bought)&&m.bought.length<=64&&m.bought.every(serial)&&
+import {validLevel} from './upgrades.mjs'
+const market=m=>object(m)&&(m.starterLevel===undefined||validLevel(m.starterLevel))&&(m.nextId==null||member(m.nextId)&&m.nextId>=4)&&(m.starterLost==null||typeof m.starterLost==="boolean")&&(m.chassis==null||Array.isArray(m.chassis)&&m.chassis.every(t=>object(t)&&serial(t.serial)&&['X','Z'].includes(t.origin)&&integrity(t.parts)))&&(m.record===undefined||validRecord(m.record))&&object(m.slots)&&Array.isArray(m.bought)&&m.bought.length<=64&&m.bought.every(serial)&&
  new Set(Object.values(m.slots)).size===Object.keys(m.slots).length&&Object.entries(m.slots).every(([k,v])=>
  /^(pilot|[0-9]+)\.(arm[LR]|shoulder[LR]|cap|temple|core|shin|plate-([1-9]|1[0-3]))$/.test(k)&&
  (serial(v)||v==='starter'||typeof v==='string'&&/^legacy-\d+$/.test(v)))
 const bag=x=>Array.isArray(x)&&x.every(a=>object(a)&&['weapon','armour'].includes(a.kind)&&typeof a.id==='string'&&/^[a-z0-9-]{1,40}$/.test(a.id)&&typeof a.label==='string'&&a.label.length<=64&&condition(a.condition)&&
+ (a.level===undefined||a.kind==='weapon'&&validLevel(a.level))&&
  (a.serial===undefined?a.tier===undefined:serial(a.serial)&&[0,1,2].includes(a.tier)))&&
  new Set(x.filter(t=>t.serial).map(t=>t.serial)).size===x.filter(t=>t.serial).length
 
