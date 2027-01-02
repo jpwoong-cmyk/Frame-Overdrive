@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lights,goldLight,muzzleLight} from './weapon-fx.mjs'
 import {colours} from './equipment.mjs'
 import {stepShots} from './range.mjs'
 const V=T.Vector3,Z=new V(0,0,1)
@@ -47,7 +48,15 @@ export function effects(scene,onHit){
   return m
  }
  function spawn(s){
-  const c=colours[s.id],kind=s.spec.kind
+  const c=s.rank>=5&&lights[s.id]||colours[s.id],kind=s.spec.kind
+  if(muzzleLight(s)){
+   const ring=take('ring',goldLight,.93)
+   ring.position.copy(s.from)
+   ring.quaternion.setFromUnitVectors(Z,s.to.clone().sub(s.from).normalize())
+   ring.scale.setScalar(.094+s.spec.kick*.22)
+   mark(ring,.16,2.6)
+   glow(s.from,goldLight,.52,.16)
+  }
   s.colour=c;s.nodes=[];shots.push(s)
   if(kind!=='spread')glow(s.from,c,.76,.125)
   mark(blob(s.from,.11+s.spec.kick*.19,c),.105,.1)

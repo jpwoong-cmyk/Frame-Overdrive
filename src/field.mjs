@@ -128,7 +128,7 @@ export async function startField({canvas,renderer,load,rig,name}){
    fitRight(saved,id);rememberGear(saved)
    scene.remove(player.model)
    player.model.traverse(m=>{if(m.material)m.material.dispose()})
-   Object.assign(player,rig(null,load));scene.add(player.model)
+   Object.assign(player,rig(null,load));applyCopies(player.gear,pilot);scene.add(player.model)
    return player.gear
   },seed:Math.floor(Math.random()*4294967295)})
  const mission=sim.mission,settle=payout(pilot)

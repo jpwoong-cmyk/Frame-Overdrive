@@ -1,4 +1,8 @@
-# Frame Overdrive v0.15 · Armour and weapon upgrades
+# Frame Overdrive v0.16 · Weapon effects
+
+Equipped weapon copies light up in the Armoury, Training and World. +5 adds coloured circuits, +6 a slow pulse, +7 travelling energy, +8 sparks, +9 arcs and a soft glow, and +10 gold traces and a muzzle ring. The energy gets brighter as the weapon charges or fires. Support tools respond to use and foreleg sets to movement or recoil. Mobile uses fewer sparks and shorter arc meshes. Reduced motion keeps the coloured markings and removes the travelling animation, particles and extra muzzle effects. These effects do not change stats or saves.
+
+## Armour and weapon upgrades
 
 In **HQ → Armoury**, choose your FRAME or a companion. Open **Armour** and select **Upgrade** on a recovered or purchased plate. Each of the 13 slots uses one unequipped spare for that exact part and side. The donor and rarity can differ. The confirmation identifies the copy consumed on every attempt. Each level adds 5% durability to that part, up to 50% at +10. Its protection roll, condition, donor mesh and paint stay intact. If a fitted plate breaks, the previous underlying appearance returns. The built-in shell cannot be consumed or destroyed by upgrading.
 

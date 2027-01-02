@@ -1,3 +1,4 @@
+import {level} from './upgrades.mjs'
 import {calibrated} from './rolls.mjs'
 import {dashing,advanceDash} from './dash.mjs'
 import {MathUtils} from 'three'
@@ -200,7 +201,7 @@ export function launch(mount,sequence,aim,spawn){
   const arc=spec.arc||0
   const curve=arc?(barrel%2?-1:1)*(id==='rockets'?.85:.34+.38*(sequence%3)):0
   const duration=spec.kind==='beam'||spec.kind==='blade'?0:Math.max(.04,from.distanceTo(to)/spec.speed)
-  spawn({from,to,side,arc,curve,duration,spec,id,key:mount.key,elapsed:0,point:from.clone()})
+  spawn({from,to,side,arc,curve,duration,spec,id,rank:level(mount.copy),primary:i===0,key:mount.key,elapsed:0,point:from.clone()})
  }
 }
 

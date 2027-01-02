@@ -1,3 +1,4 @@
+import {socketKey} from './weapon-fx.mjs'
 import {price,marketKey,offer,resale} from './economy.mjs'
 export {price,marketKey,offer,resale}
 import {saves} from './save-keys.mjs'
@@ -71,8 +72,9 @@ export function trade(id,dealer,t,sell,s=gameStorage()){
 export function applyCopies(gear,id,owner,load=tuning(id,owner)){
  const mounts=gear.mounts,effects=gear.effects
  gear.plateFactors=load.plateFactors
+ gear.illuminate?.(load)
  gear.mounts=()=>mounts().map(m=>{
-  const key=m.key==='armHeavy'?'armR':m.key.replace(/^(cap|temple)[LR]$/,'$1')
+  const key=socketKey(m.key)
   return {...m,copy:load[key]?.id===m.id?load[key]:null}
  })
  gear.protection=load.protection||0

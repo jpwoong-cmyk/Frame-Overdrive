@@ -1,5 +1,5 @@
 import {contact} from './vendor-call.mjs'
-import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.mjs'
+import {market,marketKey,copies,tuning,assignments,dealers,showShop} from './exchange.mjs'
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
 import {level,risks,effect} from './upgrades.mjs'
@@ -453,7 +453,10 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    refresh()
   }
   function refresh(){
-   if(inventory)fitted=bindings().slots
+   if(inventory){
+    fitted=bindings().slots
+    gear.visuals=tuning(pilot,owner())
+   }
    for(const b of rows.querySelectorAll('button[data-weapon]'))b.sync()
    summary.textContent=describe(gear.value)
    msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   '+(cloudMode()?'Cloud autosave':'Saved on this device')

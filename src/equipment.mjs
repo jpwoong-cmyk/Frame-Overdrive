@@ -1,3 +1,4 @@
+import {illuminate,circuitShader,socketKey} from './weapon-fx.mjs'
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 // Frame Overdrive — original rigid equipment meshes. Local +Z points out of the emitter.
@@ -23,12 +24,27 @@ export const colours={...Object.fromEntries(Object.entries({...sideGrade01,...ar
 const material=new T.ShaderMaterial({
  uniforms:{dissolve:{value:0},ghost:{value:0},pulse:{value:0},spin:{value:0},wear:{value:0}},
  vertexShader:`
+ #ifdef ENHANCED
+ varying vec3 rail;
+ uniform vec3 pivot,span;
+ #endif
  attribute vec3 paint;attribute float lightBand;attribute float rotor;uniform float spin;
  varying vec3 hue;varying vec3 n;varying float hot;
- void main(){float a=spin*rotor;mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 p=vec3(turn*position.xy,position.z);vec3 no=vec3(turn*normal.xy,normal.z);hue=paint;n=normalMatrix*no;hot=lightBand;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
+ void main(){float a=spin*rotor;mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 p=vec3(turn*position.xy,position.z);vec3 no=vec3(turn*normal.xy,normal.z);
+ #ifdef ENHANCED
+  vec3 axisFX=position-pivot;
+  #ifdef LEG
+   axisFX=vec3(axisFX.x,axisFX.z,-axisFX.y);
+  #endif
+  rail=axisFX/span+vec3(0.,0.,.5);
+ #endif
+ hue=paint;n=normalMatrix*no;hot=lightBand;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
  `,
  fragmentShader:`
  varying vec3 hue;varying vec3 n;varying float hot;uniform float ghost,pulse,wear,dissolve;
+ #ifdef ENHANCED
+ ${circuitShader}
+ #endif
  float pixelOrder(vec2 tile){
   return fract(52.982*fract(dot(tile,vec2(.06711056,.00583715))));
  }
@@ -40,6 +56,9 @@ const material=new T.ShaderMaterial({
  float rim=pow(1.-abs(v.z),3.);
  vec3 c=hue*band+(.13+.28*hue)*shine+.18*rim;
  if(hot>.5)c=hue*(1.+pulse*.38)+vec3(.035+.34*pulse);
+ #ifdef ENHANCED
+ c=energise(c,hot,rim,pulse);
+ #endif
  c=mix(c,c*vec3(.47,.43,.37),wear*.75);
  if(dissolve>0.){
   vec2 tile=floor(gl_FragCoord.xy/5.);
@@ -340,6 +359,9 @@ function fitted(held,read,armour,rest){
  }
  const v=(...xyz)=>new T.Vector3(...xyz)
  return {
+  illuminate(copies){
+   for(const [key,mesh] of Object.entries(held))illuminate(mesh,copies[socketKey(key)],key)
+  },
   mounts:()=>physicalMounts(read()).filter(s=>held[s.key]&&s.zone!=='shin').map(s=>({
    key:s.key,id:s.id,mesh:held[s.key],
    label:(s.zone==='cap'?(s.side?'Crown':'Top head'):s.zone==='temple'?'Side head':catalogue.find(row=>row[0]===s.zone)[1])+(s.side?' '+s.side:'')

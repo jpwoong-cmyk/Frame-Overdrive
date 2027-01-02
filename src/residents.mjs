@@ -120,7 +120,7 @@ export function residents(root,body,shadow,studio,pilot){
    animateCrew(remote?{...a,kind:'fit',activity:1,walkWeight:0,chat:null}:reduced?{...a,chat:a.chat&&{...a.chat,time:2}}:a,t)
    a.drilling=a.kind==='train'&&a.activity>.94&&!a.goal
    a.shot=a.drilling&&!reduced&&t%2.6<1.28?Math.max(0,1-(t%.32)/.156):0
-   a.rack.update(fitting?a.gear.value:a.drilling?(a.id%2?beam:practice):blank,a.shot,fitting?dissolve:0)
+   a.rack.update(fitting?a.gear.value:a.drilling?(a.id%2?beam:practice):blank,a.shot,fitting?dissolve:0,fitting?a.gear.visuals:null)
   }
  }
  return update

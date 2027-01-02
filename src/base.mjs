@@ -216,7 +216,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   room.visible=t<5.25
   led.visible=!!target
   if(target)led.position.set(target.x+dock.x,.07,target.z)
-  mounts.update(bay.preview&&!bay.actor?gear.value:blank,0,bay.dissolve)
+  mounts.update(bay.preview&&!bay.actor?gear.value:blank,0,bay.dissolve,bay.preview&&!bay.actor?gear.visuals:null)
   renderCrew(crew.actors,reduced.matches,bay.preview?bay.actor:null,bay.dissolve,!portrait&&bay.mode==='lounge')
   if(bay.preview&&bay.actor)bay.actor.unit.rotation.y+=bay.spin
   hall.update(clock,crew.actors,range)

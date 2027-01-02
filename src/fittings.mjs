@@ -39,12 +39,16 @@ export function sockets(parent,bones,kit){
  const group=new Group(),pose=Object.fromEntries(names.map((n,i)=>[n,bones[i]]))
  parent.add(group)
  const armour=kit.map(v=>v?1:0)
- let last,fit
- const clear=()=>{for(const o of group.children)o.material.dispose();group.clear()}
+ let last,fit,visuals
+ const clear=()=>{group.traverse(o=>o.material?.dispose());group.clear()}
  return {
-  update(load,flash=0,dissolve=0){
+  update(load,flash=0,dissolve=0,copies=null){
    for(let i=0;i<kit.length;i++)armour[i]=kit[i]?1:0
-   if(last!==load){clear();fit=fitOpponent(group,load,armour,rest);last=load}
+   if(last!==load||visuals!==copies){
+    clear();fit=fitOpponent(group,load,armour,rest)
+    if(copies)fit.illuminate(copies)
+    last=load;visuals=copies
+   }
    if(load.armR===heavyGun){
     // Park the heavy receiver along the right wrist, as in the arena.
     const armPose={...pose}
