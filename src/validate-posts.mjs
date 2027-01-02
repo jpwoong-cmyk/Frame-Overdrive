@@ -53,7 +53,7 @@ assert.equal(guards()[2].modules.length,2)
 sim.travel(3);run(2);assert.equal(guards().length,0)
 for(let j=0;j<30&&!guards().length;j++)sim.travel(0)
 run(2);assert.equal(guards().length,4)
-assert.deepEqual(guards().map(t=>t.guard.name),['Pip','Moss','Quill','Flux'])
+assert.deepEqual(guards().map(t=>t.guard.name),['FRAME 01','FRAME 02','FRAME 03','FRAME 04'])
 const again=createCrew(pilot,storage)
 for(const loc of locations){
  assert(again.assign(again.actors[0],loc.name))

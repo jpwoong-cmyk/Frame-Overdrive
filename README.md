@@ -1,4 +1,20 @@
-# Frame Overdrive v0.10 · HQ and remote vendors
+# Frame Overdrive v0.11 · Companion squads and chassis recovery
+
+In **Crew**, name your starter and any companions from older saves. Names can be up to 20 letters, numbers, spaces, periods, underscores or dashes. Existing companions keep their personalities, condition, posts, armour and equipment. Numbered labels remain until you choose names.
+
+Each defeated FrameX or FrameZ unit has a **5% chance** to drop a chassis, including allied casualties. Use **G** or **Take** at a nearby beacon. Distant recoveries go straight to HQ. Remaining chassis beacons are collected on mission resolution. In **Repairs**, choose a name and spend **25 OD** to restore a chassis. Its personality and seven stats roll once. Each stat ranges from 85 to 115. New companions start in storage in Steel armour, without weapons.
+
+Use **Crew → Activate** to fill one of four active slots. **Store** frees a slot. There is no fixed roster count, though the existing cloud save size limit and browser storage still apply. Active companions follow you into World. A disabled active Frame returns for service even if its torso is destroyed. Activate stored casualties before sending them to the service bed.
+
+**Deploy carries a permanent risk.** A posted companion operates independently and can be lost even while you fight elsewhere. Destroying a posted companion’s torso removes that companion permanently. Its inventory items remain available. Other disabled companions return for repair. Surviving posted Frames appear as reinforcements next to the allied count. OD rewards still count only faction survivors.
+
+### World controls
+
+Press **1** for all active companions or **2–5** for one. Then press **1** to follow, **2** to rush across regions, **3** to defend the current position or **4** for autonomous behaviour. Technicians focus on repair when given order **2**, including in group orders. Press **Esc** to cancel. On touch, tap a Frame diagram, then an order.
+
+The large diagram shows your pilot. Smaller diagrams show active companions. Each hit damages an individual component. White means intact, green starts at 75%, yellow at 50%, orange at 25%, red below 25% and black at zero. Damaged legs limit movement. Broken mounts stop firing. A destroyed torso or the loss of both mobility and usable weapon or repair mounts takes a Frame out of the fight. Technicians prioritise damaged torsos on nearby operational allies.
+
+## Headquarters
 
 Open **Floor plan** (M) to find World in the upper left, Training at the back and the Off Duty corner on the right. Repairs and the Armoury share the left wall. Recruit sits beside the centre display, leaving the lower-right entrance clear. The Armoury rack shows one model per owned weapon type, including equipped weapons. Empty clamps fill as you collect gear.
 
@@ -53,12 +69,12 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 ## Hangar and companions
 
 - **Recruit** faces the entrance and shows only your starter. New pilots receive a single unarmed Steel companion. Older pilots keep everyone they already recruited. Use **Crew** to find them or **Deploy** to manage their posts.
-- **Off Duty** opens a live view of the two sofa seats. Select it on the floor plan, click the sofa or use the station nearby. Exit with × or Esc. Pip keeps time, Moss recharges, Quill reads and Flux studies a tablet. When two companions sit together, they can turn and respond to each other. Posted companions stay in the field.
+- **Off Duty** opens a live view of the two sofa seats. Select it on the floor plan, click the sofa or use the station nearby. Exit with × or Esc. Performers keep time, loungers recharge, readers browse manuals and researchers study tablets. When two companions sit together, they can turn and respond to each other. Posted companions stay in the field.
 - **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
 - **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
 - Each Frame saves paint independently for the active pilot. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
 - **Repairs** uses the reclining service bed. **Training → Test my loadout** opens the simulator.
-- **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved with the active pilot.
+- **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. A posted Frame disabled with an intact torso returns to HQ at 1% condition. Post assignments and condition are saved with the active pilot.
 - **World** starts your own mission. Companion deployment is independent.
 
 ## World missions
@@ -113,12 +129,12 @@ Serve the root over HTTP or build the single-file offline edition below. Use a W
 Open **World** from HQ or the garage. The garage and valley share player paint and equipment. Press **P** for the map and salvage. Reloading starts a new mission. Fitted parts and collected salvage persist with your pilot.
 
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest eligible target.
-- **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
+- **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Keys 1–5 issue companion orders in World. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
 - **G** collects drops within five metres. Return to the Armoury to fit recovered equipment. **H** leaves the mission for HQ.
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
 - **V** or **World views** pauses the fight. Compare Kestrel scenes and landmarks around the continent. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 
-Blue marks FrameX, orange marks FrameZ and green marks your posted companions. Nearby defeated troops can drop salvage. Patrols cannot be recruited.
+Blue marks FrameX, orange marks FrameZ and green marks your posted companions. Nearby defeated troops can drop salvage. Recover a fallen patrol’s chassis to recruit a companion through Repairs.
 
 ### Field equipment
 

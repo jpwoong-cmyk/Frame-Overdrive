@@ -86,6 +86,7 @@ const tick=()=>sim.advance(1/60,{wish:new T.Vector3(),yaw:Math.PI,slope:0,fire:t
 tick()
 assert(sim.troops.find(b=>b.unit===target))
 target.hp=1
+target.parts[4]=1
 sim.troops.find(b=>b.unit===target).hp=1
 sim.me.position.set(target.x,ground(target.x,target.z+6),target.z+6)
 for(let i=0;i<180&&!sim.mission.result;i++)tick()

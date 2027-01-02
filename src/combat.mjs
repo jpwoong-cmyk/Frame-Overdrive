@@ -1,3 +1,4 @@
+import {impactPart} from './integrity.mjs'
 import {absorbBoulder} from './utility.mjs'
 import {protectedByDash,recovery} from './dash.mjs'
 import {onImpact} from './optics.mjs'
@@ -18,14 +19,15 @@ export function fighter(x,z){
  return {position:new V(x,0,z),velocity:new V(),time:0,gait:0,jump:null,brace:0,recoil:0,
   braceUntil:0,flashes:{},hp:maxHP,flash:0,boxes:[],ledger:new Map(),utilities:{},blockedTotal:0,damageTaken:0,repairedAllies:0}
 }
-export function registerHit(attacker,victim,shot){
+export function registerHit(attacker,victim,shot,zone){
  if(!attacker.hp||!victim.hp||protectedByDash(victim))return 0
  let raw=Math.round(damage[shot.id]*(shot.spec?.power||1))
  if(victim.protection)raw=Math.max(1,raw-Math.min(Math.floor(raw*.35),victim.protection))
  const blocked=absorbBoulder(victim,raw);raw-=blocked
  victim.lastBlocked=blocked
- const amount=Math.min(victim.hp,raw)
- victim.hp-=amount;victim.damageTaken+=amount
+ const amount=victim.parts?impactPart(victim,zone?.part??4,raw):Math.min(victim.hp,raw)
+ if(!victim.parts)victim.hp-=amount
+ victim.damageTaken+=amount
  victim.flash=.63
  onImpact(victim,shot.from||attacker.position)
  const row=attacker.ledger.get(shot.key)||{hits:0,total:0}
@@ -51,6 +53,14 @@ export function hitZones(state,model){
   sphere(p['Forearm'+side].clone().lerp(p['Hand'+side],.45),.33)
   sphere(p['Shin'+side],.36)
   sphere(p['Foot'+side],.35)
+ }
+ if(state.parts){
+  const h=p.Head
+  boxes[0].radius=.57*model.scale.x
+  for(const s of [1,-1])sphere(h.clone().add(new V(s*.68,.43,0)),.27)
+  sphere(h.clone().add(new V(0,.065,.45)),.31)
+  const slots=[0,4,4,5,7,9,11,6,8,10,12,1,2,3]
+  boxes.forEach((zone,i)=>zone.part=slots[i])
  }
  return boxes
 }

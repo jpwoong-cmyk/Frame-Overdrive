@@ -12,6 +12,7 @@ import {heavyGun,armGrade01} from './arm-arsenal.mjs'
 import {headGrade01,crownPair} from './head-arsenal.mjs'
 import {sideGrade01} from './side-arsenal.mjs'
 import {shoulderGrade01} from './shoulder-arsenal.mjs'
+import {label as callsign} from './recovery.mjs'
 import {profiles,verbs} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
 export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced,studio,refreshWall){
@@ -99,7 +100,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   const el=document.createElement('button');el.type='button';el.textContent=label;el.className=cls;el.onclick=fn;parent.append(el);return el
  }
  function line(parent,str,kind='p'){const e=document.createElement(kind);e.textContent=str;parent.append(e);return e}
- const name=()=>actor?profiles[actor.id].name:pilot
+ const name=()=>actor?callsign(actor):pilot
  const mounts={cap:'Head',temple:'Side head',core:'Chest',arm:'Arm',shoulder:'Shoulder',shin:'Legs'}
  function describe(load){
   const summary=[]
@@ -114,14 +115,14 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  }
  function deploy(){
   page('deploy','03   /   DEPLOY','Companion posts')
-  line(list,'Choose a location for each companion. You stay in HQ.')
+  line(list,'Posted Frames fight independently. Torso destruction permanently loses a posted Frame.')
   if(!crew.actors.length){
    line(list,'Recruit a companion before assigning a post.')
    button(list,'Crew terminal',()=>{exit();recruit()},'finishFit')
    return
   }
   for(const a of crew.actors){
-   const label=profiles[a.id].name
+   const label=callsign(a)
    const row=document.createElement('section');row.className='postRow';list.append(row)
    line(row,label,'strong')
    const info=line(row,'','small')
@@ -136,7 +137,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    row.append(choices)
    function apply(post){
     try{
-     if(!crew.assign(a,post)){msg.textContent='Wait for servicing to finish.';return}
+     if(!crew.assign(a,post)){msg.textContent=a.condition<=1?'Repair this Frame before deployment.':'Wait for servicing to finish.';return}
      choices.value=post||'';sync()
      msg.textContent=post?label+' posted to '+post+'.':label+' returned to HQ.'
     }catch{msg.textContent='Unable to save this assignment.'}
@@ -146,7 +147,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    const recall=button(actions,'Recall',()=>apply(null))
    function sync(){
     const busy=!a.post&&crew.busy(a)
-    info.textContent=(busy?'In service':a.post||'At HQ')+'   /   '+a.condition+'%'
+    info.textContent=(busy?'In service':a.post||(a.reserve?'Stored':'Active'))+'   /   '+a.condition+'%'
     choices.disabled=busy
     send.disabled=busy||choices.value===(a.post||'')||!choices.value
     send.textContent=a.post?'Reassign':'Deploy'
@@ -163,22 +164,22 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   const units=[null,...crew.actors]
   for(const a of units){
    const busy=a&&a!==actor&&!a.post&&crew.busy(a)
-   const el=button(list,a?profiles[a.id].name:'My FRAME',()=>{
+   const el=button(list,a?callsign(a):'My FRAME',()=>{
     if(preview&&actor===a){fit();return}
     const clearing=preview&&!actor
     if(preview){
      if(clearing)walk(true)
      crew.release(actor);preview=false;actor=null;spin=0
     }
-    if(a&&!a.post&&!crew.fit(a)){msg.textContent='The platform is busy. Try again when it clears.';return}
+    if(a&&!a.post&&!a.reserve&&!crew.fit(a)){msg.textContent='The platform is busy. Try again when it clears.';return}
     actor=a;gear=a?a.gear:player
-    if(a?.post&&!clearing){fit();return}
+    if((a?.post||a?.reserve)&&!clearing){fit();return}
     page('walk','01   /   FITTING PLATFORM',name())
     msg.textContent=a?.post?'Clearing the platform…':'Walking to the platform…'
     if(!a)walk()
    },'unitChoice')
    el.dataset.unit=a?a.id:'pilot';el.disabled=!!busy
-   line(el,busy?'In service':a?a.post||'At HQ':pilot,'span')
+   line(el,busy?'In service':a?a.post||(a.reserve?'Stored':'Active'):pilot,'span')
    line(el,describe((a?a.gear:player).value),'small')
   }
   if(!crew.actors.length)line(list,'Recruited companions will appear here.')
@@ -317,7 +318,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    return
   }
   if(mode==='walk'){
-   const ready=actor?.post?clear:actor?actor.kind==='fit'&&actor.activity===1&&!actor.goal:arrived
+   const ready=actor?.post||actor?.reserve?clear:actor?actor.kind==='fit'&&actor.activity===1&&!actor.goal:arrived
    if(ready)fit()
    else if(elapsed>32){select();msg.textContent='Route blocked. Select a Frame to try again.'}
   }else if(mode==='medical'){
@@ -327,12 +328,12 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   }else if(mode==='lounge'){
    const seats=crew.actors.filter(a=>!a.post&&a.spot?.seat&&!a.goal)
    const pair=seats.length===2&&seats.every(a=>a.chat)
-   const text=pair?seats.map(a=>profiles[a.id].name).join(' and ')+' are chatting.':
-    seats.map(a=>profiles[a.id].name+' · '+verbs[a.kind]).join('   /   ')||'The sofa is free.'
+   const text=pair?seats.map(a=>callsign(a)).join(' and ')+' are chatting.':
+    seats.map(a=>callsign(a)+' · '+verbs[a.kind]).join('   /   ')||'The sofa is free.'
    if(msg.textContent!==text)msg.textContent=text
   }else if(mode==='train'){
    const a=crew.training()
-   msg.textContent=a?profiles[a.id].name+(a.drilling?'   /   '+(a.id%2?'Prism laser':'Striker machine gun'):' is approaching the range'):crew.actors.length?'Idle  /  Companions choose when to train.':'Recruit a companion at the crew terminal.'
+   msg.textContent=a?callsign(a)+(a.drilling?'   /   '+(a.id%2?'Prism laser':'Striker machine gun'):' is approaching the range'):crew.actors.length?'Idle  /  Companions choose when to train.':'Recruit a companion at the crew terminal.'
   }
  }
  return {select,deploy,update,exit,get call(){return call},get preview(){return preview},
@@ -342,5 +343,5 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    page('train','TRAINING','Training area')
    button(list,'Test my loadout',practice,'myPractice')
   },
-  medical(a){actor=a;page('medical','04   /   REPAIRS',profiles[a.id].name)}}
+  medical(a){actor=a;page('medical','04   /   REPAIRS',callsign(a))}}
 }

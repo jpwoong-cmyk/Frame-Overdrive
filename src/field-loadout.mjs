@@ -1,3 +1,4 @@
+import {working} from './integrity.mjs'
 import {heavyGun,isUtility} from './arm-arsenal.mjs'
 import {magazines,isSelected,profiles} from './range.mjs'
 import {syncUtilities} from './utility.mjs'
@@ -54,4 +55,4 @@ export function setMounts(bot,gear){
  bot.mobility=gear.effects().mobility||1
  bot.active=0
 }
-export const active=bot=>bot.arms.filter(m=>isSelected(m.key,bot.selectors[bot.active]))
+export const active=bot=>bot.arms.filter(m=>working(bot,m)&&isSelected(m.key,bot.selectors[bot.active]))

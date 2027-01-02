@@ -119,7 +119,7 @@ export function routine(kind,t,id,seated=kind==='slack',chat=null){
 }
 export function animateCrew(actor,clock){
  const {kind,id,activity,cycle,walkWeight,bones,eyes,hold}=actor
- const base=routine(kind,clock,id,actor.spot?.seat,actor.chat)
+ const base=routine(kind,clock,actor.role??id,actor.spot?.seat,actor.chat)
  const gait=walkWeight>0?solve('walk',cycle,{}, {sprintBlend:0,runWeight:1,time:clock}):null
  const stand=activity<1?solve('idle',clock*.4):null
  const a=new Q(),b=new Q(),v=new V(),src=new V()
@@ -132,7 +132,7 @@ export function animateCrew(actor,clock){
   v.sub(src.copy(rest[key]).applyQuaternion(a))
   bones[i].compose(v,a,one)
  }
- const age=(clock+id*1.13)%(3.1+.39*id)
+ const age=(clock+(actor.role??id)*1.13)%(3.1+.39*(actor.role??id))
  expression(eyes,.13*sin(clock*1.92)+.3*base.look,kind==='read'||kind==='study'?-.22*(1-base.reply):0,kind==='study'?.64:.04,age)
  if(kind==='slack')eyes.w=lerp(eyes.w,.93,activity*(1-base.reply))
  const left=rest['Hand.L'].clone().applyMatrix4(bones[names.indexOf('Hand.L')])

@@ -1,3 +1,4 @@
+import {label} from './recovery.mjs'
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {recordFor} from './record.mjs'
@@ -49,7 +50,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const crew=createCrew(account.id,gameStorage(),Math.random,brain)
  const renderCrew=residents(root,body,shadow)
  function crewCount(){
-  hall.starterScreen(profiles[crew.starterId].name)
+  hall.starterScreen(crew.starterLost?'LOST':crew.actors.length?label(crew.actors[0]):'READY')
+  hud.querySelector('.ribbon b').textContent='HQ 05  /  '+balance(account.id)+' OD'
   $('roster').textContent='Crew  '+crew.actors.length
  }
  crewCount()
@@ -274,8 +276,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   renderer.render(scene,camera)
   if(!walking&&(dirty||planning)){pins();dirty=false}
   if(!walking){
-   const next=crew.actors.filter(a=>!a.post&&a.position.distanceTo(here)<3.5).sort((a,b)=>a.position.distanceTo(here)-b.position.distanceTo(here))[0]
-   const msg=next&&!planning?profiles[next.id].name+'   /   '+status(next):''
+   const next=crew.actors.filter(a=>!a.post&&!a.reserve&&a.position.distanceTo(here)<3.5).sort((a,b)=>a.position.distanceTo(here)-b.position.distanceTo(here))[0]
+   const msg=next&&!planning?label(next)+'   /   '+status(next):''
    if($('nearby').textContent!==msg)$('nearby').textContent=msg
   }
  }
@@ -300,14 +302,14 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   overview=next
   if(!walking){
    if(toastTime>0&&(toastTime-=dt)<=0)$('noticeBase').textContent=''
-   if(!announced&&!crew.actors.length){announced=true;tell('Recruit your first companion at the orange crew terminal.')}
+   if(!announced&&!crew.actors.length&&!crew.starterLost){announced=true;tell('Recruit your first companion at the orange crew terminal.')}
    const active=crew.servicing()
    brain.tick(!document.hidden&&dt<.055&&!bay.mode&&!planning&&!desk.dialog.open)
    crew.advance(dt,{position:here})
-   if(active&&active.condition===100)tell(profiles[active.id].name+' is fully repaired.')
+   if(active&&active.condition===100)tell(label(active)+' is fully repaired.')
    const drilling=crew.actors.find(a=>a.drilling)
    if(drilling&&drilling!==trainee&&!bay.mode&&!planning&&!desk.dialog.open)
-    tell(profiles[drilling.id].name+' is training. Open Crew to watch.')
+    tell(label(drilling)+' is training. Open Crew to watch.')
    trainee=drilling
    desk.update()
    range=lerp(range,1-step(here.distanceTo(position(stations[2])),1.35,3.69),1-Math.exp(-dt*4))

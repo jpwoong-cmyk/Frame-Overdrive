@@ -1,4 +1,5 @@
 import {saves} from './save-keys.mjs'
+export const repairCost=25
 export function price(id){
  if(id.startsWith('plate-'))return id==='plate-5'?30:20
  return ({colossus01:120,technician01:90,boulder01:75,striker01:40,nova01:65,hail01:80,vanguard01:80})[id]||50
@@ -86,6 +87,21 @@ export function verifyEconomy(id,previous,next,order,now=Date.now()){
  const a=JSON.parse(previous[key]||'{"slots":{},"bought":[]}'),b=JSON.parse(next[key]||'{"slots":{},"bought":[]}')
  const cash=Number(previous[wallet]||0),delta=Number(next[wallet]||0)-cash
  const same=(l,r)=>JSON.stringify(l)===JSON.stringify(r)
+ const crew=saves.crew(id),oldCrew=JSON.parse(previous[crew]||'[]'),nextCrew=JSON.parse(next[crew]||'[]')
+ const priorIds=new Set(oldCrew.map(a=>a.id))
+ if(!order?.repair){
+  // Legacy slots 0–3 are the original HQ crew. New IDs require a paid repair.
+  if(nextCrew.some(u=>u.id>=4&&!priorIds.has(u.id)))return false
+  const kept=new Set(b.chassis?.map(h=>h.serial))
+  if(a.chassis?.some(h=>!kept.has(h.serial)))return false
+ }
+ if(order?.repair){
+  const chassis=a.chassis?.find(t=>t.serial===order.repair)
+  if(!chassis||!same(items,old)||delta!==-repairCost||!same(a.slots,b.slots)||!same(a.bought,b.bought))return false
+  const unit=nextCrew.at(-1)
+  return unit?.origin===chassis.origin&&unit.id>=4&&!priorIds.has(unit.id)&&!!unit.name&&!!unit.stats&&!unit.post&&unit.reserve===true&&unit.condition===100&&same(nextCrew.slice(0,-1),oldCrew)&&
+   same(b.chassis,a.chassis.filter(t=>t.serial!==order.repair))
+ }
  if(!order){
   // Combat remains single-player. A victory can pay at most 100 survivors.
   if(delta<0||delta>100||!same(a.bought,b.bought))return false

@@ -38,7 +38,7 @@ export function assignments(items,state,loads){
  for(const [slot,ref] of Object.entries(state.slots)){
   const t=items.find(v=>v.ref===ref)
   if(!t||taken.has(ref))continue
-  if(t.kind==='armour'?/^(pilot|[0-3])\./.test(slot)&&slot.split('.')[1]===t.id:todo.some(([k,id])=>slot===k&&id===t.id)){
+  if(t.kind==='armour'?/^(pilot|[0-9]+)\./.test(slot)&&slot.split('.')[1]===t.id:todo.some(([k,id])=>slot===k&&id===t.id)){
    slots[slot]=ref;taken.add(ref)
   }
  }

@@ -1,3 +1,4 @@
+import {distantHit,mobility} from './integrity.mjs'
 import {routes,locations,districts,regionAt} from './world.mjs'
 const key=p=>p.map(v=>Math.round(v*100)/100).join(',')
 const graph=new Map(),points=new Map()
@@ -58,10 +59,10 @@ export function strategy(blocks,roads,random,brain){
     u.cool-=dt
     const enemy=nearby(u,b)
     if(enemy){
-     if(u.cool<=0){enemy.hp=Math.max(0,enemy.hp-12-Math.floor(random()*20));u.cool=1.6+random()*2.4}
+     if(u.cool<=0&&(!u.parts||u.parts[8])){distantHit(enemy,12+Math.floor(random()*20),random);u.cool=1.6+random()*2.4}
      // The other patrol responds even when its route is represented by another block.
-     if(enemy.hp&&enemy.cool<=0){u.hp=Math.max(0,u.hp-12-Math.floor(random()*20));enemy.cool=1.6+random()*2.4}
-    }else{u.s=Math.min(s.max,u.s+dt*180);Object.assign(u,s.sample(u.s,u.lane))}
+     if(enemy.hp&&enemy.cool<=0&&(!enemy.parts||enemy.parts[8])){distantHit(u,12+Math.floor(random()*20),random);enemy.cool=1.6+random()*2.4}
+    }else{u.s=Math.min(s.max,u.s+dt*180*mobility(u.parts));Object.assign(u,s.sample(u.s,u.lane))}
 
    }
    const target=s.target

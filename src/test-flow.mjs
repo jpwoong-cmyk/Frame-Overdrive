@@ -153,7 +153,7 @@ station('recruit','View starter')
 assert.equal(get('list').children.length,1)
 const starterButton=get('list').querySelectorAll('button')[0]
 assert.equal(Number(starterButton.dataset.crew),0)
-assert(starterButton.disabled)
+assert.equal(starterButton.textContent,'Save name')
 get('closeDesk').onclick()
 function walk(code,until){
  events.keydown({code,preventDefault:noop})

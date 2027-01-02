@@ -277,7 +277,7 @@ export function buildHangar({scene,grain,tex,shadow,pilot='FRAME',record={wins:0
   for(const g of geos)g.dispose()
  }
  function update(time,actors,range){
-  machines(time,actors.filter(a=>!a.post))
+  machines(time,actors.filter(a=>!a.post&&!a.reserve))
   shutters.forEach((o,i)=>o.position.x=(i?1:-1)*(1.48+1.27*range))
  }
  const controls=[

@@ -1,3 +1,4 @@
+import {full,distantHit,mobility} from './integrity.mjs'
 import {duration} from './operation.mjs'
 import {strategy} from './strategy.mjs'
 import {highways,walkRoad,roadDrop} from './highways.mjs'
@@ -53,6 +54,7 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   })
  }
  blocks.push(...roads)
+ if(strategic)for(const b of blocks)for(const u of b.units)u.parts=full()
  const command=strategic?strategy(blocks,roads,random,brain):null
  let enemy=null,result=null,elapsed=0
  // The commander is additional to the 100 troops and never enters convoy AI.
@@ -116,17 +118,18 @@ export function campaign(random=Math.random,brain=null,strategic=false){
      if(d<range){target=v;range=d}
     }
     if(target){
-     if(u.cool<=0){
-      target.hp=Math.max(0,target.hp-12-Math.floor(random()*20))
+     if(u.cool<=0&&(!u.parts||u.parts[8])){
+      distantHit(target,12+Math.floor(random()*20),random)
       u.cool=1.6+random()*2.4
      }
-    }else if(site.road){
+    }else if(!mobility(u.parts))continue
+    else if(site.road){
      const p=walkRoad(u,site,step)
      const f=Math.min(1,step*u.speed/(Math.hypot(p.x-u.x,p.z-u.z)||1))
      u.x+=(p.x-u.x)*f;u.z+=(p.z-u.z)*f
     }else if(u.wait>0)u.wait-=step
     else{
-     u.z+=u.dir*u.speed*step
+     u.z+=u.dir*u.speed*step*mobility(u.parts)
      if((u.z-site.z)*u.dir>=32){u.dir*=-1;u.wait=random()*4}
     }
    }
@@ -138,12 +141,12 @@ export function campaign(random=Math.random,brain=null,strategic=false){
   result=Object.freeze({status,ally,coins:status==='victory'?alive[ally]:0})
   return result
  }
- function check(hp){
+ function check(hp,reinforcements=0){
   if(result)return result
   alive.X=alive.Z=0
   for(const b of blocks)for(const u of b.units)if(u.hp>0)alive[u.side]++
   if(!hp)return finish('disabled')
-  if(enemy&&!alive[opposite(enemy)])return finish('defeat')
+  if(enemy&&!alive[opposite(enemy)]&&!reinforcements)return finish('defeat')
   if(remaining<=1e-7)return finish('timeout')
   if(strategic&&enemy&&!boss&&(duration-remaining>=arrival||alive[enemy]<=30))spawn()
   if(enemy&&!alive[enemy])return boss?.hp?null:finish('victory')

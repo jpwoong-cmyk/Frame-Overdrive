@@ -230,3 +230,8 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
  #vendorCall .identity small{display:none}
  #base #vendorCall form input{height:36px}
 }
+#base .person input{display:block;width:100%;max-width:240px;min-width:0;background:#091721;border:1px solid #537080;color:white;padding:9px;margin-top:9px;font:15px Arial}
+#base .crewActions{display:grid;gap:5px;flex-shrink:0}
+#base .person>div:first-child{min-width:0;overflow-wrap:anywhere}
+#base .crewActions button+button{background:#243b49;color:white}
+#base #message{color:#ffb076}

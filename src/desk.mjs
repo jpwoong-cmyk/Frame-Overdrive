@@ -1,53 +1,110 @@
 import {profiles,verbs} from './crew.mjs'
-export const status=a=>a.post?'Posted · '+a.post:a.failed?'Save failed':a.goal?.kind==='repair'?'Walking to repairs':a.goal?.kind==='train'?'Going to practice':a.goal?'On the move':a.chat?'Chatting with '+profiles[a.chat.with].name:a.kind==='repair'?(a.condition>=100?'Ready':'Repairing '+Math.floor(a.service*100)+'%'):verbs[a.kind]
+import {label,activate,inventory,validName} from './recovery.mjs'
+import {repairCost} from './economy.mjs'
+import {balance} from './wallet.mjs'
+import {flush} from './cloud.mjs'
+import {condition} from './integrity.mjs'
+export const status=a=>a.post?'Posted · '+a.post:a.reserve?'In storage':a.condition<=1?'Repairs required':a.failed?'Save failed':a.goal?.kind==='repair'?'Walking to repairs':a.goal?.kind==='train'?'Going to practice':a.goal?'On the move':a.chat?'Chatting':a.kind==='repair'?(a.condition>=100?'Ready':'Repairing '+Math.floor(a.service*100)+'%'):verbs[a.kind]
 export function crewDesk(hud,crew,onChange,go,onRepair,observe,deploy){
  const dialog=document.createElement('dialog')
  dialog.id='personnel';dialog.setAttribute('aria-labelledby','deskName')
- dialog.innerHTML='<div class="deskhead"><div><b>PERSONNEL</b><h2 id="deskName"></h2></div><button id="closeDesk" aria-label="Close">×</button></div><p id="blurb"></p><div id="list"></div><p id="message" role="status"></p>'
+ dialog.innerHTML='<div class="deskhead"><div><b>PERSONNEL</b><h2 id="deskName"></h2></div><button id="closeDesk" aria-label="Close">×</button></div><p id="blurb"></p><p id="message" role="status"></p><div id="list"></div>'
  hud.append(dialog)
- const find=s=>dialog.querySelector(s)
+ const find=s=>dialog.querySelector(s),list=find('#list'),message=find('#message')
  find('#closeDesk').onclick=()=>dialog.close()
- let current,stamp=''
+ let current,stamp='',saving=false
+ function node(parent,tag,text){
+  const n=document.createElement(tag);n.textContent=text;parent.append(n);return n
+ }
+ function row(title,subtitle,description,tone){
+  const r=node(list,'div','');r.className='person';r.style.setProperty('--tone',tone)
+  const info=node(r,'div','')
+  node(info,'strong',title);node(info,'small','  '+subtitle);node(info,'p',description)
+  const actions=node(r,'div','');actions.className='crewActions'
+  return {info,actions}
+ }
+ function button(parent,title,action){
+  const b=node(parent,'button',title)
+  b.onclick=async()=>{
+   if(saving)return
+   message.textContent=''
+   try{await action()}catch(e){message.textContent=e.message||'Could not save this change.'}
+  }
+  return b
+ }
+ function naming(info,title,value=''){
+  const input=node(info,'input','');input.placeholder='Companion name';input.value=value;input.maxLength=20
+  input.setAttribute('aria-label',title+' name')
+  return ()=>{
+   const name=input.value.trim()
+   if(!validName(name))throw Error('Use 1–20 letters, numbers, spaces, dots, underscores or dashes.')
+   return name
+  }
+ }
+ function refresh(){onChange();draw()}
  function draw(){
   const hiring=current==='recruit',service=current==='repair'
-  const n=crew.actors.length,active=crew.servicing()
-  find('#deskName').textContent=hiring?'Starter companion':service?'Companion repairs':'Off duty'
-  find('#blurb').textContent=hiring?(n?'Your starter is already assigned. Additional recruitment is closed.':'One Steel companion is ready to join you.'):service?'Select a companion for a diagnostic scan and repair. One Frame at a time.':'Select a companion to go and see what they’re doing.'
-  const list=find('#list'),focusId=document.activeElement?.dataset.crew
+  const {pilot,storage,actors}=crew,n=actors.length,active=crew.servicing()
+  find('#deskName').textContent=hiring?'Starter companion':service?'Repairs & chassis':'Crew'
+  find('#blurb').textContent=hiring?crew.starterLost?'Starter lost on deployment. Recover a chassis in World.':'Name your starter here. Recover more chassis in World.':service?
+   balance(pilot,storage)+' OD · Restore a recovered chassis for '+repairCost+' OD. Existing crew use the service bed.':
+   crew.activeCount()+' / 4 active · Stored Frames stay at HQ. Posted Frames fight independently.'
+  const focusId=document.activeElement?.dataset.crew
   list.replaceChildren()
-  if(!n&&!hiring){
-   const msg=document.createElement('p');msg.textContent='Your crew is empty. Claim your starter at the Recruit terminal.'
-   const b=document.createElement('button');b.textContent='Walk to crew terminal';b.onclick=()=>{dialog.close();go('recruit')}
-   list.append(msg,b)
-  }
-  for(const [id,p] of profiles.entries()){
-   const a=crew.actors.find(o=>o.id===id)
-   if(hiring?id!==crew.starterId:!a)continue
-   const row=document.createElement('div')
-   row.className='person';row.style.setProperty('--tone',p.color)
-   row.innerHTML='<div><strong>'+p.name+'</strong> <small>'+p.type+'</small><p>'+(hiring?p.intro:status(a))+'</p><span>Condition '+(a?.condition??100)+'%</span></div>'
-   const btn=document.createElement('button')
-   btn.dataset.crew=id;btn.textContent=hiring?a?a.post?'Posted':'Joined':'Claim':a.post?'Deploy':service?a.condition===100?'Ready':a===active?'In service':'Repair':'Find'
-   btn.disabled=hiring?!!a:!a.post&&service&&(a.condition===100||!!active||crew.busy(a))
-   btn.onclick=()=>{
-    if(!hiring&&a.post){dialog.close();deploy();return}
-    if(!hiring&&!service){dialog.close();go(a);return}
-    try{
-     if(hiring){if(!crew.recruit(id))return;find('#message').textContent=p.name+' joined the crew.'}
-     else{if(!crew.request(id)){find('#message').textContent='Waiting for the cradle to clear.';return}dialog.close();onRepair(a);return}
-     onChange();draw()
-    }catch{find('#message').textContent='Could not save this crew on the device.'}
+  if(service){
+   const hulls=inventory(pilot,storage).chassis||[]
+   node(list,'h3','Recovered chassis · '+hulls.length)
+   for(const hull of hulls){
+    const title='Frame'+hull.origin+' · '+hull.serial.slice(0,6)
+    const {info,actions}=row(title,hull.parts[4]?'DISABLED':'WRECK',condition(hull.parts)+'% integrity · Traits revealed on activation','#ff985f')
+    const read=naming(info,title)
+    const b=button(actions,'Repair · '+repairCost+' OD',async()=>{
+     const name=read()
+     saving=true;b.disabled=true
+     try{
+      await flush()
+      const a=activate(pilot,storage,hull.serial,name)
+      crew.addRecovered(a);refresh()
+      message.textContent=name+' restored. Open Crew to activate.'
+      await flush()
+     }finally{saving=false;b.disabled=false}
+    })
+    b.disabled=balance(pilot,storage)<repairCost
    }
-   if(!hiring&&!service&&a.drilling){btn.textContent='Watch';btn.onclick=()=>{dialog.close();observe()}}
-   row.append(btn);list.append(row)
+   node(list,'h3','Service bed')
   }
-  if(focusId!=null){
-   const next=list.querySelector('[data-crew="'+focusId+'"]:enabled')||list.querySelector('button:enabled')||find('#closeDesk')
-   next.focus({preventScroll:true})
+  if(!n&&!hiring&&!crew.starterLost)button(list,'Walk to Recruit',()=>{dialog.close();go('recruit')})
+  for(const a of hiring?crew.starterLost?[]:[actors[0]]:actors){
+   const id=a?.id??crew.starterId,p=a?.profile??profiles[id],title=a?label(a):'Steel'
+   const {info,actions}=row(title,p.type,hiring?p.intro:status(a),p.color)
+   node(info,'span',(a?.origin?'Frame'+a.origin+' · ':'')+'Condition '+(a?.condition??100)+'%')
+   if(a?.stats)node(info,'p',Object.entries(a.stats).map(([k,v])=>k+' '+v).join(' · '))
+   if(!service){
+    const read=naming(info,title,a?.name)
+    const nameButton=button(actions,a?'Save name':'Claim',()=>{
+     const name=read(),unit=a||crew.recruit(id)
+     if(unit&&crew.rename(unit,name)){refresh();message.textContent=name+' saved.'}
+    })
+    nameButton.dataset.crew=id
+    if(hiring)continue
+   }
+   const btn=button(actions,a.post?'Deploy':service?a.condition===100?'Ready':a===active?'In service':'Repair':a.drilling?'Watch':'Find',()=>{
+    if(a.post){dialog.close();deploy();return}
+    if(!service){dialog.close();if(a.drilling)observe();else go(a);return}
+    if(!crew.request(id)){message.textContent='Waiting for the cradle to clear.';return}
+    dialog.close();onRepair(a)
+   })
+   btn.dataset.crew=id
+   btn.disabled=!!a.reserve||(!a.post&&service&&(a.condition===100||!!active||crew.busy(a)))
+   if(!a.post&&!service)button(actions,a.reserve?'Activate':'Store',()=>{
+    if(!crew.store(a,!a.reserve)){message.textContent='Store another Frame first or wait for service to finish.';return}
+    refresh()
+   })
   }
+  if(focusId!=null&&list.querySelector)list.querySelector('[data-crew="'+focusId+'"]:enabled')?.focus()
   stamp=key()
  }
  function key(){return crew.actors.map(a=>a.id+status(a)+a.condition+String(a.drilling)).join('/')}
- return {show(id){current=id;find('#message').textContent='';draw();dialog.showModal()},
-  update(){if(dialog.open&&current!=='recruit'&&stamp!==key())draw()},dialog}
+ return {show(id){current=id;message.textContent='';draw();dialog.showModal()},
+  update(){if(dialog.open&&current==='repair'&&!saving&&current!=='recruit'&&document.activeElement?.tagName!=='INPUT'&&stamp!==key()&&!inventory(crew.pilot,crew.storage).chassis?.length)draw()},dialog}
 }

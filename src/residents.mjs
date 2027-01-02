@@ -57,7 +57,7 @@ export function residents(root,body,shadow){
     a.plates.forEach((part,i)=>{part.geometry=shared[i]})
     a.inspecting=false
    }
-   if(a.post&&!fitting){
+   if((a.post||a.reserve)&&!fitting){
     if(a.unit&&a.unit.visible){a.unit.visible=false;a.rack.update(blank)}
     continue
    }
@@ -69,7 +69,7 @@ export function residents(root,body,shadow){
    a.unit.visible=true
    paintCrew(a.plates,a.armour.slots)
    // A posted unit uses its own rig as a local preview without changing its post.
-   const remote=fitting&&a.post
+   const remote=fitting&&(a.post||a.reserve)
    const t=reduced?1.4:a.phase
    const {unit,ground,book,pad,chart}=a
    if(remote)unit.position.set(platform.x,0,platform.z)

@@ -1,3 +1,4 @@
+import {restorePart} from './integrity.mjs'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {routes} from './world.mjs'
@@ -130,7 +131,7 @@ export function wildforms(scene,seed,notify){
    const offset=new V([1.48,-1.48,0][j],(j===2?4:3.13)+.13*Math.sin(time*3+j),-.84).applyAxisAngle(new V(0,1,0),me.heading)
    root.position.lerpVectors(d.origin,offset.add(p),f);root.scale.setScalar(.66*f);root.rotation.y=me.heading+(1-f)*6.28
    if(time<d.next||!me.hp)return
-   if(i===5){me.hp=Math.min(me.max,me.hp+12);d.next=time+cool;return}
+   if(i===5){if(me.parts)restorePart(me,12);else me.hp=Math.min(me.max,me.hp+12);d.next=time+cool;return}
    if(i===11){shield=Math.max(shield,time)+1.4;d.next=time+cool;return}
    if(i===7){
     const incoming=rounds.find(s=>!s.ended&&!s.intercepted&&s.shooter.side!==me.side&&s.shooter!==me&&s.point.distanceTo(p)<6)
