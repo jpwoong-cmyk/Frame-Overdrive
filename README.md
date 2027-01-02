@@ -1,8 +1,10 @@
-# Frame Overdrive v0.12.1 · Landscape gameplay and armour recovery
+# Frame Overdrive v0.12.2 · Salvaged armour
 
 Login, registration and the welcome screen work in either orientation. Open Garage, World and Practice require landscape. Rotating to portrait during play pauses the simulation until the viewport is wider than it is tall.
 
-Look for cyan armour beacons and cyan radar dots. Walk within 3 m to collect plates automatically, or use **G** or **Take** within 5 m. Boss drops still go straight to salvage. Choose **Armoury → Frame → Armour → Reinforce** to fit one plate per body part. You can remove a plate to transfer it to a companion.
+Look for cyan armour beacons and cyan radar dots. Walk within 3 m to collect plates automatically, or use **G** or **Take** within 5 m. Boss drops still go straight to salvage. Choose **Armoury → Frame → Armour → Equip** to fit one plate per body part. New World plates carry the defeated troop’s shape and finish. FrameZ has 13 distinct parts. FrameX infantry use family helmets and shoulders and share Steel shapes elsewhere. Earlier and vendor plates retain their protection and the wearer’s existing look.
+
+Repaint a fitted plate or select **Donor** on its paint menu to restore the factory finish. Remove the plate to reveal the underlying armour and paint. A repainted plate keeps its colour when transferred to a companion.
 
 In **Crew**, name your starter and any companions from older saves. Names can be up to 20 letters, numbers, spaces, periods, underscores or dashes. Existing companions keep their personalities, condition, posts, armour and equipment. Numbered labels remain until you choose names.
 

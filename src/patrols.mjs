@@ -66,9 +66,9 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  const gold=paint(),cyan=paint()
  cyan.color.set(0x52f4ff)
  const plateFinish=new T.MeshStandardMaterial({color:0xb4d6e3,metalness:.46,roughness:.35,emissive:0x12333d})
- // Reuse the actual Steel plate. Centre it around its own pivot for the loot turntable.
- function loosePlate(id){
-  const index=Number(id.slice(6)),part=player.plates?.[index]
+ // Borrow the defeated Frame’s mesh before its patrol rig gets reused. Centre it around its own pivot for the loot turntable.
+ function loosePlate(id,rig){
+  const index=Number(id.slice(6)),part=rig?.plates?.[index]??player.plates?.[index]
   if(!part)return new T.Mesh(crate,plateFinish)
   const piece=new T.Group(),mesh=new T.Mesh(part.geometry,plateFinish)
   const bounds=mesh.geometry.boundingBox
@@ -117,7 +117,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   notice(label+' · G to recover')
  }
  function spawnLoot(b){
-  const drop=strategic?rollDrop(random,!!b.unit?.boss):null
+  const drop=strategic?rollDrop(random,!!b.unit?.boss,b.unit):null
   if(drop&&b.unit?.boss){
    bag.unshift(drop)
    if(saveBag()!==false){notice('Boss recovered · '+drop.label+' · '+details(drop));return 'boss'}
@@ -131,7 +131,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const id=drop?drop.id:weapon?w:kind,condition=drop?drop.condition:kind==='ammo'?100:Math.round(29+random()*57)
   const root=new T.Group()
   const armour=kind==='armour',colour=armour?cyan:gold
-  const piece=weapon?item(w):armour?loosePlate(id):new T.Mesh(crate,shell)
+  const piece=weapon?item(w):armour?loosePlate(id,b.rig):new T.Mesh(crate,shell)
   piece.rotation.y=.95
   if(weapon)piece.scale.setScalar(1.6)
   root.add(piece)

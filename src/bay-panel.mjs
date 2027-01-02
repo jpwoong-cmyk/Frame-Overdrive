@@ -4,6 +4,7 @@ import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
 import {cloudMode,gameStorage} from './cloud.mjs'
 import {stock,fits,legacyStock,stash} from './hunt.mjs'
+import {wear,repaint,fittedPlates,loadPlates,donorFinish} from './plate-style.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
 import {catalogue} from './equipment.mjs'
@@ -192,6 +193,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   preview=true
   page('fit','01   /   ARMOURY',name())
   const target=actor?actor.armour:paint
+  const kit=target.slots
+  if(!kit.styles)wear(kit,fittedPlates(salvage(),bindings(),owner()))
   const tools=document.createElement('div');tools.className='fitTools';list.append(tools)
   button(tools,'‹ All Frames',select,'returnList')
   button(tools,'↶',()=>spin-=Math.PI/4).ariaLabel='Rotate left'
@@ -220,24 +223,39 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
     spares.className='plateLocker'
     spares.open=true
     const heading=line(spares,'','summary')
-    line(spares,parts.length?'Reinforce this Frame with one plate per part. Fitting a new plate replaces the old one.':'Walk within 3 m of a cyan armour drop in World, or use G or Take within 5 m.')
+    line(spares,parts.length?'Fit one plate per part. FrameX and FrameZ plates carry their own shape and paint. Select Donor to restore the original finish.':'Walk within 3 m of a cyan armour drop in World, or use G or Take within 5 m.')
     const rows=line(spares,'','div')
     for(const t of parts){
      const row=line(rows,'','div');row.className='fitRow'
-     line(row,t.label+' · '+details(t)+' · '+t.condition+'%','div')
+     const title=line(row,t.label,'div')
+     line(title,details(t)+' · '+t.condition+'%','small')
      const slot=owner()+'.'+t.id
-     const fitPlate=button(row,'',()=>{
-      const state=bindings()
-      if(state.slots[slot]===t.ref)delete state.slots[slot]
-      else state.slots[slot]=t.ref
+     const fitPlate=button(row,'',async()=>{
+      const unit=actor
+      colours.inert=true
+      msg.textContent='Fitting '+t.label+'…'
       try{
-       bind(state);syncPlates()
-       msg.textContent=t.label+(state.slots[slot]===t.ref?' reinforced · '+details(t):' returned to storage.')
-      }catch{msg.textContent='Could not save armour. Please try again.'}
+       const toggle=()=>{
+        const state=bindings()
+        if(state.slots[slot]===t.ref)delete state.slots[slot]
+        else state.slots[slot]=t.ref
+        return state
+       }
+       await loadPlates(studio,fittedPlates(parts,toggle(),owner()),kit.shell)
+       if(!colours.isConnected||actor!==unit||mode!=='fit')return
+       // Other HQ events may have saved while the pack was loading.
+       const state=toggle(),styles=fittedPlates(parts,state,owner())
+       bind(state)
+       if(unit)unit.fitPlates(styles)
+       else studio.fitPlayer(styles)
+       syncPlates();showPaint()
+       msg.textContent=t.label+(state.slots[slot]===t.ref?' equipped · '+details(t):' returned to storage.')
+      }catch(e){console.warn(e);msg.textContent='Could not fit armour. Please try again.'}
+      finally{colours.inert=false}
      })
      fitPlate.update=slots=>{
       const on=slots[slot]===t.ref,used=Object.values(slots).includes(t.ref)
-      fitPlate.textContent=on?'Remove':used?'In use':'Reinforce'
+      fitPlate.textContent=on?'Remove':used?'In use':'Equip'
       fitPlate.disabled=used&&!on
      }
     }
@@ -249,11 +267,30 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
     }
     syncPlates()
    }
-   paintEditor(colours,target.slots,null,{prefix:'bay-',allowBare:true,original:target.original,
-    commit(next){
-     try{target.save(next);msg.textContent='Armour paint saved.'}
-     catch{msg.textContent='Unable to save paint.'}
-    }})
+   const editor=line(colours,'','div')
+   function showPaint(){
+    editor.replaceChildren()
+    const original=target.original.map((v,i)=>kit.styles[i]?donorFinish:v)
+    const donors=kit.styles.map(p=>p&&(p.donor.color||'#747982'))
+    paintEditor(editor,kit.slice(),null,{prefix:'bay-',allowBare:true,original,donors,
+     commit(next){
+      const state=market(pilot),base=repaint(kit,next,state)
+      const baseChanged=base.some((v,i)=>kit.under[i]!==v)
+      try{
+       if(baseChanged)target.save(base)
+       if(kit.styles.some(Boolean))bind(state)
+       kit.under=base
+       for(let i=0;i<13;i++)if(kit.styles[i])kit.styles[i].finish=next[i]
+       kit.splice(0,13,...next)
+       msg.textContent='Armour paint saved.'
+      }catch{
+       if(baseChanged)try{target.save(kit.under)}catch{}
+       next.splice(0,13,...kit)
+       msg.textContent='Unable to save paint.'
+      }
+     }})
+   }
+   showPaint()
   }
   const selectZone=document.createElement('select');selectZone.setAttribute('aria-label','Weapon mount')
   for(const [key,label] of catalogue)selectZone.add(new Option(label,key))

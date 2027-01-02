@@ -10,15 +10,16 @@ function add(parent,tag,cls='',text=''){
  node.className=cls;node.textContent=text;parent.append(node)
  return node
 }
-export function paintEditor(root,draft,draw,{prefix='',allowBare=false,commit,original}={}){
+export function paintEditor(root,draft,draw,{prefix='',allowBare=false,commit,original,donors=[]}={}){
  const entries=[],undoStack=[]
+ const chip=(id,value)=>value===-1?donors[id-1]||'#747982':colour(value)
  let before=null,frame=0
  const refresh=()=>{
-  const same=draft.every(v=>v===draft[0])
+  const same=draft[0]!==-1&&draft.every(v=>v===draft[0])
   for(const {id,menu,input} of entries){
    const value=id?draft[id-1]:same?draft[0]:null
    menu.value=value===null?'mixed':isHex(value)?'custom':String(value)
-   if(value!==null)input.value=colour(value)
+   if(value!==null)input.value=chip(id,value)
    input.title=input.getAttribute('aria-label')+' · '+input.value.toUpperCase()
   }
   undo.disabled=!undoStack.length
@@ -41,9 +42,10 @@ export function paintEditor(root,draft,draw,{prefix='',allowBare=false,commit,or
   const wrap=add(parent,'div','finish')
   if(side)add(wrap,'span','side',side)
   const input=add(wrap,'input','chip')
-  input.type='color';input.value=colour(draft[id?id-1:0]);input.id=prefix+'colour-'+id;input.setAttribute('aria-label','Custom colour for '+label)
+  input.type='color';input.value=chip(id,draft[id?id-1:0]);input.id=prefix+'colour-'+id;input.setAttribute('aria-label','Custom colour for '+label)
   const menu=add(wrap,'select');menu.id=prefix+'finish-'+id;menu.setAttribute('aria-label',label)
   if(!id){menu.add(new Option('Mixed paint','mixed'));menu.options[0].disabled=true}
+  if(donors[id-1])menu.add(new Option('Donor','-1'))
   for(let i=1;i<paints.length;i++)menu.add(new Option(paints[i],String(i)))
   menu.add(new Option('Custom','custom'))
   if(allowBare)menu.add(new Option('Bare','0'))

@@ -70,6 +70,7 @@ export function trade(id,dealer,t,sell,s=gameStorage()){
   const i=bag.findIndex(v=>v.serial&&v.serial===t.serial)
   if(i<0||Object.values(state.slots).includes(t.serial))throw Error('Remove the item from its Frame first.')
   due=-resale(bag[i]);bag.splice(i,1)
+  if(state.platePaint)delete state.platePaint[t.serial]
  }else{
   const product=dealer.stock.find(p=>p.id===t.id)
   if(!product||offer(dealer,product).serial!==t.serial||state.bought.includes(t.serial))throw Error('Stock changed. Reopen the vendor.')

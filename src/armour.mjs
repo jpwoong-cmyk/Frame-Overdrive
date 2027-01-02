@@ -1,6 +1,6 @@
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
-import {saveKey,readPaint,colour,isHex,paints} from './roster.mjs'
+import {saveKey,readPaint,isHex,paints} from './roster.mjs'
 
 export function companionKit(pilot,id,profile,storage=gameStorage()){
  const key=saves.colours(pilot)+'.'+id
@@ -18,15 +18,4 @@ export function playerKit(slots,storage=gameStorage()){
   storage.setItem(saveKey,JSON.stringify({outfit:next,last:remembered}))
   last=remembered
  }}
-}
-
-export function paintCrew(parts,slots){
- for(let i=1;i<parts.length;i++){
-  const part=parts[i],finish=slots[i-1]
-  part.visible=!!finish
-  const v=part.material.uniforms.coat.value
-  if(!finish||finish===1){v.set(0,0,0,0);continue}
-  const n=parseInt(colour(finish).slice(1),16)
-  v.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,1)
- }
 }

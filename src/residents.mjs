@@ -1,18 +1,19 @@
 import * as T from 'three'
-import {modelIndex,shellFor} from './roster.mjs'
-import {paintCrew} from './armour.mjs'
+import {shellFor} from './roster.mjs'
+import {applyFinish,wear,plateIndex,readPlates,loadPlates} from './plate-style.mjs'
 import {crewGeometry,animateCrew} from './crew-rig.mjs'
 import {sockets} from './fittings.mjs'
 import {liftAt,platform} from './layout.mjs'
 import {bedPose} from './workshop.mjs'
 const blank={},practice={armR:'striker01'},beam={armR:'prism01'}
 const v=T.Vector3
-export function residents(root,body,shadow,studio){
+export function residents(root,body,shadow,studio,pilot){
  const reduced=new Map()
  const parts=body.children.filter(o=>o.isMesh)
+ const steel=parts.map((o,i)=>studio?.geometryAt(i)??o.geometry)
  let shared
  function add(a){
-  if(!shared)shared=parts.map(o=>crewGeometry(o.geometry))
+  if(!shared)shared=steel.map(crewGeometry)
   const plates=[]
   const unit=new T.Group(),hold=new T.Group(),book=new T.Group(),pad=new T.Group()
   const bones=Array.from({length:17},()=>new T.Matrix4()),eyes=new T.Vector4()
@@ -49,22 +50,31 @@ export function residents(root,body,shadow,studio){
   const ground=new T.Mesh(new T.PlaneGeometry(3.6,2.48),new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.98,depthWrite:false}))
   ground.rotation.x=-Math.PI/2;unit.add(ground)
   const rack=sockets(unit,bones,a.armour.slots)
-  const shell=shellFor(a)
-  if(shell&&studio)studio.ensureSet(shell.set===2?2:'infantry').then(()=>{
-   a.factory=parts.map((o,i)=>studio.geometryAt(modelIndex(shell,i)))
+  const kit=a.armour.slots
+  kit.shell=shellFor(a)
+  a.fitPlates=styles=>{
+   wear(kit,styles)
+   a.factory=parts.map((o,i)=>studio.geometryAt(plateIndex(kit,i)))
    a.simple=a.factory.map((geo,i)=>{
-    if(geo===parts[i].geometry)return shared[i]
+    if(geo===steel[i])return shared[i]
     if(!reduced.has(geo))reduced.set(geo,crewGeometry(geo))
     return reduced.get(geo)
    })
    plates.forEach((p,i)=>{p.geometry=(a.inspecting?a.factory:a.simple)[i]})
-  }).catch(e=>console.warn('Using Steel until the faction pack loads',e))
+  }
+  if(studio){
+   const styles=readPlates(pilot,a.id)
+   wear(kit,styles)
+   if(kit.shell||styles.some(Boolean))loadPlates(studio,styles,kit.shell).then(()=>{
+    if(kit.styles===styles)a.fitPlates(styles)
+   }).catch(e=>console.warn('Unable to load companion armour',e))
+  }
   Object.assign(a,{rack,plates,unit,hold,book,pad,bones,eyes,ground,chart,page})
  }
  function update(actors,reduced,selected=null,dissolve=0,lounge=false){
   for(const a of actors){
    const fitting=selected===a,close=fitting||lounge&&a.spot?.seat
-   // Borrow the original Steel meshes for close inspection only.
+   // Use full-detail meshes for close inspection only.
    if(a.plates&&!close&&a.inspecting){
     a.plates.forEach((part,i)=>{part.geometry=a.simple?.[i]??shared[i]})
     a.inspecting=false
@@ -75,18 +85,14 @@ export function residents(root,body,shadow,studio){
    }
    if(!a.unit)add(a)
    if(close&&!a.inspecting){
-    a.plates.forEach((part,i)=>{part.geometry=a.factory?.[i]??parts[i].geometry})
+    a.plates.forEach((part,i)=>{part.geometry=a.factory?.[i]??steel[i]})
     a.inspecting=true
    }
    a.unit.visible=true
-   paintCrew(a.plates,a.armour.slots)
-   const tint=shellFor(a)?.color
    for(let i=1;i<a.plates.length;i++){
-    const u=a.plates[i].material.uniforms
-    if(tint&&a.armour.slots[i-1]===1){
-     const n=parseInt(tint.slice(1),16)
-     u.coat.value.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,2)
-    }
+    const part=a.plates[i],u=part.material.uniforms
+    part.visible=!!a.armour.slots[i-1]
+    applyFinish(part,a.armour.slots,i)
     u.accent.value=((a.parts?.[i-1]??100)-100)*.0095
    }
    // A posted unit uses its own rig as a local preview without changing its post.

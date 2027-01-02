@@ -11,7 +11,8 @@ import {readPack} from './assets.mjs'
 import setMeta from './set-meta.json'
 import skeleton from './skeleton.json'
 import {paintEditor} from "./paint.mjs"
-import {colour,readPaint,infantryStart,infantrySlots,factions,modelIndex} from './roster.mjs'
+import {readPlates,wear,plateIndex,applyFinish,loadPlates} from './plate-style.mjs'
+import {readPaint,infantryStart,infantrySlots,factions} from './roster.mjs'
 const library=[],names=Object.keys(skeleton.p),ranges=skeleton.groups
 /*MODEL*/
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
@@ -62,7 +63,7 @@ function pose(t,kit,mini){
   const part=parts[i],v=mini?1:platePhase(i,t)
   part.visible=v>0&&!!kit[i-1]
   if(!part.visible)continue
-  paint(part.material,kit[i-1])
+  applyFinish(part,kit,i)
   const side=i===1||i===4||i===5?0:i%2?-1:1
   const delta=1-v
   part.position.set(side*delta*(i<4?.26:.38),delta*(i===1?.5:i<5?.17:.04),delta*(side?.17:.45))
@@ -170,6 +171,17 @@ const original=previous.outfit.map((v,i)=>v||previous.last[i]||1)
 const draft=original.slice()
 const saved=()=>readPaint({localStorage:storage}).outfit
 let kit=saved(),baseRender=null
+function fitPlayer(styles){
+ wear(kit,styles)
+ parts.forEach((part,i)=>{part.geometry=geometryAt(plateIndex(kit,i))})
+}
+async function restorePlates(){
+ const styles=readPlates(account.id)
+ try{
+  await loadPlates({ensureSet},styles)
+  fitPlayer(styles)
+ }catch(e){console.warn('Unable to load fitted armour',e)}
+}
 function render(){
  if(baseRender)return baseRender()
  const mobile=matchMedia("(max-aspect-ratio: 4/5)").matches,wide=camera.aspect
@@ -338,6 +350,7 @@ async function create(){
 }
 async function activate(){
  $('pin').value='';route(false);kit=saved()
+ await restorePlates()
  if(view)await anim(0,0,1850)
  $('state').textContent='01   /   ACTIVATING'
  await anim(0,reduced.matches?7:onlineAt,onlineAt*1000)
@@ -366,7 +379,7 @@ async function walk(returning){
  if(baseRender||mode!=='hq')return
  mode='base';cancelAnimationFrame(idleFrame)
  baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,
-  home:{skeleton,names,studio:{renderer,ensureSet,geometryAt,parts,grain,tex,
+  home:{skeleton,names,studio:{renderer,fitPlayer,ensureSet,geometryAt,parts,grain,tex,
    // Keep the shared chassis. Only this remote call uses the named armour in HQ.
    release(id){
     if(id<3)return
@@ -380,8 +393,7 @@ async function walk(returning){
   }}})
 }
 window.addEventListener('pageshow',e=>{
- if(e.persisted&&cloud){location.reload();return}
- if(e.persisted&&baseRender){kit.splice(0,13,...saved());resize()}
+ if(e.persisted&&(cloud||baseRender))location.reload()
 })
 $('access').onsubmit=async e=>{
  e.preventDefault()
@@ -418,6 +430,7 @@ $('access').onsubmit=async e=>{
 }
 resize()
 $('pilot').value=account?.id||''
+if(inSession(account)||returning&&account)await restorePlates()
 if(inSession(account)){start=7;render();online();walk(true)}
 else if(returning&&account){start=7;render();online();core().resume()}
 else if(!account&&(location.hash==='#register'||(location.pathname.endsWith('registerframe.html')&&!location.hash)))await register()

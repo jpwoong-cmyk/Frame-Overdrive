@@ -26,7 +26,10 @@ function field(saveBag){
  geometry.computeBoundingBox()
  player.plates=Array(14).fill({geometry})
  const bag=[]
- const sim=sortie({scene,player,npc:Array.from({length:streetCapacity*2},(_,i)=>lightRig(npcGear[i%4])),
+ const victim=new T.BoxGeometry(.8,.35,.7)
+ victim.computeBoundingBox()
+ const npc=Array.from({length:streetCapacity*2},(_,i)=>({...lightRig(npcGear[i%4]),plates:Array(14).fill({geometry:victim})}))
+ const sim=sortie({scene,player,npc,
   notice:noop,number:noop,sound:noop,bag,saveBag:()=>saveBag(bag),strategic:true,operations:true,seed:1})
  function step(fire=false){
   const t=sim.target,p=sim.me.position,wish=new T.Vector3()
@@ -42,7 +45,7 @@ function field(saveBag){
   sim.loot.push(item)
   return item
  }
- return {sim,bag,place,step}
+ return {sim,bag,place,step,victim}
 }
 test('automatic and manual armour recovery use the same persistent stash, weapons remain manual',()=>{
  const id='Pilot',d=initialSave(id),before={...d}
@@ -75,12 +78,14 @@ test('failed automatic save leaves the plate available for a single manual retry
  assert.equal(sim.loot.length,0);assert.deepEqual(bag,[item.drop])
 })
 test('actual patrol drops can produce a rotating, centred armour part',()=>{
- const {sim,step}=field(()=>true)
+ const {sim,step,victim}=field(()=>true)
  sim.travel(1)
  for(let i=0;i<24*75&&!sim.loot.some(t=>t.kind==='armour');i++)step(true)
  const t=sim.loot.find(t=>t.kind==='armour')
  assert(t?.piece.isGroup)
  assert(t.piece.children[0].isMesh)
+ assert.equal(t.piece.children[0].geometry,victim)
  assert.match(t.id,/^plate-([1-9]|1[0-3])$/)
  assert(t.drop.serial)
+ assert.match(t.drop.source,/^(Z|X([0-9]|1[01]))$/)
 })

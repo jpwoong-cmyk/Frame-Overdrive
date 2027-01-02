@@ -1,3 +1,4 @@
+import {plateSource} from './roster.mjs'
 import {marketKey} from './economy.mjs'
 import {stamp} from './rolls.mjs'
 import {gameStorage} from './cloud.mjs'
@@ -11,13 +12,22 @@ export {starter} from './starter.mjs'
 const weapons=catalogue.filter(([zone])=>zone!=='shin').flatMap(([, ,...items])=>items)
 const legs=catalogue.find(([zone])=>zone==='shin').slice(2)
 export const armourParts=['Helmet cap','Left temple','Right temple','Jaw','Torso','Left shoulder','Right shoulder','Left forearm','Right forearm','Left knee','Right knee','Left foot','Right foot']
-export function rollDrop(random,boss=false){
+export function rollDrop(random,boss=false,unit=null){
  const roll=random()
  if(!boss&&roll<.4)return null
  const armour=roll<.7&&(!boss||roll>=.4),parts=armour?armourParts:roll<.9?weapons:legs
  const i=Math.floor(random()*parts.length)
  const [id,label]=armour?['plate-'+(i+1),parts[i]]:parts[i]
- return stamp({id,label,kind:armour?'armour':'weapon',condition:Math.round(29+random()*57)},boss,random)
+ const drop=stamp({id,label,kind:armour?'armour':'weapon',condition:Math.round(29+random()*57)},boss,random)
+ if(armour&&unit){
+  const source=unit.side==='X'?'X'+unit.skin:unit.side==='Z'?'Z':null
+  const donor=plateSource(source)
+  if(donor){
+   drop.source=source
+   drop.label=label+' · '+(donor.family?'FrameX · '+donor.family:'FrameZ')
+  }
+ }
+ return drop
 }
 // Older local pilots only have equipped items and a salvage list.
 export function legacyStock(pilot,loads,s=gameStorage()){

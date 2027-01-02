@@ -1,7 +1,8 @@
 import {waitForLandscape} from './orientation.mjs'
 import {gameStorage,restore} from './cloud.mjs'
 import {returnToHangar} from './pages.mjs'
-import {colour,mountKit,readPaint,factions,infantrySlots,infantryStart,modelIndex} from './roster.mjs'
+import {readPlates,wear,plateIndex,applyFinish} from './plate-style.mjs'
+import {mountKit,readPaint,factions,infantrySlots,infantryStart} from './roster.mjs'
 import {createArena} from './arena.mjs'
 import {fitOpponent,readGear} from './equipment.mjs'
 import {startField} from './field.mjs'
@@ -97,6 +98,17 @@ const fragmentShader=`
    if(part>3.5)c=paint*(.82+.24*shade)+.045*edge;
  }
  // coat.w: factory finish, player paint, or muted infantry lacquer.
+ // Repaint faction lacquer too. Preserve dark joints, trim and the matte Z surface.
+ if(coat.w>.5 && coat.w<1.5 && s>=17.){
+   float panel=s<21.?s-17.:s<40.?s-21.:mod(s-40.,5.);
+   if(s<21. && panel!=2.){
+     float value=panel==0.?1.:panel==1.?1.23:.78;
+     c=coat.rgb*value*(.47+.61*shade)+.085*reflection+.035*edge;
+   }else if(s>=21. && panel<=1.){
+     vec3 base=panel==0.?coat.rgb:mix(coat.rgb,vec3(.94),.24);
+     c=base*(.40+.83*shade)+.18*reflection+.075*edge;
+   }
+ }
  if(coat.w>.5 && s<=3.){
    vec3 base=coat.rgb;
    if(coat.w>1.5)base=mix(base,vec3(.38,.42,.47),.42);
@@ -151,18 +163,10 @@ function ensureSet(id){
  if(!modelLoads.has(id))modelLoads.set(id,loadSet(id).catch(err=>{modelLoads.delete(id);throw err}))
  return modelLoads.get(id)
 }
-function paint(material,v,troop=false){
- const u=material.uniforms.coat.value
- if(!troop&&(!v||v===1)){u.set(0,0,0,0);return}
- const n=parseInt((troop?v:colour(v)).slice(1),16)
- u.set((n>>16)/255,((n>>8)&255)/255,(n&255)/255,troop?2:1)
-}
 function dress(part,kit,i){
- part.geometry=geometryAt(modelIndex(kit.shell||kit,i))
- const player=Array.isArray(kit)
- part.visible=!player||!i||!!kit[i-1]
- if(kit.shell?.color&&kit[i-1]===1)paint(part.material,kit.shell.color,true)
- else paint(part.material,player?kit[i-1]:kit.color,!!kit.color)
+ part.geometry=geometryAt(plateIndex(kit,i))
+ part.visible=!Array.isArray(kit)||!i||!!kit[i-1]
+ applyFinish(part,kit,i)
 }
 async function load(){
  await Promise.all([ensureSet(1),ensureSet(2),ensureSet('infantry')])
@@ -230,6 +234,7 @@ async function boot(){
  await restore()
  outfit=readPaint({localStorage:gameStorage()}).outfit
  const pilot=activePilot(gameStorage())
+ wear(outfit,readPlates(pilot))
  // Old World and practice bookmarks must pass through the new HQ login.
  if(!pilot&&(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST))return returnToHangar()
  if(!practice&&params.get('mode')!=='valley'&&!window.FRAME_ASSETS)return returnToHangar()

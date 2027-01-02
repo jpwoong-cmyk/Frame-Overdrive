@@ -25,6 +25,7 @@ import {floatingDamage} from './floating-damage.mjs'
 import {recovery,dashCooldown} from './dash.mjs'
 import {firstHit} from './range.mjs'
 import {chart,planView} from './cartography.mjs'
+import {wear,readPlates} from './plate-style.mjs'
 import {models} from './kit.mjs'
 import {landscape} from './landscape.mjs'
 import {follow} from './field-camera.mjs'
@@ -98,6 +99,7 @@ export async function startField({canvas,renderer,load,rig,name}){
  const sim=sortie({scene,player,npc,notice,sound,posts,brain,strategic:true,operations:true,
   createGuard:post=>{
    post.kit.shell=shellFor(post)
+   wear(post.kit,readPlates(pilot,post.id))
    const r=rig(post.kit,post.gear);applyCopies(r.gear,pilot,post.id);return r
   },
   createBoss:side=>rig(side==='X'?factions.X.troops[0]:factions.Z.troops[0],{armR:'striker01',shoulderL:'hail01'}),
@@ -386,7 +388,7 @@ export async function startField({canvas,renderer,load,rig,name}){
    text('fieldSupport',list.join(' · '))
   }
   $('take').hidden=distLoot>5.2
-  if(distLoot<=5.2)text('take',(isTouch.matches?'Take ':'G  /  Take ')+(near.kind==='armour'?'armour · ':'')+near.label+(near.hull?'':'  ·  '+near.condition+'%'))
+  if(distLoot<=5.2)text('take',(isTouch.matches?'Take ':'G  /  Take ')+(near.kind==='armour'?'armour · '+near.label.split(' · ')[0]:near.label)+(near.hull?'':'  ·  '+near.condition+'%'))
   $('notice').hidden=now>noticeUntil
   if(Math.max(Math.abs(p.x),Math.abs(p.z))>EDGE-4&&now>noticeUntil)notice('Region boundary  /  Turn back')
   const cd=recovery(b)

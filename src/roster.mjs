@@ -39,3 +39,10 @@ export function modelIndex(kit,slot){
  const i=infantrySlots.indexOf(slot)
  return i<0?slot:infantryStart+kit.index*3+i
 }
+
+// Only regular infantry packs can supply combat salvage.
+export function plateSource(source){
+ if(source==='Z')return factions.Z.troops[0]
+ if(typeof source==='string'&&/^X([0-9]|1[01])$/.test(source))return factions.X.troops[Number(source.slice(1))]
+ return null
+}
