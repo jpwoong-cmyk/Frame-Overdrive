@@ -1,3 +1,4 @@
+import {recordFor} from './record.mjs'
 import assert from 'node:assert/strict'
 import {saves} from './save-keys.mjs'
 import {initialSave,validSave} from './cloud-data.mjs'
@@ -52,6 +53,7 @@ await first
 assert.equal(writes,2)
 assert.equal(await restore(),true)
 assert.equal(balance(id),32)
+assert.deepEqual(recordFor(id,gameStorage()),{wins:2,losses:0,streak:2})
 assert.deepEqual(readGear(),{armL:'striker01'})
 assert.equal(readPosts(id)[0].gear.armR,'nova01')
 assert.equal(readPosts(id)[0].kit[0],'#003377')

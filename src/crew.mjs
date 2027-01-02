@@ -50,7 +50,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
   a.post=post;a.goal=a.spot=null;a.route=[];a.activity=0;a.kind='watch';a.drilling=false;a.shot=0
   if(a.unit)a.unit.visible=!post
   if(!post){
-   const spawn=[[-4.89,3.61],[-4.5,5.95],[-7.35,2.86],[-9.45,4.38]].map(p=>spot(...p))
+   const spawn=[[-4.9,2.45],[-4.6,8.88],[-7.35,10.46],[-11.45,1.46]].map(p=>spot(...p))
    a.position.copy(spawn.find(p=>actors.every(o=>o===a||o.post||o.position.distanceTo(p)>2.07))||spawn.at(-1))
    send(a,choose(a))
   }
@@ -86,7 +86,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
   actors.push(a)
   if(post)return a
   if(arrive){
-   const spawn=[[-4.89,3.61],[-4.5,5.95],[-7.35,2.86],[-9.45,4.38]].map(p=>spot(...p))
+   const spawn=[[-4.9,2.45],[-4.6,8.88],[-7.35,10.46],[-11.45,1.46]].map(p=>spot(...p))
    a.position.copy(spawn.find(p=>actors.every(o=>o===a||o.post||o.position.distanceTo(p)>2.07))||spawn.at(-1))
    send(a,b)
   }else{a.position.copy(point(b));a.spot=b;a.kind=b.kind;a.yaw=b.yaw;a.activity=1;a.wait=5+id*2.3}

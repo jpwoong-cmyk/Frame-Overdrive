@@ -1,5 +1,6 @@
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
+import {recordFor} from './record.mjs'
 import {hunting} from './hunt.mjs'
 import {armed} from './field-loadout.mjs'
 import {core} from './core.mjs'
@@ -41,7 +42,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const erase=returning||reduced.matches?()=>{panel.hidden=true}:dissolve(panel)
  document.body.classList.add('in-base','erasing')
  panel.inert=true
- const hall=buildHangar({scene,grain,tex,shadow})
+ const gear=loadout(account.id)
+ const hall=buildHangar({scene,grain,tex,shadow,pilot:account.id,record:recordFor(account.id,gameStorage())})
  const {root,gate,nearWall}=hall
  const brain=core();brain.resume()
  const crew=createCrew(account.id,gameStorage(),Math.random,brain)
@@ -62,13 +64,12 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  let t=0,last=0,clock=start,walking=true,stopped=false,raf=0,move=0,phase=0,yaw=-.16
  let target=null,selected=null,near=null,pointer=null,route=[],planning=false,overview=0,watch=null,range=0,announced=false
  let toastTime=0,trainee=null
- const gear=loadout(account.id)
  const mounts=sockets(body,bones,kit),blank={}
  const station=stations.find(s=>s.id==='equipment')
  const bay=bayPanel(hud,crew,gear,account.id,back=>go(back?station:platform),off=>{
   cancel();keys.clear();release();dirty=true;canvas.focus({preventScroll:true})
   if(off)go(station)
- },playerKit(kit),()=>navigate('practice'),()=>go('recruit'),reduced,home.studio)
+ },playerKit(kit),()=>navigate('practice'),()=>go('recruit'),reduced,home.studio,hall.fittings)
  const desk=crewDesk(hud,crew,crewCount,go,a=>bay.medical(a),()=>bay.training(),()=>bay.deploy())
  let viewMix=0,focusAt=null,eyeAt=null,viewFov=50,screenShift=0,screenUp=0
 
@@ -111,26 +112,17 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   near=stations.find(s=>here.distanceTo(position(s))<(s.id==='lounge'?2.25:1.91))
   if(planning){
    const small=innerWidth<880||innerHeight<580
-   const coords={world:[.72,.3],equipment:[.31,.3],repair:[.18,.505],recruit:[.56,.505],lounge:[.19,.77],training:[.53,.77],deployment:[.83,.69]}
+   const coords={world:[.176,.22],training:[.45,.22],lounge:[.795,.22],repair:[.174,.435],equipment:[.17,.71],recruit:[.69,.56],deployment:[.856,.79]}
    for(const [i,s] of stations.entries()){
     const el=tags[i],q=position(s);q.x+=dock.x;q.y=1.8;q.project(camera)
-    let x=(q.x+1)*innerWidth/2
-    const span=Math.min(innerWidth/34,innerHeight/32)
-    if(s.id==='repair'||s.id==='recruit'){
-     const gap=(tags[0].offsetWidth+tags[3].offsetWidth)/2+12
-     x+=(s.id==='repair'?-1:1)*Math.max(0,gap-7.45*span)/2
-    }
-    el.style.left=clamp(x,el.offsetWidth/2+5,innerWidth-el.offsetWidth/2-5)+'px'
-    el.style.top=clamp((1-q.y)*innerHeight/2,innerHeight<460?89:110,innerHeight-54)+'px'
+    let x=(1+q.x)*innerWidth/2,y=(1-q.y)*innerHeight/2
     if(small){
      const [u,v]=coords[s.id],h=Math.min(innerHeight,innerWidth*.97),w=Math.min(innerWidth,innerHeight*1.42)
-     el.style.left=clamp(innerWidth*.5+(u-.5)*w,el.offsetWidth/2+3,innerWidth-el.offsetWidth/2-3)+'px'
-     el.style.top=clamp(innerHeight*.5+(v-.5)*h,95,innerHeight-49)+'px'
+     x=innerWidth*.5+(u-.5)*w
+     y=innerHeight*.5+(v-.5)*h
     }
-    if(s.id==='deployment'){
-     el.style.left=(innerWidth*.92)+'px'
-     el.style.top=(innerHeight*.56)+'px'
-    }
+    el.style.left=clamp(x,el.offsetWidth/2+4,innerWidth-el.offsetWidth/2-4)+'px'
+    el.style.top=clamp(y,innerHeight<460?84:108,innerHeight-54)+'px'
     el.style.visibility=overview>.91?'visible':'hidden'
    }
   }
@@ -221,11 +213,11 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   hall.update(clock,crew.actors,range)
   const focus=new V(r.position.x-1.02*(portrait?.34:1),1.58,r.position.z)
   const tracking=focus.clone().add(new V(-.63,1.52,portrait?6.84:8.25))
-  const baseLook=new V(dock.x+clamp(here.x*(portrait?.94:.795)-1.44*(portrait?.3:1),-17.64,portrait?4.52:1.79),1.06,here.z-2.27)
+  const baseLook=new V(dock.x+clamp(here.x*(portrait?.94:.795)-(portrait?.43:1.44+2.35*step(here.x,-8,0)),-17.64,portrait?4.52:1.79),1.06,here.z-2.27)
   const baseCam=baseLook.clone().add(new V(0,portrait?10.83:10.75,portrait?9.75:13.56))
-  const top=new V(dock.x-7.24,0,3.06)
+  const top=new V(dock.x-7.24,0,3.2)
   const away=Math.max(30.6,32.5/ratio)
-  baseLook.lerp(top,overview);baseCam.lerp(top.clone().add(new V(0,away,away*.38)),overview)
+  baseLook.lerp(top,overview);baseCam.lerp(top.clone().add(new V(0,away,away*.29)),overview)
   const mode=bay.preview?'fit':bay.mode,follow=bay.actor?.position||here
   const smooth=reduced.matches?1:1-Math.exp(-dt*4.8)
   viewMix=lerp(viewMix,mode?1:0,smooth)
@@ -233,23 +225,25 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   const pane=mode==='select'||mode==='fit'||mode==='deploy'
   const mid=bottom?.5*innerWidth:(mode==='select'||mode==='deploy'?clamp(innerWidth*.36,364,520):clamp(innerWidth*.31,315,430))/2
   screenShift=lerp(screenShift,pane&&!bottom?mid:0,smooth)
-  screenUp=lerp(screenUp,pane&&bottom?innerHeight*.22:mode&&!pane?innerHeight*.069:0,smooth)
+  screenUp=lerp(screenUp,pane&&bottom?innerHeight*(mode==='select'?.275:.22):mode&&!pane?innerHeight*.069:0,smooth)
   if(mode){
    const focusPoint=new V(),eye=new V()
    let fov=42
    if(mode==='deploy'){
     focusPoint.set(5.6,2.41,10.36);eye.set(-.67,4.14,13.65)
    }else if(mode==='select'){
-    focusPoint.set(-9.47,1.95,-4.46);eye.set(-6.19,3.23,-.88)
+    // Frame the full rack within the space left by the roster.
+    focusPoint.set(-20.1,2.3,8.65);eye.set(-8.7,5.95,8.65)
+    fov=Math.max(38,2*Math.atan(.57/(bottom?ratio:(innerWidth-mid*2)/innerHeight))*180/Math.PI)
    }else if(mode==='fit'){
-    focusPoint.set(platform.x,2.21,platform.z);eye.set(-13.07,3.37,2.32)
+    focusPoint.set(platform.x,2.21,platform.z);eye.set(platform.x+1.11,3.37,platform.z+7.41)
     // Allow the crown mounts and both forelegs to stay inside the preview.
     fov=45
    }else if(mode==='train'){
-    focusPoint.set(-3.9,1.78,9.87);eye.set(-5.26,4.11,17.45)
+    focusPoint.set(-9.47,1.78,-6.2);eye.set(-10.83,4.11,1.38)
     fov=Math.max(42,2*Math.atan(.59/ratio)*180/Math.PI)
    }else if(mode==='medical'&&bay.actor.kind==='repair'&&!bay.actor.goal){
-    focusPoint.set(-17,1.87,2.25);eye.set(-14.74,6.57,7.49)
+    focusPoint.set(-17.8,1.87,-.55);eye.set(-13.72,6.57,5.24)
    }else{
     focusPoint.set(follow.x,1.53,follow.z);eye.set(follow.x+.83,7.24,follow.z+9.27)
    }
@@ -297,7 +291,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   overview=next
   if(!walking){
    if(toastTime>0&&(toastTime-=dt)<=0)$('noticeBase').textContent=''
-   if(!announced&&!crew.actors.length){announced=true;tell('Recruit your first companion at the blue crew terminal.')}
+   if(!announced&&!crew.actors.length){announced=true;tell('Recruit your first companion at the orange crew terminal.')}
    const active=crew.servicing()
    brain.tick(!document.hidden&&dt<.055&&!bay.mode&&!planning&&!desk.dialog.open)
    crew.advance(dt,{position:here})

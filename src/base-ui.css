@@ -124,7 +124,8 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 #base #pins .tag[data-zone=deployment]{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:1px;padding:10px 12px;transform:translate(-50%,-50%);border-left-width:3px}
 #base #pins .tag[data-zone=deployment]:after{display:none}
 @media(max-width:680px) and (orientation:portrait){
- #base #fitPanel[data-mode=select],#base #fitPanel[data-mode=deploy]{width:100%;height:73dvh}
+ #base #fitPanel[data-mode=select]{width:100%;height:55dvh}
+ #base #fitPanel[data-mode=deploy]{width:100%;height:73dvh}
 }
 @media(max-height:470px){
  #base.monitoring #fitPanel{bottom:1%;padding:5px 12px}

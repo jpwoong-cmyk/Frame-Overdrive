@@ -5,7 +5,12 @@ import {createCrew,profiles,crewKey} from './crew.mjs'
 import {catalogue} from './equipment.mjs'
 import {routine} from './crew-rig.mjs'
 import {rest} from './kinematics.mjs'
-const places=[...zones,...berths,spot(0,4.55)]
+import {dock,approach,duration} from './path.mjs'
+for(let t=0;t<duration;t+=.025){
+ const {position:p}=approach(t)
+ if(p.x-dock.x<=5.74)assert(floor.legal(spot(p.x-dock.x,p.z)))
+}
+const places=[...zones,...berths,spot(0,dock.z)]
 for(const p of places)for(const b of places){
  const q=spot(p.x,p.z),r=spot(b.x,b.z)
  assert(floor.legal(q))

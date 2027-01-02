@@ -7,6 +7,8 @@ import skeleton from './skeleton.json' with {type:'json'}
 import {rigMotion} from './awakening.mjs'
 import {crewKey} from './crew.mjs'
 import {loadout} from './fittings.mjs'
+import {platform} from './layout.mjs'
+import {saves} from './save-keys.mjs'
 import {dock} from './path.mjs'
 let seed=385
 Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -35,6 +37,8 @@ const ctx=new Proxy({getImageData(){return {data:new Uint8ClampedArray(300*175*4
 const tex=(w,h,paint)=>{paint(ctx,w,h);return new T.Texture({getContext:()=>ctx})}
 const scene=new T.Scene(),body=new T.Group(),camera=new T.PerspectiveCamera(46,1.6,.04,160),bones=names.map(()=>new T.Matrix4()),eyes=new T.Vector4(),pose=rigMotion(bones,eyes)
 const find=test=>elements.findLast(test)
+storage.setItem(saves.hunt('Review'),'1')
+storage.setItem(saves.hunt('Review')+'.salvage',JSON.stringify([{kind:'weapon',id:'colossus01',label:'Colossus',condition:98}]))
 storage.setItem(crewKey('Review'),JSON.stringify([0,1,2,3].map(id=>({id,condition:80}))))
 enterBase({scene,body,camera,bones,eyes,room:new T.Group(),grain:new T.Texture(),shadow:new T.Texture(),tex,
   pose:(t,kit)=>pose(t,kit),contact:[new T.Group(),new T.Group()],renderer:{render(){camera.updateMatrixWorld();assert(camera.matrixWorld.elements.every(Number.isFinite))}},kit:Array(13).fill(1),account:{id:'Review'},reduced:{matches:false},start:10,home:{skeleton,names},wall:{},baseShade:{material:{}},returning:false})
@@ -55,7 +59,7 @@ function choose(id){
  find(el=>el.dataset.unit===id).onclick()
  run(()=>!!get('bayBody').querySelectorAll('button').find(el=>el.className==='finishFit'))
  pause(26)
- const frame=new T.Vector3(dock.x-14.18,2.31,-5.09).project(camera)
+ const frame=new T.Vector3(dock.x+platform.x,2.31,platform.z).project(camera)
  console.log('projected target',frame.x,frame.y)
  assert(frame.x<0&&Math.abs(frame.x)<.5)
 }
@@ -99,7 +103,7 @@ click('Armour');paint(0,'4');paint(13,'#ee6600')
 assert.equal(weapon(scene,'colossus01'),0)
 assert.equal(player().outfit[0],'#224466')
 innerWidth=390;innerHeight=844;pause(22)
-const phone=new T.Vector3(dock.x-14.18,2.31,-5.09).project(camera)
+const phone=new T.Vector3(dock.x+platform.x,2.31,platform.z).project(camera)
 assert(phone.y>.38&&Math.abs(phone.x)<.1)
 get('endFit').onclick();pause(20)
 station('deployment')

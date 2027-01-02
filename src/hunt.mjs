@@ -1,3 +1,4 @@
+import {marketKey} from './economy.mjs'
 import {stamp} from './rolls.mjs'
 import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
@@ -17,6 +18,13 @@ export function rollDrop(random,boss=false){
  const i=Math.floor(random()*parts.length)
  const [id,label]=armour?['plate-'+(i+1),parts[i]]:parts[i]
  return stamp({id,label,kind:armour?'armour':'weapon',condition:Math.round(29+random()*57)},boss,random)
+}
+// Older local pilots only have equipped items and a salvage list.
+export function legacyStock(pilot,loads,s=gameStorage()){
+ const items=JSON.parse(s.getItem(stash(pilot,s))||'[]')
+ const previous=JSON.parse(s.getItem(marketKey(pilot))||'{}').legacy||[]
+ const ids=['striker01',...previous,...loads.flatMap(Object.values),...items.filter(t=>t.kind==='weapon').map(t=>t.id)]
+ return Object.fromEntries(ids.filter(Boolean).map(id=>[id,1]))
 }
 export function stock(pilot,s=gameStorage()){
  if(!hunting(pilot,s))return null

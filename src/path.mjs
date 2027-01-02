@@ -5,10 +5,10 @@ const {smoothstep:step,lerp}=MathUtils
 // before passing the left bulkhead. Sample by arc length for planted feet.
 const route=new CatmullRomCurve3([
  [2.43+.55*Math.sin(-.33),1.15+.55*Math.cos(-.33)],
- [1.75,2.48],[.83,3.14],[-1.2,3.43],[-4.6,3.5],[-7.6,3.55],[-10.25,4.1],[-11.8,4.55]
+ [1.75,2.48],[.83,3.14],[-1.2,3.43],[-4.6,3.5],[-7.6,3.78],[-9.97,5.18],[-11.17,7.34],[-11.8,9.85]
 ].map(([x,z])=>new Vector3(x,0,z)))
 export const dock=route.getPointAt(1)
-export const duration=7.55
+export const duration=8.85
 const lead=.42, ramp=.65,span=duration-lead-.61
 function easeTime(t){
  if(t<=0)return 0

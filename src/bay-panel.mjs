@@ -3,7 +3,7 @@ import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.m
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
 import {cloudMode,gameStorage} from './cloud.mjs'
-import {stock,fits} from './hunt.mjs'
+import {stock,fits,legacyStock} from './hunt.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
 import {catalogue} from './equipment.mjs'
@@ -14,8 +14,10 @@ import {sideGrade01} from './side-arsenal.mjs'
 import {shoulderGrade01} from './shoulder-arsenal.mjs'
 import {profiles} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
-export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced,studio){
+export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced,studio,refreshWall){
  let inventory=stock(pilot)
+ const legacy=inventory?null:legacyStock(pilot,[player,...crew.actors.map(a=>a.gear)].map(g=>g.value))
+ refreshWall(inventory?.counts??legacy)
  const owner=()=>actor?.id??'pilot'
  function bindings(){
   const loads={pilot:player.value}
@@ -48,6 +50,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   showShop(box,pilot,dealers,(bag,sale,item)=>{
    call?.react(sale,item)
    inventory=stock(pilot)
+   refreshWall(inventory.counts)
    const ribbon=hud.querySelector('.ribbon b')
    if(ribbon)ribbon.textContent='HQ 05  /  '+balance(pilot)+' OD'
   },choose)
@@ -249,7 +252,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   function draw(){
    const [,label,...items]=catalogue.find(a=>a[0]===zone)
    rows.replaceChildren()
-   const owned=inventory?items.filter(([id])=>inventory.counts[id]):items
+   const owned=items.filter(([id])=>(inventory?.counts??legacy)[id]>0)
    const units=inventory?copies(inventory.items):[]
    for(const [id,title] of owned)for(const copy of inventory?units.filter(t=>t.id===id):[null]){
     const row=document.createElement('div');row.className='fitRow';rows.append(row)
@@ -269,6 +272,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
       const next=change(),on=active(),previous=gear.value
       if(!canFit(next)){msg.textContent='Already fitted. Remove it from the other mount first.';return}
       try{
+       // Preserve pre-inventory gear even after its last mount is removed.
+       if(legacy)bind({...market(pilot),legacy:Object.keys(legacy)})
        const state=copy&&bindings()
        gear.save(next)
        if(copy){
@@ -327,8 +332,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  return {select,deploy,update,exit,get call(){return call},get preview(){return preview},
   get dissolve(){return stowing?elapsed/.64:0},get mode(){return mode},get actor(){return actor},get spin(){return spin},
   training(){
-   page('train','PRACTICE','Practice lane')
-   button(list,'Start my practice',practice,'myPractice')
+   page('train','TRAINING','Training area')
+   button(list,'Test my loadout',practice,'myPractice')
   },
   medical(a){actor=a;page('medical','04   /   REPAIRS',profiles[a.id].name)}}
 }

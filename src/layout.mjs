@@ -1,32 +1,31 @@
 import {navigation} from './navigation.mjs'
+// Deck coordinates, looking towards the World gate from the floor plan.
 export const zones=[
- {id:'recruit',label:'Crew terminal',action:'Recruit companions',x:-5.95,z:1.92,color:'#7fe9ff'},
- {id:'equipment',label:'Armoury',action:'Open armoury',x:-9.47,z:-2.63,color:'#ffb36c'},
- {id:'world',label:'World',action:'Enter world',x:.1,z:-7.05,color:'#7dd6ff'},
- {id:'repair',label:'Repairs',action:'Service crew',x:-13.58,z:2.4,color:'#72f6c0'},
- {id:'lounge',label:'Common room',action:'View crew',x:-11.2,z:12.9,color:'#ffd893'},
+ {id:'recruit',label:'Recruit',action:'Recruit companions',x:.28,z:6.6,color:'#ff9746'},
+ {id:'equipment',label:'Armoury',action:'Open armoury',x:-15.32,z:5.63,color:'#ffb36c'},
+ {id:'world',label:'World',action:'Enter world',x:-17,z:-5.72,color:'#7dd6ff'},
+ {id:'repair',label:'Repairs',action:'Service crew',x:-14.1,z:.48,color:'#72f6c0'},
+ {id:'lounge',label:'Off duty',action:'View crew',x:.8,z:-2.65,color:'#ffd893'},
  {id:'deployment',label:'Deploy',action:'Assign companions',x:4.42,z:10.4,color:'#ff935a'},
- {id:'training',label:'Practice',action:'Open practice',x:-1.25,z:14.12,color:'#aaaaff'}
+ {id:'training',label:'Training',action:'Open training',x:-9,z:-3.25,color:'#ffdb79'}
 ]
-// Local deck coordinates, including clearance for arms and the active tools.
 export const floor=navigation([-20,5.74,-8.18,15.17],[
- [-7.34,-4.35,-1.5,.79],[-23,-19,-9,6.8],[-22,-16,7.65,10.26],[-16,-13.15,7.65,10.26],
- [-17.7,-14,10.9,13.37],[-10.5,-7.54,7.55,9.57],
- [-5.45,-4.1,-12,-6.05],[4.35,7.8,-11,-5.93],
- [-19.88,-14.66,-.3,3.45],[-10.91,-8.25,-5.64,-3.76],[-1.65,-.11,8.13,11.68],
- [4.89,7.61,7.03,8.13],[4.89,7.61,12.81,14.02]
+ [-22,-19.9,-10,-5.98],[-14.2,-13.02,-10,-5.98],[-19.99,-14.4,-10,-7.22],
+ [-7.62,-5.52,-8.5,-4.78],[-4.85,3.38,-10,-6.84],[4.03,8,-10,-2.63],
+ [-.35,2.92,-6.22,-4.02],[-21,-14.98,-3.65,.77],
+ [-23,-19,2.25,15.6],[-18.95,-16.1,3.04,5.21],
+ [-4.05,-1.2,3.75,8.15],[4.89,7.61,7.03,8.13],[4.89,7.61,12.81,14.02]
 ])
 export const berths=[
- ['dance',-7.74,4.96,.04],['dance',1.69,7.4,-.38],
- ['slack',-18.11,10.34,.12],['slack',-14.97,10.34,-.07],
- ['read',-11.45,9.18,.27],['read',-12.32,5.96,.41],
- ['study',-8.98,10.52,-.28],['study',-17.25,-4.48,.26],
- ['inspect',-11.28,-6.73,2.76],['inspect',-3.43,-5.69,2.97],
- ['watch',1.53,-3.75,-1.8],['watch',-9.52,-.35,.23],
+ ['dance',-12.69,11.74,.04],['dance',1.69,11.4,-.38],
+ ['slack',-2.61,-6.66,.12],['slack',.53,-6.66,-.07],
+ ['read',3.15,-5.72,.27],['read',-4.47,-4.52,.41],
+ ['study',3.36,-2.8,-.28],['study',-13.83,7.6,.26],
+ ['inspect',-18.1,13.15,4.7],['inspect',-12.8,-4.91,2.97],
+ ['watch',2.9,1.03,-1.8],['watch',-11.84,1.5,.23],
  ['watch',-.15,12.33,-1.04],['watch',-6.13,13.58,2.87],
- ['watch',-15,-1.55,2.49],['repair',-17,4.05,0],
- ['train',-5.98,9.65,Math.PI/2],['fit',-14.18,-5.09,0]
+ ['watch',-15.92,-4.77,2.49],['repair',-17.8,1.25,0],
+ ['train',-11.55,-6.42,Math.PI/2],['fit',-16.45,9.72,0]
 ].map(([kind,x,z,yaw],index)=>({kind,x,z,yaw,index}))
-
 export const platform=berths.find(b=>b.kind==='fit')
 export const liftAt=p=>.18*Math.max(0,Math.min(1,(2.63-Math.hypot(p.x-platform.x,p.z-platform.z))/.56))

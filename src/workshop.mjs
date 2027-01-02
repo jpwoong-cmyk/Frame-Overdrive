@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {platform} from './layout.mjs'
 const V=T.Vector3,{sin,cos,PI}=Math
 export const bedPose=t=>({angle:-1.28*t,height:.04+1.19*t})
-export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,white,amber,mint,sky,iron,black,steel,light,orange,ink}){
+export function workshop({stage,root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,white,amber,mint,sky,iron,black,steel,light,orange,ink}){
  const nickel=0xaabac1, ceramic=0xd5dcd6, gasket=0x111a21,teal=0x267467
  const up=new V(0,1,0)
  const group=(x,y,z,p=root)=>{const a=new T.Group();a.position.set(x,y,z);p.add(a);return a}
@@ -64,7 +64,7 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
   bevel(fixed,u-s*.68,2.61,z-1.41,.27,.36,.47,.08,black)
   box(u-s*.68,2.62,z-1.16,.17,.23,.02,amber)
  }
- const cx=-9.47,cz=-4.72
+ const cx=-17.55,cz=4.11
  pool(cx,cz,3.4,2.65)
  for(const [r,y,h,m] of [[.82,.08,.16,black],[.58,.24,.18,steel],[.41,.73,1,iron],[.42,.98,.056,amber],[.32,1.43,.8,nickel]])cyl(cx,y,cz,r,h,m)
  bevel(fixed,cx,1.97,cz,2.09,1.31,.34,.13,iron).rotation.x=-.29
@@ -73,6 +73,7 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
  for(let i=0;i<11;i++)box(cx-.74+i*.14,1.39,cz+.38,.111,.05,.21,i===10?amber:steel).rotation.x=.15
  for(const s of [-1,1])hose([[cx+s*.95,1.72,cz],[cx+s*1.12,1.47,cz+.23],[cx+s*1.07,.38,cz+.06],[cx+s*.5,.1,cz]],.049,black)
  // Motorised spine table. The patient's boot plane and the bed share one hinge transform.
+ const placeBed=stage()
  const rx=-17,rz=4.05
  pool(rx,2.15,7.6,6.81)
  bevel(fixed,rx,.19,2.04,3.01,.37,4.44,.18,gasket)
@@ -143,8 +144,10 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
  text('REPAIRS',rx+.2,4.19,.41,2.42,.44,'#bdffec')
  for(const [w,h] of [[.36,.102],[.102,.36]])box(rx-1.23,4.19,.42,w,h,.06,mint)
  lamp(rx,4.25,3,0x9bffdf,37,7)
+ placeBed(-.8,-2.8)
  // One optical firing lane. The projected reticle follows the trainee's muzzle.
- const violet=lit(0x9baaff),blue=lit(0xaadeff)
+ const placeLane=stage()
+ const violet=lit(0xffd768),blue=lit(0xaadeff)
  pool(-3.49,9.77,8.82,5.84)
  bevel(fixed,-3.43,.021,9.82,7.51,.047,4.38,.022,ink)
  for(let i=0;i<15;i++)box(-6.94+.5*i,.051,9.82,.014,.008,4.21,steel)
@@ -153,7 +156,7 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
   box(-3.46,.06,9.82+2.12*s,7.38,.02,.052,violet)
   for(let i=0;i<7;i++)box(-4.58+i*.47,.06,9.82+1.86*s,.2,.03,.086,light)
  }
- text('PRACTICE',-3.67,.08,11.43,3.53,.42,'#becaff',0,true)
+ text('TRAINING',-3.67,.08,11.43,3.53,.42,'#ffda81',0,true)
  ring(-5.98,9.65,.066,1.11,.056,violet)
  const tx=-.83,tz=10.38
  for(const [radius,y,h,color] of [[.77,.115,.21,black],[.58,.24,.16,steel],[.45,.341,.06,violet],[.38,.41,.112,ink]])cyl(tx,y,tz,radius,h,color)
@@ -170,11 +173,13 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
  const bolt=wheel(root,0,0,0,.024,1,sky)
  const pulse=mesh(new T.SphereGeometry(.13,10,8),white,0,0,0,root)
  lamp(-3.78,3.5,9.97,0x849cff,31,7)
+ const offset=new V(-5.57,0,-16.07)
+ placeLane(offset.x,offset.z)
  return (time,actors)=>{
   const patient=actors.find(a=>a.spot?.kind==='repair')
   const arriving=actors.find(a=>a.goal?.kind==='repair')
-  const clearance=arriving?T.MathUtils.smoothstep(Math.hypot(arriving.position.x-rx,arriving.position.z-rz),.65,3.85):1
-  const tilt=patient?T.MathUtils.smoothstep(patient.activity,0,1):clearance*actors.reduce((v,a)=>Math.min(v,T.MathUtils.smoothstep(Math.hypot(a.position.x-rx,a.position.z-rz),.65,2.81)),1)
+  const clearance=arriving?T.MathUtils.smoothstep(Math.hypot(arriving.position.x-(rx-.8),arriving.position.z-(rz-2.8)),.65,3.85):1
+  const tilt=patient?T.MathUtils.smoothstep(patient.activity,0,1):clearance*actors.reduce((v,a)=>Math.min(v,T.MathUtils.smoothstep(Math.hypot(a.position.x-(rx-.8),a.position.z-(rz-2.8)),.65,2.81)),1)
   const b=bedPose(tilt);bed.position.y=b.height;bed.rotation.x=b.angle
   for(const ram of rams)ram()
   const work=patient?.service||0
@@ -190,7 +195,7 @@ export function workshop({root,fixed,mesh,box,cyl,ring,pool,text,lamp,art,lit,wh
   holo.opacity=trainee?.23+.27*shot:.09
   if(shot){
    const m=trainee.rack.muzzle()
-   const src=new V(0,0,.52).applyMatrix4(m).applyQuaternion(trainee.unit.quaternion).add(trainee.unit.position)
+   const src=new V(0,0,.52).applyMatrix4(m).applyQuaternion(trainee.unit.quaternion).add(trainee.unit.position).sub(offset)
    link(bolt,src,target.position);bolt.material=trainee.id%2?mint:amber
    pulse.position.copy(target.position);pulse.scale.setScalar(.6+1.62*shot)
   }

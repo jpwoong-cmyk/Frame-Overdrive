@@ -1,4 +1,8 @@
-# Frame Overdrive v0.10 · Remote vendors
+# Frame Overdrive v0.10 · HQ and remote vendors
+
+Open **Floor plan** (M) to find World in the upper left, Training at the back and the Off Duty corner on the right. Repairs and the Armoury share the left wall. Recruit sits beside the centre display, leaving the lower-right entrance clear. The Armoury rack shows one model per owned weapon type, including equipped weapons. Empty clamps fill as you collect gear.
+
+The illuminated floor shows your Frame ID, wins, losses and current win streak. Records start at zero for each pilot from this update. A victory increases your streak. Losing your Frame, losing all allies or running out of time counts as a loss and resets it. Returning early or finishing without an alliance leaves the record unchanged.
 
 From **HQ → Armoury → Remote vendors**, choose any of the 12 Signature contacts. There are no vendor characters in HQ or the regions. Each offers Basic Grade 01 equipment once per listing per UTC day. Select a spare to sell it after confirmation. Starter gear and pre-update items stay with the crew. The cloud checks the order, inventory and OD cost together before saving.
 
@@ -52,7 +56,7 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 - **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
 - **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
 - Each Frame saves paint independently for the active pilot. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
-- **Repair** uses the reclining service bed. **Practice** opens the original simulator.
+- **Repairs** uses the reclining service bed. **Training → Test my loadout** opens the simulator.
 - **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved with the active pilot.
 - **World** starts your own mission. Companion deployment is independent.
 
@@ -158,7 +162,7 @@ A matched foreleg set retains the combined bonuses from the former individual mo
 
 ## Practice
 
-Choose **Practice** in the hangar to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
+Choose **Training → Test my loadout** in the hangar to take the current frame, armour and equipment into a third-person simulator. Aim freely at the holographic targets. **Storage** returns directly to the shelf. An unarmed robot can still explore and jump.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
