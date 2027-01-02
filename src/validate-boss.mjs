@@ -1,7 +1,9 @@
+import {workshop} from './transmission.mjs'
+import {dealers} from './exchange.mjs'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
-import {Mesh,ShaderMaterial,Vector4} from 'three'
+import {Mesh,ShaderMaterial,Texture,Vector4} from 'three'
 import {campaign} from './mission.mjs'
 import {factions,zTroops,zBoss} from './roster.mjs'
 import {ensureSet,geometryAt,release} from './model-library.mjs'
@@ -15,7 +17,7 @@ import sets from './set-meta.json' with {type:'json'}
 globalThis.window={FRAME_ASSETS:Object.fromEntries(sets.slice(1).map(({file})=>[file,readFileSync(file).toString('base64')]))}
 await Promise.all([1,2].map(ensureSet))
 function mesh(){
- return new Mesh(undefined,new ShaderMaterial({uniforms:{coat:{value:new Vector4()},zTrace:{value:0}}}))
+ return new Mesh(undefined,new ShaderMaterial({uniforms:{coat:{value:new Vector4()},blueEyes:{value:false},zTrace:{value:0}}}))
 }
 test('World picks one stable commander per mission and all twelve full suits can render',async()=>{
  const seen=new Set()
@@ -78,4 +80,50 @@ test('Six patrol patterns survive loot and cloud save without changing pilot opt
   seen.add(t.trace)
  }
  assert.equal(seen.size,6)
+})
+
+test('Only FrameX commanders and vendor calls get blue trails, even after switching models',()=>{
+ const head=mesh()
+ const check=(kit,blue,visible)=>{
+  dress(head,kit,0)
+  assert.equal(head.material.uniforms.blueEyes.value,blue)
+  assert.equal(!!head.aura?.visible,visible)
+  if(visible)assert.equal(head.aura.material.uniforms.blue.value,blue)
+  assert(head.children.length<=1)
+ }
+ for(const [i,vendor] of factions.X.story.entries()){
+  const infantry=factions.X.troops[i]
+  check({...infantry,boss:true},true,true)
+  check(vendor,true,true)
+  check(infantry,false,false)
+  check(zBoss,false,true)
+  check(vendor,true,true)
+  check(zTroops[i%6],false,false)
+  check(Array(13).fill(1),false,false)
+ }
+})
+
+test('Each vendor can speak with a blue aura and releases both effects on disconnect',async()=>{
+ globalThis.innerWidth=960;globalThis.innerHeight=540
+ const parts=Array.from({length:14},()=>{
+  const p=mesh()
+  for(const key of ['bones','optics','power','visibility','ghost','accent'])p.material.uniforms[key]={value:0}
+  return p
+ })
+ for(const vendor of dealers){
+  const life=new AbortController()
+  let disposed=0
+  const renderer={setViewport(){},render(scene){
+   const head=scene.children[0].children[0]
+   assert(head.material.uniforms.accent.value>0)
+   assert(head.material.uniforms.blueEyes.value)
+   assert(head.aura.material.uniforms.blue.value)
+   for(const resource of [head.aura.material,head.aura.geometry])resource.addEventListener('dispose',()=>disposed++)
+  }}
+  const draw=await workshop({renderer,parts,ensureSet,geometryAt,release,grain:null,tex:()=>new Texture()},vendor,life.signal)
+  draw({left:0,bottom:540,width:960,height:540},2,.8,false)
+  life.abort()
+  assert.equal(disposed,2)
+  assert.equal(parts[0].material.uniforms.blueEyes.value,false)
+ }
 })

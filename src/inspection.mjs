@@ -35,7 +35,7 @@ let height=4,radius=2,scale=1
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const parts=Array.from({length:14},()=>{
  const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{
-  zTrace:{value:0},coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}
+  blueEyes:{value:false},zTrace:{value:0},coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}
  }})
  const part=new T.Mesh(undefined,material)
  part.frustumCulled=false;model.add(part)

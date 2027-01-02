@@ -111,7 +111,7 @@ export async function startField({canvas,renderer,load,rig,name}){
    if(side==='Z')return rig(zBoss,gear)
    // Keep the fight playable even if the selected full suit is slow or unavailable.
    const vendor=factions.X.story[skin]
-   const boss=rig(factions.X.troops[skin],gear)
+   const boss=rig({...factions.X.troops[skin],boss:true},gear)
    if(!lite)ensureSet(vendor.set).then(()=>boss.changeTroop(vendor))
     .catch(e=>console.warn('Using the matching infantry suit for this commander',e))
    return boss

@@ -24,7 +24,7 @@ let renderer
 async function load(){
  await Promise.all([ensureSet(1),ensureSet(2),ensureSet('infantry')])
  for(let i=0;i<14;i++){
-  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{zTrace:{value:0},coat:{value:new T.Vector4(0,0,0,0)},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
+  const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{blueEyes:{value:false},zTrace:{value:0},coat:{value:new T.Vector4(0,0,0,0)},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:transforms},ghost:{value:0}}})
   const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;pieces.push(obj);body.add(obj)
  }
 }

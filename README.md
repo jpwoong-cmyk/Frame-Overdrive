@@ -1,8 +1,8 @@
-# Frame Overdrive v0.13 · Faction bosses and Frame viewer
+# Frame Overdrive v0.13.1 · Faction bosses and Frame viewer
 
 Press **F8** at login or in HQ to open the temporary 3D viewer. Switch collections to see the bosses, troops, vendors and starting Steel armour. Drag or use the arrow keys to rotate, scroll to zoom and press **F8** or **Esc** to return. Previewing a suit leaves your inventory and equipment unchanged.
 
-World selects one of the twelve full vendor suits for the FrameX commander. The FrameZ commander has swept spines, violet markings and a black aura around its red eyes. Both commanders retain the existing 1.55× scale and combat stats. Boss salvage uses the corresponding troop family. Full commander and vendor suits stay exclusive.
+World selects one of the twelve full vendor suits for the FrameX commander. FrameX commanders and the 12 named vendors share a neon-blue eye aura. Regular troops, player armour and salvaged plates do not carry this effect. The FrameZ commander has swept spines, violet markings and a black aura around its red eyes. Both commanders retain the existing 1.55× scale and combat stats. Boss salvage uses the corresponding troop family. Full commander and vendor suits stay exclusive.
 
 Login, registration and the welcome screen work in either orientation. Open Garage, World and Practice require landscape. Rotating to portrait during play pauses the simulation until the viewport is wider than it is tall.
 

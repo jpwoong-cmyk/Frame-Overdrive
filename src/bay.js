@@ -48,7 +48,7 @@ scene.background=new T.Color(0x10171b)
 const body=new T.Group(),bones=names.map(()=>new M()),parts=[],power={value:0}
 scene.add(body)
 for(let i=0;i<14;i++){
- const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,defines:{HQ:1},uniforms:{zTrace:{value:0},visibility:{value:1},power,coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}}})
+ const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,defines:{HQ:1},uniforms:{blueEyes:{value:false},zTrace:{value:0},visibility:{value:1},power,coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}}})
  const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;parts.push(obj);body.add(obj)
 }
 const eyes=parts[0].material.uniforms.optics.value

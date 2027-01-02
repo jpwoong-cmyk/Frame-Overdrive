@@ -1,3 +1,4 @@
+import {eyeAura} from './eye-aura.mjs'
 import {contacts} from './contacts.mjs'
 import * as T from 'three'
 import {solve,names} from './kinematics.mjs'
@@ -21,13 +22,14 @@ export async function workshop({renderer,ensureSet,geometryAt,parts,grain,tex,re
  scene.background=new T.Color(0x111a20)
  scene.add(frame)
  const bones=names.map(()=>new T.Matrix4()),eyes=new T.Vector4(),materials=[]
- let highest=0
+ let highest=0,aura
  for(let i=0;i<=13;i++){
   const mat=parts[i].material.clone(),u=mat.uniforms
   u.bones.value=bones;u.optics.value=eyes;u.power.value=1;u.visibility.value=1
   u.ghost.value=u.accent.value=0;u.coat.value.setScalar(0)
   mat.transparent=false;mat.depthWrite=true
   const mesh=new T.Mesh(geometryAt(modelIndex(vendor,i)),mat)
+  if(!i)aura=eyeAura(mesh,vendor)
   if(i)highest=Math.max(highest,mesh.geometry.boundingBox.max.y)
   mesh.frustumCulled=false;frame.add(mesh);materials.push(mat)
  }
@@ -67,6 +69,7 @@ export async function workshop({renderer,ensureSet,geometryAt,parts,grain,tex,re
   light.position.set(side*1.8,3.48,-1.43);scene.add(light)
  }
  signal.addEventListener('abort',()=>{
+  aura?.geometry.dispose();aura?.material.dispose()
   for(const m of [...materials,cube,steel,rust,dark,glow,plaque,lettering])m.dispose()
  },{once:true})
  // Leave room above crests and horns, including under the call controls.

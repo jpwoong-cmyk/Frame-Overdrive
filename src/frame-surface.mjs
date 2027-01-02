@@ -1,4 +1,5 @@
-import {bossPlate,eyeAura} from './framez.mjs'
+import {bossPlate} from './framez.mjs'
+import {eyeAura} from './eye-aura.mjs'
 import {geometryAt} from './model-library.mjs'
 import {plateIndex,applyFinish} from './plate-style.mjs'
 
@@ -34,6 +35,7 @@ export const fragmentShader=`
  uniform float visibility;
  uniform float power;
  #endif
+ uniform bool blueEyes;
  uniform float zTrace;
  uniform vec4 coat;uniform float accent;uniform float ghost;uniform vec4 optics;
  float softbox(vec3 r,vec3 d,float spread){
@@ -108,6 +110,15 @@ export const fragmentShader=`
  if(coat.w>1.5 && s>=21.)c=mix(c,vec3(.42,.46,.51)*(.39+.87*shade),.32);
  if(s<5.||s>=17.)c=min(c,vec3(.88))+.12*(1.-exp(-max(c-.88,vec3(0.))*6.));
  // Project the circuit into bind space so limbs never slide under their markings.
+ if(blueEyes){
+   if(s==7.)c=vec3(.56,.92,1.);
+   if(s==8.)c=vec3(.04,.44,1.);
+   if(s==6.&&bindPoint.y>2.65&&bindPoint.z>.12){
+     float dx=abs(bindPoint.x-optics.x)-.22;
+     vec2 delta=vec2(dx*.67,bindPoint.y-2.89-.22*dx-optics.y);
+     c+=vec3(.015,.32,.88)*(1.-smoothstep(.045,.18,length(delta)))*(1.-optics.w);
+   }
+ }
  if(zTrace>.5){
    bool chief=zTrace>6.5;
    vec3 p=vec3(abs(bindPoint.x),bindPoint.y,bindPoint.z);
@@ -159,7 +170,7 @@ export const fragmentShader=`
  gl_FragColor=vec4(mix(c,vec3(.73,.77,.81),ghost),alpha);
  }`
 export function dress(part,kit,i){
- if(!i)eyeAura(part,kit.set===2&&kit.boss)
+ if(!i)eyeAura(part,kit)
  part.geometry=geometryAt(plateIndex(kit,i))
  if(kit.set===2&&kit.boss)part.geometry=bossPlate(part.geometry,i)
  part.visible=!Array.isArray(kit)||!i||!!kit[i-1]
