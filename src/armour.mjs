@@ -1,7 +1,8 @@
+import {saves} from './save-keys.mjs'
 import {saveKey,readPaint,colour,isHex,paints} from './roster.mjs'
 
 export function companionKit(pilot,id,profile,storage=localStorage){
- const key='frame.hq.paint.v1.'+encodeURIComponent(pilot)+'.'+id
+ const key=saves.colours(pilot)+'.'+id
  const original=Array.from({length:13},(_,i)=>[2,3,4,8,9,12,13].includes(i+1)?profile.trim:profile.color)
  let slots
  try{slots=JSON.parse(storage.getItem(key))}catch{}

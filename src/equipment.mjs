@@ -1,3 +1,4 @@
+import {saves} from './save-keys.mjs'
 // Frame Overdrive — original rigid equipment meshes. Local +Z points out of the emitter.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -280,7 +281,7 @@ export function item(id){
  const mesh=new T.Mesh(meshes.get(id),material.clone());return mesh
 }
 
-const gearKey='frame-overdrive.equipment.v1'
+const gearKey=saves.gear
 const paired=zone=>!['cap','core','temple','shin'].includes(zone)
 const sides=zone=>paired(zone)?['L','R']:['']
 const slots=catalogue.flatMap(([zone,label,...entries])=>sides(zone).map(side=>({zone,side,key:zone+side,entries})))

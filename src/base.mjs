@@ -1,3 +1,4 @@
+import {saves} from './save-keys.mjs'
 import {hunting} from './hunt.mjs'
 import {armed} from './field-loadout.mjs'
 import {core} from './core.mjs'
@@ -19,7 +20,7 @@ const {lerp,clamp,smoothstep:step}=T.MathUtils,V=T.Vector3
 const $=id=>document.getElementById(id)
 const ground=new T.Plane(new V(0,1,0),0)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-const token='frame.hq.active.v1'
+const token=saves.active
 export function inSession(account){
  return !!account&&['#hangar','#armoury'].includes(location.hash)&&sessionStorage.getItem(token)===account.id
 }

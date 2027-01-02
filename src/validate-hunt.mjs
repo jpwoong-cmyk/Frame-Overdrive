@@ -12,10 +12,10 @@ const m=new Map(),s={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeI
 globalThis.localStorage=s;globalThis.matchMedia=()=>({matches:true})
 assert.equal(stock('old',s),null)
 for(const [key,value] of [
- ['frame.hq.pilot.v1','{"id":"Pilot"}'],
- ['frame-overdrive.equipment.v1','{"cap":"spark01","armL":"nova01"}'],
- ['valley.salvage.v1','[{"kind":"weapon","id":"nova01"}]'],
- ['frame.hq.crew.v1.Pilot','[{"id":3,"condition":70}]']
+ ['frame.hq.pilot.v2','{"id":"Pilot"}'],
+ ['frame-overdrive.equipment.v2','{"cap":"spark01","armL":"nova01"}'],
+ ['valley.salvage.v2','[{"kind":"weapon","id":"nova01"}]'],
+ ['frame.hq.crew.v2.Pilot','[{"id":3,"condition":70}]']
 ]){
  s.setItem(key,value)
  const before=new Map(m)
@@ -28,7 +28,7 @@ s.setItem('frame.core.preference.v1','enhanced')
 const undo=starter('Pilot',s,()=>0)
 undo();assert.deepEqual([...m],[['frame.core.preference.v1','enhanced']])
 starter('Pilot',s,()=>0)
-assert.deepEqual(JSON.parse(s.getItem('frame-overdrive.equipment.v1')),bootLoad)
+assert.deepEqual(JSON.parse(s.getItem('frame-overdrive.equipment.v2')),bootLoad)
 assert.equal(s.getItem('frame.core.preference.v1'),'enhanced')
 const crew=createCrew('Pilot',s)
 assert.equal(crew.actors.length,1);assert.deepEqual(crew.actors[0].gear.value,{})

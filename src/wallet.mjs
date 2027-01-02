@@ -1,4 +1,5 @@
-const key=id=>'frame.hq.od.v1.'+(id?'pilot.'+id:'guest')
+import {saves} from './save-keys.mjs'
+const key=saves.wallet
 export function balance(id,storage=localStorage){
  const n=Number(storage.getItem(key(id)))
  return Number.isSafeInteger(n)&&n>=0?n:0

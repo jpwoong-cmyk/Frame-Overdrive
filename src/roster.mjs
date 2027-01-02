@@ -1,3 +1,4 @@
+import {saves} from './save-keys.mjs'
 import sets from './set-meta.json' with {type:'json'}
 
 // Paint IDs are independent of the model pack numbers. Custom colours are stored per slot.
@@ -7,15 +8,13 @@ export const isHex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
 export const colour=v=>isHex(v)?v:swatches[v]
 export const finishName=v=>isHex(v)?'Custom':paints[v]
 export const mountKit=slots=>slots.map(x=>x?1:0)
-export const saveKey='frame-overdrive.player-paint.v1'
+export const saveKey=saves.paint
 export function readPaint(store){
  const slots=x=>Array.isArray(x)&&x.length===13
  const valid=x=>slots(x)&&x.every(v=>isHex(v)||(Number.isInteger(v)&&v>=0&&v<paints.length))
  try{
   const saved=JSON.parse(store.localStorage.getItem(saveKey))
   if(valid(saved?.outfit)&&valid(saved.last))return {outfit:saved.outfit,last:saved.last.map(v=>v||1)}
-  const old=JSON.parse(store.localStorage.getItem('frame-overdrive.signature-preview.v1'))
-  if(slots(old?.outfit))return {outfit:mountKit(old.outfit),last:Array(13).fill(1)}
  }catch{}
  return {outfit:Array(13).fill(1),last:Array(13).fill(1)}
 }

@@ -62,7 +62,7 @@ function choose(id){
 run(()=>pageHash==='#hangar')
 assert(get('panel').hidden)
 assert.equal(get('roam').hidden,false)
-assert.equal(storage.getItem('frame.hq.active.v1'),'Review')
+assert.equal(storage.getItem('frame.hq.active.v2'),'Review')
 console.log('Animated walk entered hangar with active pilot')
 station('equipment','Use fitting');choose('pilot')
 find(el=>el.dataset.weapon==='striker01'&&el.dataset.side==='L').onclick()
@@ -76,7 +76,7 @@ const paint=(id,value)=>{
 }
 click('Armour')
 paint(0,'3');paint(1,'#224466');paint(13,'0')
-const player=()=>JSON.parse(storage.getItem('frame-overdrive.player-paint.v1'))
+const player=()=>JSON.parse(storage.getItem('frame-overdrive.player-paint.v2'))
 assert.equal(player().outfit[0],'#224466')
 assert.equal(player().outfit[12],0)
 assert.equal(player().last[12],3)

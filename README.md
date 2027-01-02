@@ -1,4 +1,4 @@
-# Frame Overdrive v0.8 · Wildforms
+# Frame Overdrive v0.8.1 · Wildforms
 
 This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
 
@@ -10,13 +10,17 @@ Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual 
 
 Small gold dots on the radar mark neutral mechanical animals along roads. Lock with **Q** and fire with **F**. Hunting one leaves the faction choice open. The first three become autonomous drones for that mission, including duplicates. Offensive drones wait for you to choose an enemy. They follow you across regions and leave when the mission ends.
 
-Existing pilots retain their original catalogue, saved loadouts, companions, salvage and OD balance. The same applies to older browsers with saved equipment or salvage from before registration. v0.8 keeps the v0.7.2 model revisions, cache and storage keys. Use the same browser profile and site address to keep local data.
+## Development reset in v0.8.1
+
+Everyone who registered before this reset must choose **Register** again on the updated site. You can reuse your Frame ID. Choose a new code and save the new recovery key. You start with zero OD, empty salvage and no previous deployments. Later visits use your new pilot and progress.
+
+The site stores pilots locally in each browser. The active save keys in `src/save-keys.mjs` use generation `v2`. Opening the updated game permanently removes old pilot records, recovery data and progress from that browser. The game makes no backup. Devices that never load the update keep their local data. Model files, Core preferences and graphics settings are shared across the reset. Do not clear site data. Close older tabs and reopen the normal site link to load the update.
 
 ## HQ 05
 
 Open the site root. The jDeaMouse intro plays before the login screen once per browser tab session. It respects reduced motion. Use **Skip intro** to proceed or open [Replay intro](./?boot=replay). Both video orientations are included locally.
 
-Choose **Register** on first use, enter a Frame ID and a unique local Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. Existing garage colours seed the preview. Completing registration without changing them keeps the previous armour configuration, including any bare slots.
+Choose **Register** on first use, enter a Frame ID and a unique local Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. The preview starts with Steel on all 13 plates.
 
 Save the recovery key when it appears. **Recover Frame Code** works on the same browser with the original profile data. This is a single local pilot per browser storage area. Clearing browser data can remove the profile. The local code does not secure game files. Use HTTPS or localhost for browser cryptography.
 
@@ -65,7 +69,7 @@ The map covers a 100 × 100 km square including coastal water. Kestrel Valley re
 
 The player has the standard FRAME shell. Steel is the default. Red, Blue, Green, Gold, Violet and Graphite are paint options. The large swatch colours all 13 plates and the small swatches colour individual parts. Select Bare to remove a plate. Undo restores paint and equipped parts together. Gear keeps using the Steel or bare mounting points, regardless of colour.
 
-The garage reads the old signature-preview save once and replaces equipped faction plates with Steel. Empty slots stay empty. Paint saves use frame-overdrive.player-paint.v1 and equipment retains its previous key. Storage depends on the browser and page address. Offline and hosted copies can have different saves.
+Paint and equipment belong to the current save generation. Storage depends on the browser and page address. Offline and hosted copies can have different saves.
 
 ## Factions
 
@@ -83,7 +87,7 @@ Open **World** from HQ or the garage. The garage and valley share player paint a
 
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest eligible target.
 - **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
-- **G** collects drops within five metres. For legacy pilots the Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** leaves the mission for HQ.
+- **G** collects drops within five metres. Return to the Armoury to fit recovered equipment. **H** leaves the mission for HQ.
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
 - **V** or **World views** pauses the fight. Compare Kestrel scenes and landmarks around the continent. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 

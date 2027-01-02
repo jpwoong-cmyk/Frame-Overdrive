@@ -1,3 +1,4 @@
+import {activePilot} from './save-keys.mjs'
 import {core} from './core.mjs'
 import {forms} from './wildforms.mjs'
 import {stash,hunting} from './hunt.mjs'
@@ -77,12 +78,11 @@ export async function startField({canvas,renderer,load,rig,name}){
  let w,h,noticeUntil=0,reload=false,lock=null
  let radarAt=0,currentRatio=0
  const pace=governor()
- const bagKey=stash(sessionStorage.getItem('frame.hq.active.v1'))
+ const pilot=activePilot(),bagKey=stash(pilot)
  let bag=[]
  try{bag=readSalvage(JSON.parse(localStorage.getItem(bagKey)))}catch{}
  function notice(text){$('notice').textContent=text;noticeUntil=performance.now()+2600}
  const sound=speaker()
- const pilot=sessionStorage.getItem('frame.hq.active.v1')
  const posts=readPosts(pilot)
  const brain=core();brain.resume()
  const sim=sortie({scene,player,npc,notice,sound,posts,brain,strategic:true,

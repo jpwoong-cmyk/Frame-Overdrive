@@ -23,7 +23,7 @@ assert.equal(garage.hash,'#hangar')
 assert.equal(garage.search,start.search.replace('boot=replay&',''))
 let current=null,back=null
 globalThis.location={href:garage.href,hash:garage.hash,replace:url=>back=url}
-globalThis.sessionStorage={getItem:key=>key==='frame.hq.active.v1'?current:null}
+globalThis.sessionStorage={getItem:key=>key==='frame.hq.active.v2'?current:null}
 assert(!inSession({id:'Pilot'}))
 current='Pilot'
 assert(inSession({id:'Pilot'}))

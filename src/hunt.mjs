@@ -1,22 +1,20 @@
+import {saves} from './save-keys.mjs'
 import {catalogue} from './equipment.mjs'
 import {heavyGun} from './arm-arsenal.mjs'
-const prefix=id=>'frame.hunt.v1.'+encodeURIComponent(id)
+const prefix=saves.hunt
 export const hunting=(id,s=localStorage)=>!!id&&s.getItem(prefix(id))==='1'
-export const stash=(id,s=localStorage)=>hunting(id,s)?prefix(id)+'.salvage':'valley.salvage.v1'
-export function starter(id,s,random=Math.random){
- const slug=encodeURIComponent(id)
- // Pre-HQ players could already have gear or salvage without a pilot record.
- // Never replace that progress when they first register on this device.
- const existing=['frame.hq.pilot.v1','frame-overdrive.equipment.v1','valley.salvage.v1',
-  'frame.hq.crew.v1.'+slug,prefix(id),prefix(id)+'.salvage']
+export const stash=(id,s=localStorage)=>hunting(id,s)?prefix(id)+'.salvage':saves.salvage
+export function starter(id,s,random=Math.random,outfit=Array(13).fill(1)){
+ const existing=[saves.pilot,saves.gear,saves.salvage,saves.crew(id),prefix(id),prefix(id)+'.salvage']
  if(existing.some(key=>s.getItem(key)!=null))return ()=>{}
  const n=Math.floor(random()*4)
  const data={
   [prefix(id)]:'1',[prefix(id)+'.salvage']:'[]',
-  'frame-overdrive.equipment.v1':JSON.stringify({armR:'striker01'}),
-  ['frame.hq.crew.v1.'+slug]:JSON.stringify([{id:n,condition:100,post:null}]),
-  ['frame.hq.paint.v1.'+slug+'.'+n]:JSON.stringify(Array(13).fill(1)),
-  ['frame.hq.fittings.v1.'+slug+'.'+n]:'{}'
+  [saves.paint]:JSON.stringify({outfit,last:outfit}),
+  [saves.gear]:JSON.stringify({armR:'striker01'}),
+  [saves.crew(id)]:JSON.stringify([{id:n,condition:100,post:null}]),
+  [saves.colours(id)+'.'+n]:JSON.stringify(Array(13).fill(1)),
+  [saves.fittings(id)+'.'+n]:'{}'
  }
  const prior=new Map()
  try{

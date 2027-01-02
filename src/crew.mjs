@@ -1,3 +1,4 @@
+import {saves} from './save-keys.mjs'
 import {MathUtils} from 'three'
 import {locations} from './world.mjs'
 import {companionKit} from './armour.mjs'
@@ -13,7 +14,7 @@ export const profiles=[
  {name:'Flux',type:'Researcher',color:'#44a5eb',trim:'#224c87',speed:2.25,condition:64,likes:{study:14,train:11,inspect:7,watch:1,read:2},intro:'Studies schematics on a tablet and checks equipment between experiments.'}
 ]
 export const verbs={dance:'Dancing',slack:'Lounging',read:'Reading',study:'Studying',inspect:'Inspecting gear',watch:'Looking around',repair:'Under repair',train:'Practising',fit:'Fitting weapons'}
-export const crewKey=pilot=>'frame.hq.crew.v1.'+encodeURIComponent(pilot)
+export const crewKey=saves.crew
 export function readCrew(pilot,storage=localStorage){
  const key=crewKey(pilot)
  const data=JSON.parse(storage.getItem(key)||'[]')
@@ -22,7 +23,7 @@ export function readCrew(pilot,storage=localStorage){
 }
 const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export function createCrew(pilot,storage=localStorage,random=Math.random,brain=null){
- const memoryKey='frame.core.needs.v1.'+encodeURIComponent(pilot)
+ const memoryKey=saves.needs(pilot)
  let memory={};try{memory=JSON.parse(storage.getItem(memoryKey)||'{}')||{}}catch{}
  let sinceSave=0
  const actors=[],repair=berths.find(b=>b.kind==='repair')

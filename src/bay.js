@@ -1,3 +1,4 @@
+import {saves,eraseOldPilots} from './save-keys.mjs'
 import {starter} from './hunt.mjs'
 import {core,corePanel} from './core.mjs'
 import {page} from './pages.mjs'
@@ -8,11 +9,12 @@ import {readPack} from './assets.mjs'
 import setMeta from './set-meta.json'
 import skeleton from './skeleton.json'
 import {paintEditor} from "./paint.mjs"
-import {colour,saveKey,readPaint,infantryStart,infantrySlots,factions,modelIndex} from './roster.mjs'
+import {colour,readPaint,infantryStart,infantrySlots,factions,modelIndex} from './roster.mjs'
 const library=[],names=Object.keys(skeleton.p),ranges=skeleton.groups
 /*MODEL*/
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
 async function init(){
+ const resetPilot=eraseOldPilots()
  // Load model data during the intro. Wait for playback to finish before starting WebGL.
  await Promise.all([ensureSet(1),window.jDeaMouseBoot])
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(41,1,.04,40)
@@ -135,9 +137,9 @@ for(let y of [1.565,3.06])box(-2,y,.66,1.85,.04,.11,lamp)
 print('FRAME',-2,2.5,.25,1.42,.39,'#afbfc3')
 print('CHASSIS   /   01',-2,2.17,.25,1.18,.13,'#ffa658')
 const glow=new T.PointLight(0x98ebff,0,2.2);glow.position.set(-2,1.68,1.09);scene.add(glow)
-const storage=localStorage,slot='frame.hq.pilot.v1',reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const storage=localStorage,slot=saves.pilot,reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let account=JSON.parse(storage.getItem(slot)||'null'),mode='',view=0,start=0,busy=false,turn=-.18
-// Existing garage players keep their fitted plates unless they choose a new finish.
+// Registration starts from Steel, independent of previous development saves.
 const previous=readPaint(window)
 const original=previous.outfit.map((v,i)=>v||previous.last[i]||1)
 const draft=original.slice()
@@ -228,6 +230,9 @@ function panel(m,title){
  $('reset').hidden=m!=='reset';$('key').required=m==='reset';$('recover').hidden=m!=='login'
  $('pinLabel').textContent=m==='reset'?'New Frame Code':'Frame Code';$('pin').autocomplete=m==='login'?'current-password':'new-password'
  $('alternate').textContent=m==='login'?'Register':'Back'
+ if(m==='login'&&!account&&resetPilot){
+  err('Development reset. Register again to start fresh. You can reuse your Frame ID.')
+ }
  $('submit').textContent=m==='register'?'Paint   ↓':m==='reset'?'Reset code':'Activate'
  $('state').textContent=m==='hq'?'01   /   ONLINE':m==='paint'?'FRAME   /   DRAG TO ROTATE':m==='register'?'01   /   ENROLMENT':'01   /   OFFLINE'
 }
@@ -282,13 +287,7 @@ async function create(){
   const record={id:$('pilot').value.trim(),salt,verify:await digest($('pin').value,salt),recover:await digest(key,salt+'R')}
   if(storage.getItem(slot))throw Error()
   const outfit=draft.slice()
-  const prior=storage.getItem(saveKey)
-  const edited=outfit.some((v,i)=>v!==original[i])
-  if(edited||(!prior&&!storage.getItem('frame-overdrive.signature-preview.v1'))){
-   if(prior)storage.setItem('frame.hq.previous-paint',prior)
-   storage.setItem(saveKey,JSON.stringify({outfit,last:outfit}))
-  }
-  const rollback=starter(record.id,storage)
+  const rollback=starter(record.id,storage,Math.random,outfit)
   try{storage.setItem(slot,JSON.stringify(record))}catch(e){rollback();throw e}
   account=record;kit=outfit
   $('pin').value='';panel('key','Recovery key')

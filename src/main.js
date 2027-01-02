@@ -4,6 +4,7 @@ import {createArena} from './arena.mjs'
 import {fitOpponent,readGear} from './equipment.mjs'
 import {startField} from './field.mjs'
 import {lightRig} from './field-rig.mjs'
+import {activePilot,eraseOldPilots} from './save-keys.mjs'
 import {hunting} from './hunt.mjs'
 import {fieldLoad} from './field-loadout.mjs'
 import {readPack} from './assets.mjs'
@@ -219,6 +220,10 @@ function combatPose(bones,parts,pads,equipment){
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 async function boot(){
+ if(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST)eraseOldPilots()
+ const pilot=activePilot()
+ // Old World and practice bookmarks must pass through the new HQ login.
+ if(!pilot&&(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST))return returnToHangar()
  if(!practice&&params.get('mode')!=='valley'&&!window.FRAME_ASSETS)return returnToHangar()
  if(practice)$('loading').querySelector('p').textContent='Preparing practice…'
  $('loading').hidden=false
@@ -235,7 +240,7 @@ async function boot(){
   return startPractice()
  }
  const name='FRAME'
- const loadout=hunting(sessionStorage.getItem('frame.hq.active.v1'))?readGear():fieldLoad(readGear())
+ const loadout=hunting(pilot)?readGear():fieldLoad(readGear())
  return startField({canvas,renderer,name,load:loadout,
    rig:(kit,gear)=>gl?buildOpponent(kit??outfit,gear):lightRig(gear)})
 }

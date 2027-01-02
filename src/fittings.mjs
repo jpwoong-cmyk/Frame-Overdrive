@@ -1,3 +1,4 @@
+import {saves} from './save-keys.mjs'
 import {Group} from 'three'
 import {fitOpponent,readGear,rememberGear,catalogue} from './equipment.mjs'
 import {names,rest,braceHeavy} from './kinematics.mjs'
@@ -15,7 +16,7 @@ export function changeGear(load,zone,id,side=''){
  return next
 }
 export function loadout(pilot,id=null,storage=localStorage){
- const key='frame.hq.fittings.v1.'+encodeURIComponent(pilot)+'.'+id
+ const key=saves.fittings(pilot)+'.'+id
  let load={}
  if(id===null)load=readGear()
  else{
