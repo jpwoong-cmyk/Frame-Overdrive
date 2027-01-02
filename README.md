@@ -1,6 +1,16 @@
-# Frame Overdrive v0.7.2 · Single-player continent
+# Frame Overdrive v0.8 · Wildforms
 
 This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
+
+## Wildforms and equipment
+
+New pilots start with a single Striker machine gun on the right forearm and one unarmed Steel companion. All Frames draw from the same inventory. To transfer a weapon, remove it from its current mount in the Armoury, then fit it to another Frame. A paired set or a two-handed Colossus uses one copy. Equip an offensive weapon before leaving HQ.
+
+Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual armour plates. Collect a gold beacon with **G** or **Take**. Recovered equipment goes into the Armoury immediately. Armour plates are stored as spares with their condition. Early withdrawal keeps collected items and pays no mission coins.
+
+Small gold dots on the radar mark neutral mechanical animals along roads. Lock with **Q** and fire with **F**. Hunting one leaves the faction choice open. The first three become autonomous drones for that mission, including duplicates. Offensive drones wait for you to choose an enemy. They follow you across regions and leave when the mission ends.
+
+Existing pilots retain their original catalogue, saved loadouts, companions, salvage and OD balance. The same applies to older browsers with saved equipment or salvage from before registration. v0.8 keeps the v0.7.2 model revisions, cache and storage keys. Use the same browser profile and site address to keep local data.
 
 ## HQ 05
 
@@ -16,7 +26,7 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 
 ## Hangar and companions
 
-- **Recruit** is a temporary terminal. Start with an empty hangar and recruit up to four companions. They roam, rest, study or train according to their personalities.
+- **Recruit** is a temporary terminal. Recruit up to four companions in total. They roam, rest, study or train according to their personalities.
 - **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
 - **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
 - Each Frame saves paint independently on this device. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
@@ -73,11 +83,11 @@ Open **World** from HQ or the garage. The garage and valley share player paint a
 
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest eligible target.
 - **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.
-- **G** collects drops within five metres. The Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** leaves the mission for HQ.
+- **G** collects drops within five metres. For legacy pilots the Salvage panel lets you fit a recovered Striker or Nova to the right forearm. This updates the garage loadout. Replacing Colossus clears its left-hand reservation. **H** leaves the mission for HQ.
 - On touch, use the stick to move, drag to aim, tap the weapon name to cycle and tap the ammunition count to reload. Tap the map or menu for navigation.
 - **V** or **World views** pauses the fight. Compare Kestrel scenes and landmarks around the continent. **V**, **Esc** or **Return** resumes play. **P → Graphics** controls the 30/60 FPS limit, adaptive resolution, meshes, lighting, shadows, reflections and wind. Live reflections cover the nearby scenery. The overhead fallback omits 3D scenery when WebGL 2 is unavailable.
 
-Blue marks FrameX, orange marks FrameZ and green marks your posted companions. Nearby defeated troops drop salvage. Patrols cannot be recruited.
+Blue marks FrameX, orange marks FrameZ and green marks your posted companions. Nearby defeated troops can drop salvage. Patrols cannot be recruited.
 
 ### Field equipment
 

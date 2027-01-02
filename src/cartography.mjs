@@ -104,6 +104,7 @@ export function chart(el,sim,angle){
    const [x,z]=point(b.position)
    circle(c,x,z,11,'#0a1619');circle(c,x,z,8,b.guard?'#7ef0ae':b.side==='X'?blue:red)
   }
+  for(const a of sim.wildlife?.active||[])if(a.root.visible)circle(c,...point(a.position),4,'#ffdc89')
   for(const t of sim.loot)circle(c,...point(t.position),6,gold)
   const [x,z]=point({x:0,z:34});c.fillStyle='#fff';c.font='bold 24px Arial';c.fillText('H',x,z+8)
  }

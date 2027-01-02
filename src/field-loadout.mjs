@@ -12,6 +12,7 @@ export const capacities={
 }
 export const bootLoad={armR:'striker01'}
 export const recoveryIds=['striker01','nova01']
+export function armed(load){return Object.entries(load).some(([slot,id])=>slot!=='shin'&&profiles[id]&&!isUtility(profiles[id]))}
 export function fieldLoad(saved){
  // Support-only pilots need a weapon to choose a side. Leave the shelf untouched.
  const keys=Object.keys(saved).filter(k=>k!=='shin'&&saved[k])

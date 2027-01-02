@@ -1,3 +1,4 @@
+import {stock,fits} from './hunt.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
 import {catalogue} from './equipment.mjs'
@@ -9,6 +10,8 @@ import {shoulderGrade01} from './shoulder-arsenal.mjs'
 import {profiles} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
 export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced){
+ const inventory=stock(pilot)
+ const canFit=next=>!inventory||fits(inventory.counts,[player,...crew.actors.map(a=>a.gear)].map(g=>g===gear?next:g.value))
  const panel=document.createElement('aside')
  panel.id='fitPanel';panel.hidden=true;panel.setAttribute('aria-label','Hangar stations')
  panel.innerHTML='<div class="deskhead"><b id="bayCode"></b><button id="endFit" aria-label="Leave station">×</button></div><h2></h2><div id="bayBody"></div><p role="status"></p>'
@@ -159,6 +162,13 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    msg.textContent='Paint changes save automatically.'
    if(painted)return
    painted=true
+   if(inventory){
+    const parts=inventory.items.filter(t=>t.kind==='armour')
+    const spares=line(colours,'','details')
+    line(spares,'Recovered armour · '+parts.length+' spares','summary')
+    if(!parts.length)line(spares,'Collect armour at gold beacons in World.')
+    for(const t of parts)line(spares,t.label+' · '+t.condition+'%','div')
+   }
    paintEditor(colours,target.slots,null,{prefix:'bay-',allowBare:true,original:target.original,
     commit(next){
      try{target.save(next);msg.textContent='Armour paint saved.'}
@@ -172,16 +182,19 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   function draw(){
    const [,label,...items]=catalogue.find(a=>a[0]===zone)
    rows.replaceChildren()
-   for(const [id,title] of items){
+   const owned=inventory?items.filter(([id])=>inventory.counts[id]):items
+   for(const [id,title] of owned){
     const row=document.createElement('div');row.className='fitRow';rows.append(row)
     const info=document.createElement('div');row.append(info)
-    line(info,title,'strong')
+    line(info,title+(inventory?' ×'+inventory.counts[id]:''),'strong')
     const item=specs[id],pair=crownPair(id)||zone==='temple'||zone==='shin'
     line(info,id===heavyGun?'Both forearms':item?.type||item?.variant||(pair?'Matched pair':label),'small')
     for(const side of id===heavyGun?['']:sides(zone)){
      const active=()=>gear.value[id===heavyGun?'armR':zone+side]===id
      const b=button(row,'',()=>{
-      try{gear.save(changeGear(gear.value,zone,id,side))}
+      const next=changeGear(gear.value,zone,id,side)
+      if(!canFit(next)){msg.textContent='Already fitted. Remove it from the other mount first.';return}
+      try{gear.save(next)}
       catch{msg.textContent='Could not save this change. Check browser storage.';return}
       refresh()
      })
@@ -189,11 +202,14 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
      b.sync=()=>{
       const on=active()
       b.textContent=side?(on?'✓ ':'')+side:on?'Remove':id===heavyGun?'Fit both':pair?'Fit pair':'Equip'
+      b.disabled=!on&&!canFit(changeGear(gear.value,zone,id,side))
+      if(b.disabled)b.title='All copies fitted. Remove one first.'
       b.setAttribute('aria-pressed',on)
       b.ariaLabel=(on?'Remove ':'Equip ')+title+(side==='L'?' left':side==='R'?' right':'')
      }
     }
    }
+   if(owned.length<items.length)line(rows,(items.length-owned.length)+' undiscovered · Recover gear at gold beacons in World.')
    refresh()
   }
   function refresh(){

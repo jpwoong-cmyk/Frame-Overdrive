@@ -1,3 +1,4 @@
+import {starter} from './hunt.mjs'
 import {core,corePanel} from './core.mjs'
 import {page} from './pages.mjs'
 import {enterBase,inSession} from './base.mjs'
@@ -287,7 +288,9 @@ async function create(){
    if(prior)storage.setItem('frame.hq.previous-paint',prior)
    storage.setItem(saveKey,JSON.stringify({outfit,last:outfit}))
   }
-  storage.setItem(slot,JSON.stringify(record));account=record;kit=outfit
+  const rollback=starter(record.id,storage)
+  try{storage.setItem(slot,JSON.stringify(record))}catch(e){rollback();throw e}
+  account=record;kit=outfit
   $('pin').value='';panel('key','Recovery key')
   info('Keep this key to reset your Frame Code in this browser. It appears only once.')
   info(key,'code');button(info('','nav'),'Enter HQ',activate,true)

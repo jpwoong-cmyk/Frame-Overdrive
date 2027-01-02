@@ -4,6 +4,7 @@ import {createArena} from './arena.mjs'
 import {fitOpponent,readGear} from './equipment.mjs'
 import {startField} from './field.mjs'
 import {lightRig} from './field-rig.mjs'
+import {hunting} from './hunt.mjs'
 import {fieldLoad} from './field-loadout.mjs'
 import {readPack} from './assets.mjs'
 import * as T from 'three'
@@ -12,7 +13,7 @@ import {names,rest,ranges,solve} from './kinematics.mjs'
 const $=id=>document.getElementById(id),canvas=$('view')
 const {outfit}=readPaint(window)
 const transforms=names.map(()=>new T.Matrix4()),body=new T.Group(),pieces=[],library=[],shadows=[]
-const params=new URLSearchParams(location.search)
+const params=new URLSearchParams(globalThis.FRAME_PLAYTEST?(location.hash==='#practice'?'test=1':'mode=valley'):location.search)
 const practice=params.has('test')&&params.get('mode')!=='valley'
 let renderer
 const vertexShader=`
@@ -234,7 +235,7 @@ async function boot(){
   return startPractice()
  }
  const name='FRAME'
- const loadout=fieldLoad(readGear())
+ const loadout=hunting(sessionStorage.getItem('frame.hq.active.v1'))?readGear():fieldLoad(readGear())
  return startField({canvas,renderer,name,load:loadout,
    rig:(kit,gear)=>gl?buildOpponent(kit??outfit,gear):lightRig(gear)})
 }

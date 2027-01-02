@@ -1,3 +1,5 @@
+import {wildforms} from './wildforms.mjs'
+import {rollDrop} from './hunt.mjs'
 import {guardChoices} from './strategy.mjs'
 import {walkRoad} from './highways.mjs'
 import {campaign} from './mission.mjs'
@@ -5,7 +7,7 @@ import {fieldShadow} from './field-shadows.mjs'
 import {addFieldLOD} from './field-lod.mjs'
 // The same simulation drives the full model view and the overhead fallback.
 import * as T from 'three'
-import {fighter,hitZones,registerHit} from './combat.mjs'
+import {damage,fighter,hitZones,registerHit} from './combat.mjs'
 import {trigger,launch,livePose,drive,firstHit,profiles} from './range.mjs'
 import {startDash,protectedByDash} from './dash.mjs'
 import {EDGE,TILE,sites,safe,biome,obstructed,ground,moveOnLand} from './region.mjs'
@@ -27,6 +29,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  }
  let time=0,site=null,near=[],cell='',mark=0,impact=0
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const wildlife=strategic?wildforms(scene,seed,notice):null
  const mission=campaign(random,brain,strategic)
  const eligible=b=>!b.guard&&b.hp&&(!mission.enemy||b.side===mission.enemy)
  const visibleRounds=[],loot=[],troops=[]
@@ -65,11 +68,13 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  }
  put(0,0)
  function spawnLoot(b){
-  const w=b.arms[0].id,p=b.position.clone()
-  const weapon=random()<.6||!loot.some(t=>t.kind==='weapon')
-  const kind=weapon?'weapon':random()<.46?'ammo':random()<.55?'armour':'parts'
-  const label=weapon?profiles[w].name:{ammo:'Ammo pack',parts:'Servo assembly',armour:'Armour plate'}[kind]
-  const id=weapon?w:kind,condition=kind==='ammo'?100:Math.round(29+random()*57)
+  const drop=strategic?rollDrop(random):null
+  if(strategic&&!drop)return false
+  const w=drop?.id??b.arms[0].id,p=b.position.clone()
+  const weapon=drop?drop.kind==='weapon':random()<.6||!loot.some(t=>t.kind==='weapon')
+  const kind=drop?drop.kind:weapon?'weapon':random()<.46?'ammo':random()<.55?'armour':'parts'
+  const label=drop?drop.label:weapon?profiles[w].name:{ammo:'Ammo pack',parts:'Servo assembly',armour:'Armour plate'}[kind]
+  const id=drop?drop.id:weapon?w:kind,condition=drop?drop.condition:kind==='ammo'?100:Math.round(29+random()*57)
   const root=new T.Group()
   const piece=weapon?item(w):new T.Mesh(crate,shell)
   piece.rotation.y=.95;piece.scale.setScalar(weapon?1.6:1)
@@ -98,7 +103,8 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const {id,kind,label,condition}=t
   if(kind==='ammo')for(const m of me.arms){m.ammo=m.cap;m.reloading=0}
   bag.unshift({id,kind,label,condition})
-  saveBag();sound('salvage');notice(label+' recovered  ·  '+condition+'%')
+  if(saveBag()===false){bag.shift();notice('Storage full · salvage left on ground');return}
+  sound('salvage');notice(label+' recovered  ·  '+condition+'%')
   erase(loot.indexOf(t))
  }
  function fit(id){
@@ -115,9 +121,17 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   g.hp=b.hp
   if(!b.hp||Math.ceil(b.hp/10)!==g.condition)saveGuard(g)
  }
- const FX=['X','Z','pilot'].map(()=>effects(scene,(zone,s)=>{
+ const FX=['X','Z','pilot','drones'].map(()=>effects(scene,(zone,s)=>{
   const b=zone.bot
   if(!b||!b.hp||(b.isMe&&safe(b.position.x,b.position.z)))return
+  if(s.intercepted||(b===me&&wildlife?.protectedAt(time)))return
+  if(b.wild){
+   if(s.shooter===me&&b.hp){
+    const amount=Math.min(b.hp,damage[s.id]||1)
+    wildlife.hit(b,amount,time);number(zone,amount,false);mark=time+.15;sound(b.hp?'gun':'salvage')
+   }
+   return
+  }
   if(s.shooter===me&&!eligible(b))return
   const value=registerHit(s.shooter,b,s)
   if(value&&s.shooter===me&&mission.hit(b.side)){
@@ -135,8 +149,8 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    b.end=time;b.status=zone===b.boxes[1]?'Destroyed':'Disabled'
    b.rig.model.visible=false;b.rig.cast.obj.visible=false
    if(b.guard){notice(b.guard.name+' disabled · Returned to HQ for repairs');return}
-   spawnLoot(b);sound('burst')
-   notice('Frame'+b.side+' '+b.status.toLowerCase()+'  ·  Salvage marked')
+   const dropped=spawnLoot(b)!==false;sound('burst')
+   notice('Frame'+b.side+' '+b.status.toLowerCase()+(dropped?'  ·  Salvage marked':''))
   }else if(s.shooter===me)b.engaged=time+7
  }))
  function flush(){
@@ -312,6 +326,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    if(!site.road&&Math.abs(p.z-site.z)>35)wish.z=-Math.sign(p.z-site.z)*.8
   }
   const yaw=enemy?Math.atan2(direction.x,direction.z):Math.atan2(wish.x,wish.z)
+  if(b.slowUntil>time)wish.multiplyScalar(.35)
   const live=pose(b,wish,false,false,yaw,burst,dt)
   if(burst)shoot(b,live.events,b.lastTarget)
  }
@@ -348,6 +363,17 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const sideList=side=>troops.filter(b=>b.side===side&&b.hp&&!protectedByDash(b)).flatMap(b=>b.boxes)
   const z=sideList('Z'),x=sideList('X')
   const targets=mission.enemy==='X'?x.slice():mission.enemy==='Z'?z.slice():[...x,...z]
+  if(wildlife){
+   wildlife.update(p,time)
+   const enemies=mission.enemy?troops.filter(b=>eligible(b)&&!protectedByDash(b)):[]
+   wildlife.act(me,enemies,time,near,(origin,goal,id,key)=>{
+    const from=origin.clone(),to=goal.clone(),spec=profiles[id]
+    const shot={id,key,spec,from,to,side:new V(1,0,0),point:from.clone(),shooter:me,elapsed:0,arc:0,curve:0,duration:spec.kind==='beam'?0:from.distanceTo(to)/spec.speed}
+    FX[3].spawn(shot);visibleRounds.push(shot)
+   },visibleRounds)
+   FX[3].tick(dt,enemies.flatMap(b=>b.boxes))
+   for(const a of wildlife.active)if(a.root.visible)targets.push(a.boxes[0])
+  }
   const aim=inp.aim(live.height,targets)
   shoot(me,live.events,aim)
   if(me.side&&!protectedByDash(me)&&!safe(p.x,p.z))(me.side==='X'?x:z).push(...me.boxes)
@@ -361,6 +387,12 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  return {mission,get me(){return me},get site(){return site},get time(){return time},
   get impact(){return impact>time},get marked(){return mark>time},
   get nearest(){return closest(loot,me.position)},get near(){return near},
-  get target(){return closest(troops.filter(eligible),me.position)},
+  wildlife,
+  get target(){
+   const enemy=closest(troops.filter(eligible),me.position)
+   const animal=closest(wildlife?.active.filter(a=>a.hp&&dist(a.position,me.position)<46)||[],me.position)
+   if(enemy&&mission.enemy&&dist(enemy.position,me.position)<35)return enemy
+   return animal&&(!enemy||dist(animal.position,me.position)<dist(enemy.position,me.position))?animal:enemy
+  },
   loot,troops,visibleRounds,advance,cycle,collect,fit,travel,active}
 }

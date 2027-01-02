@@ -1,4 +1,6 @@
 import {core} from './core.mjs'
+import {forms} from './wildforms.mjs'
+import {stash,hunting} from './hunt.mjs'
 import {returnToHangar} from './pages.mjs'
 import {streetCapacity} from './mission.mjs'
 import {payout} from './wallet.mjs'
@@ -75,7 +77,7 @@ export async function startField({canvas,renderer,load,rig,name}){
  let w,h,noticeUntil=0,reload=false,lock=null
  let radarAt=0,currentRatio=0
  const pace=governor()
- const bagKey='valley.salvage.v1'
+ const bagKey=stash(sessionStorage.getItem('frame.hq.active.v1'))
  let bag=[]
  try{bag=readSalvage(JSON.parse(localStorage.getItem(bagKey)))}catch{}
  function notice(text){$('notice').textContent=text;noticeUntil=performance.now()+2600}
@@ -87,7 +89,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   createGuard:post=>rig(post.kit,post.gear),
   saveGuard(post){try{savePostHealth(pilot,post)}catch{notice('Could not save companion condition')}},
   number:(...args)=>{if(!lite)nums.add(...args)},bag,
-  saveBag(){try{localStorage.setItem(bagKey,JSON.stringify(bag))}catch{}},
+  saveBag(){try{localStorage.setItem(bagKey,JSON.stringify(bag));return true}catch{return false}},
   onGear(id){
    fitRight(load,id)
    const saved=readGear()
@@ -230,12 +232,12 @@ export async function startField({canvas,renderer,load,rig,name}){
   $('objective').textContent=result?
    (ally?alive[ally]+' Frame'+ally+' allies survived. '+alive[enemy]+' Frame'+enemy+' enemies remain.':'Mission ended before you joined a faction.'):
    ally?'Eliminate every Frame'+enemy+' across all nine regions. Select a region again to reach another enemy patrol.':
-   'Your first hit picks your enemy. Hit FrameX to join FrameZ, or hit FrameZ to join FrameX. Eliminate the opposing faction across all nine regions.'
+   'Hit FrameX to join FrameZ, or hit FrameZ to join FrameX. Eliminate the opposing faction across all nine regions. Hunt gold dots on roads for up to 3 drones without choosing a side.'
   if(!result&&ally&&mission.orders?.[ally]){const order=mission.orders[ally];$('objective').textContent+=' Allied orders: '+order.mode+' at '+districts[order.region]+'.'}
   const reward=result?'+'+result.coins+' OD coins':'Victory pays 1 OD coin per surviving allied troop.'
   try{$('reward').textContent=reward+'  /  Balance '+settle(result)+' OD'}
   catch{$('reward').textContent=reward+'  /  Could not save balance'}
-  $('exitRule').textContent=result?'Your next mission starts with fresh patrols.':'Returning to HQ ends this mission without coins.'
+  $('exitRule').textContent=result?'Your next mission starts with fresh patrols.':'Return to HQ keeps collected gear. Drones leave and no coins are awarded.'
   pause.showModal()
   resizeWorld()
   $('perf').textContent=lite?'Overhead mode · WebGL 2 unavailable. Enable hardware acceleration and reopen for the 3D world and garage.':
@@ -251,7 +253,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   for(const t of bag){
    const row=document.createElement('div')
    row.textContent=t.label+'  ·  '+t.condition+'%'
-   if(t.kind==='weapon'&&recoveryIds.includes(t.id)){
+   if(!hunting(pilot)&&t.kind==='weapon'&&recoveryIds.includes(t.id)){
     const btn=document.createElement('button');btn.textContent=load.armR===t.id?'Fitted':load.armR===heavyGun?'Replace Colossus':'Fit right'
     btn.disabled=load.armR===t.id
     btn.onclick=()=>{sim.fit(t.id);resume()}
@@ -279,11 +281,11 @@ export async function startField({canvas,renderer,load,rig,name}){
  $('tips').textContent=lite?'WASD  Move     Shift  Run     F  Auto-aim & fire     G  Collect     P  Map':
   'WASD  Move     Shift  Run     Space  Jump     Q  Lock     F  Fire     G  Collect     P  Map     V  Views'
  $('guide').innerHTML=(lite?'Overhead view · Move with WASD or the stick. Fire auto-targets the nearest eligible target.':'Click to aim and fire. Move the mouse, drag on touch or use IJKL to look around. Press M to release the mouse. Q tracks the nearest eligible target.')+
-  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. H returns to HQ. P opens the map.<br>Green markers identify posted companions. Blue marks FrameX and orange marks FrameZ. Patrols walk between regions and fight when they meet. Your first damaging shot sets your target faction for this mission.'
+  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. H returns to HQ. P opens the map.<br>Green markers identify posted companions. Blue marks FrameX and orange marks FrameZ. Patrols walk between regions and fight when they meet. Your first hit on a faction chooses your enemy. Hunt neutral roadside Wildforms for up to three mission-only drones. Duplicates occupy separate slots. Offensive drones engage only your enemy faction. Collect equipment with G to keep it at HQ, even on withdrawal.'
  const ip=new V()
  function move(dt){
   const pad=input.read(),p=sim.me.position
-  if(lock&&(!lock.hp||(mission.enemy&&lock.side!==mission.enemy)||!sim.troops.includes(lock)))dropLock()
+  if(lock&&(!lock.hp||(lock.wild?!sim.wildlife.active.includes(lock)||!lock.root.visible:(mission.enemy&&lock.side!==mission.enemy)||!sim.troops.includes(lock))))dropLock()
   orbit.face(p,lock?.position)
   const axis=(a,b)=>Number(held.has(a))-Number(held.has(b))
   if(!lite)orbit.turn(axis('KeyL','KeyJ')*dt*2,axis('KeyK','KeyI')*dt*1.24)
@@ -316,7 +318,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   text('friendly',String(mission.alive.X));text('hostile',String(mission.alive.Z))
   text('location',atBase?'Kestrel Valley':sim.site?.road?districts[regionAt(p.x,p.z)]+' · Road':sim.site?.name??districts[regionAt(p.x,p.z)])
   const foes=units.some(t=>!t.guard&&t.side===mission.enemy&&dist(t.position,p)<120)
-  text('readings',mission.enemy?'TARGET FRAME'+mission.enemy+(foes?'':'  /  P · MAP'):'NEUTRAL  /  FIRST HIT PICKS ENEMY')
+  text('readings',mission.enemy?'TARGET FRAME'+mission.enemy+(foes?'':'  /  P · MAP'):'NEUTRAL  /  HIT X OR Z TO CHOOSE')
   const deg=((Math.round(orbit.angle*180/Math.PI)%360)+360)%360
   text('compass',lite?'OVERHEAD   /   N ↑':['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+'   '+String(deg).padStart(3,'0')+'°')
   if(now>=radarAt){
@@ -336,9 +338,10 @@ export async function startField({canvas,renderer,load,rig,name}){
   text('ammoLine',!m?'AUTOMATIC':group+(heat?' · '+heat:''))
   const display=!m?'—':rem?'RLD <small>'+rem.toFixed(1)+'s</small>':fmt(selected.reduce((a,m)=>a+m.ammo,0))+' <small>/ '+selected.reduce((a,m)=>a+m.cap,0)+'</small>'
   if($('mag').innerHTML!==display)$('mag').innerHTML=display
-  $('fieldSupport').hidden=!b.modules.length
-  if(b.modules.length){
-   const list=[]
+  const drones=sim.wildlife.drones
+  $('fieldSupport').hidden=!b.modules.length&&!drones.length
+  if(b.modules.length||drones.length){
+   const list=drones.length?[drones.length+'/3 '+drones.map(d=>forms[d.i][1]).join(' · ')]:[]
    const shield=guards(b),tech=technicians(b),left=items=>items.reduce((sum,u)=>sum+u.remaining,0)
    if(shield.length)list.push('Guard '+left(shield))
    if(tech.length)list.push((tech.some(u=>u.target)?'Repairing ':'Repair ')+left(tech))
@@ -378,6 +381,19 @@ export async function startField({canvas,renderer,load,rig,name}){
     ink.fillStyle='#0a1723d9';ink.fillRect(X-size*.5-2,y-18,size+4,15)
     ink.fillStyle=color;ink.fillText(t.guard?t.guard.name:(locked?'LOCK  ':'')+t.side+'-'+fmt(t.index),X,y-6)
    }
+  }
+  for(const a of sim.wildlife.active){
+   if(dist(a.position,p)>55)continue
+   const pos=project(a.position)
+   if(!pos)continue
+   const [x,y]=pos
+   ink.fillStyle='#ffdc89'
+   if(lite){ink.beginPath();ink.arc(x,y,4,0,7);ink.fill()}
+   ink.fillText((lock===a?'◆ ':'')+a.name+' · '+a.hp,x,y-26)
+  }
+  for(const d of sim.wildlife.drones)if(lite){
+   const xy=project(d.root.position)
+   if(xy){ink.fillStyle='#85fff3';ink.fillRect(xy[0]-2,xy[1]-2,5,5)}
   }
   for(const t of sim.loot){
    if(dist(t.position,p)>106)continue

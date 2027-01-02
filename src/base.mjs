@@ -1,3 +1,5 @@
+import {hunting} from './hunt.mjs'
+import {armed} from './field-loadout.mjs'
 import {core} from './core.mjs'
 import {page} from './pages.mjs'
 import {balance} from './wallet.mjs'
@@ -146,11 +148,13 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   navigate(s.id)
  }
  function navigate(id){
+  if(id==='world'&&hunting(account.id)&&!armed(gear.value)){tell('Equip a weapon in the Armoury before leaving HQ.');return}
   sessionStorage.setItem(token,account.id)
   const q=page('combat.html')
   q.searchParams.set('via','hangar')
   if(id==='world')q.searchParams.set('mode','valley')
   if(id==='practice')q.searchParams.set('test','1')
+  if(globalThis.FRAME_PLAYTEST)return globalThis.FRAME_PLAYTEST(id==='practice'?'practice':'world')
   location.assign(q)
  }
  function advance(dt){

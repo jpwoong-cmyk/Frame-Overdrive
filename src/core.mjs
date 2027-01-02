@@ -58,6 +58,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
 let singleton
 export function core(){return singleton??=createCore()}
 export async function recommend(){
+ if(globalThis.FRAME_PLAYTEST)return {tier:'standard',reason:'Offline playtest · Standard Core.'}
  if(typeof navigator==='undefined'||!navigator.gpu||!globalThis.isSecureContext)return {tier:'standard',reason:'Device core acceleration unavailable.'}
  try{
   const fault=await checkCoreGPU();if(fault)return {tier:'standard',reason:'Device does not meet the optional core requirements.'}
@@ -86,7 +87,7 @@ export async function corePanel({onClose}={}){
  const inputs=new Map(),labels=new Map()
  for(const option of coreOptions){
   const label=document.createElement('label');label.className='core-card';label.dataset.id=option.id
-  label.innerHTML='<input type="radio" name="tier"><span class="core-radio" aria-hidden="true"></span><span class="core-art"><img src="art/cores/'+option.id+'.webp" alt="" width="500" height="500" decoding="async"></span><span class="core-copy"><span class="core-name">'+option.name+' Core</span><span class="core-size">'+option.size+'</span><span class="core-desc">'+option.desc+'</span><span class="core-availability" aria-live="polite"></span></span>'
+  label.innerHTML='<input type="radio" name="tier"><span class="core-radio" aria-hidden="true"></span><span class="core-art"><img src="'+(globalThis.FRAME_PLAYTEST?'data:image/webp;base64,'+globalThis.FRAME_ASSETS[option.id+'.webp']:'art/cores/'+option.id+'.webp')+'" alt="" width="500" height="500" decoding="async"></span><span class="core-copy"><span class="core-name">'+option.name+' Core</span><span class="core-size">'+option.size+'</span><span class="core-desc">'+option.desc+'</span><span class="core-availability" aria-live="polite"></span></span>'
   const r=label.querySelector('input');r.value=option.id;r.checked=option.id===selected;r.disabled=option.id!=='standard'
   r.addEventListener('change',()=>{if(r.checked&&!r.disabled){selected=option.id;sync()}})
   inputs.set(option.id,r);labels.set(option.id,label);choices.append(label)
