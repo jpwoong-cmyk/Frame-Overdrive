@@ -339,7 +339,16 @@ function walk(returning){
  if(baseRender||mode!=='hq')return
  mode='base';cancelAnimationFrame(idleFrame)
  baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,
-  home:{skeleton,names,studio:{renderer,ensureSet,geometryAt,parts,grain,tex},restore(){
+  home:{skeleton,names,studio:{renderer,ensureSet,geometryAt,parts,grain,tex,
+   // Keep the shared chassis. Only this remote call uses the named armour in HQ.
+   release(id){
+    if(id<3)return
+    for(let i=1+(id-1)*13;i<=id*13;i++){
+     library[i]?.dispose();library[i]=null;meshOffsets[i]=null
+    }
+    modelLoads.delete(id)
+   }
+  },restore(){
    baseRender=null;start=7;resize();online();$('detail').querySelector('.primary').focus()
   }}})
 }

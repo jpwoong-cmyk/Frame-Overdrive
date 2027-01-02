@@ -43,7 +43,7 @@ export function localReply(q,turn=0){
 }
 export function cleanReply(value){
  if(typeof value!=='string')return null
- const s=value.replace(/^(sovereign|assistant)\s*:\s*/i,'').replace(/\s+/g,' ').trim()
+ const s=value.replace(/^(sovereign|breaker|bastion|duplex|carapace|precision|equinox|requiem|stratos|dominion|aether|mirage|assistant)\s*:\s*/i,'').replace(/\s+/g,' ').trim()
  if(s.length<3||s.length>300||/[<>\x00-\x08]|https?:|\b(OD|password|frame code|recovery key|purchased|balance|refunded|sold|credited|equipped|transaction|discount)\b/i.test(s))return null
  return s
 }

@@ -25,23 +25,24 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   return state
  }
  function bind(state){gameStorage().setItem(marketKey(pilot),JSON.stringify(state))}
+ const sound={muted:false}
  let call=null
  function disconnect(){call?.close();call=null}
  function shop(){
   page('select','01   /   ARMOURY','Remote vendors')
   button(list,'‹ All Frames',select,'returnList')
   const back=button(list,'‹ Back to call',()=>{hud.classList.remove('stockOpen');hud.querySelector('.hang')?.focus()},'callBack')
-  const dial=button(list,'Contact Sovereign',()=>choose(dealers[0],true),'dial')
+  const dial=button(list,'Contact',()=>choose(selected,true),'dial')
   let selected
   function choose(v,force=false){
    if(selected===v&&!force)return
    selected=v;disconnect()
    dial.hidden=true;back.hidden=true
-   if(v.i!==0)return
+   dial.textContent='Contact '+v.name
    back.hidden=false
    call=contact(hud,pilot,player,v,studio,reduced,()=>{
     disconnect();dial.hidden=false;back.hidden=true;dial.focus()
-   })
+   },sound)
   }
   const box=line(list,'','div')
   showShop(box,pilot,dealers,(bag,sale,item)=>{

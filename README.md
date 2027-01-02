@@ -2,9 +2,9 @@
 
 From **HQ → Armoury → Remote vendors**, choose any of the 12 Signature contacts. There are no vendor characters in HQ or the regions. Each offers Basic Grade 01 equipment once per listing per UTC day. Select a spare to sell it after confirmation. Starter gear and pre-update items stay with the crew. The cloud checks the order, inventory and OD cost together before saving.
 
-**Call Sovereign** by opening his Heavy weapons listing. His full 3D Frame loads on demand. Type a question or use a quick prompt. Use Sound on/off to toggle electronic voice effects. On narrow screens, use Stock and Back to call to switch views. End call keeps the shop open. The other 11 vendors use their regular listings.
+**Select a contact** to see their original 3D Frame on a remote call. Each has individual dialogue, workshop lighting, a radio voice and equipment advice. Only the selected armour loads, and the hangar releases it when the call ends. Type a question or use a quick prompt. On narrow screens, use **Vendors & stock** to switch contacts or shop and **Back to call** to resume. End call keeps the shop open. The sound toggle carries over between calls in the hangar.
 
-Prices, daily stats and forearm advice use game data. Standard handles common topics with written replies. A ready Compact or Enhanced Core can answer open questions locally, using the previous exchange. The label above the transcript shows which Core supplied each reply. A busy, unavailable or timed-out model falls back to Standard. Dialogue stays in memory for the call and has no purchase or save permissions.
+Prices, daily stats and loadout advice use game data. Standard handles common topics with written replies. A ready Compact or Enhanced Core can answer open questions locally, using the previous exchange. The label above the transcript shows which Core supplied each reply. A busy, unavailable or timed-out model falls back to Standard. Dialogue stays in memory for the call and has no purchase or save permissions.
 
 Weapons from patrols are Basic or Intermediate. The boss guarantees an Intermediate or Rare item even when it is the last enemy. Each new copy has its own roll. Choose a specific weapon in the Armoury or use **Armour → Recovered armour** to reinforce a matching slot. The same copy cannot be used twice. Reinforcement reduces incoming damage by up to 35% and does not repaint the Frame. Previously saved items keep their base values.
 
@@ -95,7 +95,7 @@ Paint and equipment belong to the current save generation. Storage depends on th
 
 ## Factions
 
-- FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. Sovereign also appears in full armour on his remote channel.
+- FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. All 12 appear in full armour on remote calls.
 - FrameX troops share Steel body panels and each family has a compact helmet and two shoulder plates. Patrol variants are drawn from twelve families. The arena support target uses the Sovereign troop.
 - FrameZ uses the existing matte-grey troop. Its named story roster is empty.
 - The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.

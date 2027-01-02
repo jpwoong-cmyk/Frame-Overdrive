@@ -19,7 +19,7 @@
  }
  // Check only at launch. An old copy of this launcher can find newer bundles.
  async function launch(){
-  let build='41e8b83b0973'
+  let build='d083c3c28484'
   if(/^https?:$/.test(here.protocol)&&typeof fetch==='function'){
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),3000)
@@ -40,5 +40,5 @@
  launch()
 </script>
 </head>
-<body><a href="login.html?build=41e8b83b0973">Enter Frame Overdrive</a></body>
+<body><a href="login.html?build=d083c3c28484">Enter Frame Overdrive</a></body>
 </html>

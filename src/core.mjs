@@ -39,7 +39,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
   }catch(error){console.warn('FrameXZ core startup:',error);fail('WORKER')}
  }
  // Dialogue uses the existing local worker while the hangar scheduler is paused.
- function converse(question,history,signal){
+ function converse(question,history,signal,vendor='Sovereign'){
   if(state!=='ready'||active||chat||signal?.aborted)return Promise.resolve(null)
   return new Promise(resolve=>{
    const id=++seq
@@ -52,7 +52,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>ne
    const timer=setTimeout(cancel,8500)
    chat={id,finish}
    signal?.addEventListener('abort',cancel,{once:true})
-   try{worker.postMessage({type:'chat',id,question:question.slice(0,180),history:history.slice(-2)})}
+   try{worker.postMessage({type:'chat',id,vendor,question:question.slice(0,180),history:history.slice(-2)})}
    catch{finish(null)}
   })
  }

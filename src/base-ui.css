@@ -173,7 +173,7 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 .vendorStore button:disabled{opacity:.57}
 .vendorStore p{margin:0;line-height:1.5}
 
-/* Sovereign's remote channel. The transparent video area sits over the HQ canvas. */
+/* Remote vendor channel. The transparent video area sits over the HQ canvas. */
 #base.transmitting{--store:clamp(350px,33vw,460px)}
 #base.transmitting #fitPanel[data-mode=select]{width:var(--store);height:100%;top:0;background:#101a22}
 #base #fitPanel .callBack,#base #vendorCall .stock{display:none}
@@ -216,7 +216,7 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
  #base #vendorCall .stock,#base #fitPanel .callBack:not([hidden]){display:inline-block;color:#ffad7c}
  #vendorCall .channel{padding-top:10px}
  #vendorCall .transcript{height:100px}
- #base #vendorCall .suggest button{padding:8px 4px;flex:1}
+ #base #vendorCall .suggest button{padding:8px 4px;flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 }
 @media(max-height:505px){
  #vendorCall .channel{padding:6px 14px}
