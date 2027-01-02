@@ -116,7 +116,7 @@ export function chart(el,sim,angle){
    const [x,y]=point(boss),k=Math.min(1,(u-22)/Math.max(1,Math.hypot(x-u,y-u)))
    c.fillStyle='#ff3858';c.fillText('B',u+(x-u)*k,u+(y-u)*k+7)
   }
-  for(const t of sim.loot)circle(c,...point(t.position),6,gold)
+  for(const t of sim.loot)circle(c,...point(t.position),t.kind==='armour'?9:6,t.kind==='armour'?'#57f5ff':gold)
   const [x,z]=point({x:0,z:34});c.fillStyle='#fff';c.font='bold 24px Arial';c.fillText('H',x,z+8)
  }
  const [x,z]=point(p)
@@ -160,7 +160,7 @@ export function planView(canvas){
    if(b.flash>.2)circle(c,0,0,1.4,'#ffffff99')
    c.restore()
   }
-  for(const t of sim.loot){circle(c,t.position.x,t.position.z,1.15,'#12232d');circle(c,t.position.x,t.position.z,.89,gold)}
+  for(const t of sim.loot){circle(c,t.position.x,t.position.z,1.15,'#12232d');circle(c,t.position.x,t.position.z,.89,t.kind==='armour'?'#57f5ff':gold)}
   for(const t of sim.visibleRounds){
    const a=t.from.clone().lerp(t.point,.67)
    line(c,a.x,a.z,t.point.x,t.point.z,.19,t.shooter.side==='X'?blue:'#ffad63')

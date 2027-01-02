@@ -240,3 +240,8 @@ body.in-base{overflow:hidden;touch-action:none;user-select:none}
 #screenChoice::backdrop{background:#040b11d9}
 #screenChoice div{font:bold 14px monospace;letter-spacing:.16em;margin-bottom:18px}
 #screenChoice button{width:100%;min-height:44px}
+#base .plateLocker{margin:10px 0 15px;border-block:1px solid #38545e}
+#base .plateLocker summary{padding:12px 0;color:#81f0fb;font:bold 13px/1.35 Arial;cursor:pointer}
+#base .plateLocker p{font-size:13px;color:#c1d0d8;line-height:1.4;letter-spacing:0;margin:0 0 10px}
+#base .plateLocker>div{max-height:min(34dvh,310px);overflow:auto}
+#base #fitPanel .plateLocker .fitRow button{min-height:42px}

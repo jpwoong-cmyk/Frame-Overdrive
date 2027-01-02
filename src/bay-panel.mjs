@@ -3,7 +3,7 @@ import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.m
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
 import {cloudMode,gameStorage} from './cloud.mjs'
-import {stock,fits,legacyStock} from './hunt.mjs'
+import {stock,fits,legacyStock,stash} from './hunt.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
 import {catalogue} from './equipment.mjs'
@@ -19,12 +19,13 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  let inventory=stock(pilot)
  const legacy=inventory?null:legacyStock(pilot,[player,...crew.actors.map(a=>a.gear)].map(g=>g.value))
  refreshWall(inventory?.counts??legacy)
+ const salvage=()=>inventory?.items??JSON.parse(gameStorage().getItem(stash(pilot))||'[]')
  const owner=()=>actor?.id??'pilot'
  function bindings(){
   const loads={pilot:player.value}
   for(const a of crew.actors)loads[a.id]=a.gear.value
   const state=market(pilot)
-  state.slots=assignments(copies(inventory.items),state,loads)
+  state.slots=assignments(copies(salvage()),state,loads)
   return state
  }
  function bind(state){gameStorage().setItem(marketKey(pilot),JSON.stringify(state))}
@@ -198,7 +199,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   const tabs=document.createElement('div');tabs.className='fitTabs';list.append(tabs)
   const weapons=document.createElement('div'),colours=document.createElement('div')
   const weaponsTab=button(tabs,'Weapons',()=>tab(false))
-  const paintTab=button(tabs,'Armour',()=>tab(true))
+  const plateCount=salvage().filter(t=>t.kind==='armour'&&t.serial).length
+  const paintTab=button(tabs,plateCount?'Armour · '+plateCount:'Armour',()=>tab(true))
   list.append(weapons);list.append(colours)
   colours.className='bayPaint'
   const summary=line(weapons,'')
@@ -212,21 +214,26 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    msg.textContent='Paint changes save automatically.'
    if(painted)return
    painted=true
-   if(inventory){
-    const parts=copies(inventory.items).filter(t=>t.kind==='armour')
+   {
+    const parts=copies(salvage()).filter(t=>t.kind==='armour'&&t.serial).reverse()
     const spares=line(colours,'','details')
-    line(spares,'Recovered armour · '+parts.length+' spares','summary')
-    if(!parts.length)line(spares,'Collect armour at gold beacons in World.')
+    spares.className='plateLocker'
+    spares.open=true
+    const heading=line(spares,'','summary')
+    line(spares,parts.length?'Reinforce this Frame with one plate per part. Fitting a new plate replaces the old one.':'Walk within 3 m of a cyan armour drop in World, or use G or Take within 5 m.')
+    const rows=line(spares,'','div')
     for(const t of parts){
-     const row=line(spares,'','div');row.className='fitRow'
+     const row=line(rows,'','div');row.className='fitRow'
      line(row,t.label+' · '+details(t)+' · '+t.condition+'%','div')
-     if(!t.serial)continue
      const slot=owner()+'.'+t.id
      const fitPlate=button(row,'',()=>{
       const state=bindings()
       if(state.slots[slot]===t.ref)delete state.slots[slot]
       else state.slots[slot]=t.ref
-      bind(state);syncPlates()
+      try{
+       bind(state);syncPlates()
+       msg.textContent=t.label+(state.slots[slot]===t.ref?' reinforced · '+details(t):' returned to storage.')
+      }catch{msg.textContent='Could not save armour. Please try again.'}
      })
      fitPlate.update=slots=>{
       const on=slots[slot]===t.ref,used=Object.values(slots).includes(t.ref)
@@ -236,6 +243,8 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
     }
     function syncPlates(){
      const {slots}=bindings()
+     const equipped=parts.filter(t=>slots[owner()+'.'+t.id]===t.ref).length
+     heading.textContent='Armour plates · '+parts.length+' owned · '+equipped+'/13 fitted'
      for(const b of spares.querySelectorAll('button'))b.update(slots)
     }
     syncPlates()

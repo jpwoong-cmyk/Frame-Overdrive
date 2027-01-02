@@ -1,3 +1,4 @@
+import {waitForLandscape} from './orientation.mjs'
 import {gameStorage,restore} from './cloud.mjs'
 import {returnToHangar} from './pages.mjs'
 import {colour,mountKit,readPaint,factions,infantrySlots,infantryStart,modelIndex} from './roster.mjs'
@@ -196,7 +197,7 @@ function buildOpponent(kit,load){
   return node
  })
  const gear=fitOpponent(model,load,mounts,rest)
- const unit={model,gear,pose:combatPose(bones,parts,pads,gear)}
+ const unit={model,gear,plates:parts,pose:combatPose(bones,parts,pads,gear)}
  if(kit.color)unit.changeTroop=next=>{
   parts.forEach((p,i)=>dress(p,next,i))
   unit.updateDetail?.()
@@ -232,6 +233,7 @@ async function boot(){
  // Old World and practice bookmarks must pass through the new HQ login.
  if(!pilot&&(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST))return returnToHangar()
  if(!practice&&params.get('mode')!=='valley'&&!window.FRAME_ASSETS)return returnToHangar()
+ await waitForLandscape()
  if(practice)$('loading').querySelector('p').textContent='Preparing practice…'
  $('loading').hidden=false
  const opts={alpha:false,antialias:true,powerPreference:'high-performance'}

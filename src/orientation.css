@@ -1,0 +1,6 @@
+#rotateFrame{box-sizing:border-box;width:min(88vw,370px);max-height:90dvh;padding:26px;margin:auto;border:1px solid #425565;border-top:3px solid #ff7841;background:#101c26;color:#f2f8fa;text-align:left;font:15px/1.5 Arial,sans-serif}
+#rotateFrame::backdrop{background:#040b12ef}
+#rotateFrame small{color:#80e8ef;font:bold 11px monospace;letter-spacing:.14em}
+#rotateFrame h2{font:700 25px/1.15 Arial,sans-serif;margin:14px 0 10px;letter-spacing:-.03em}
+#rotateFrame p{margin:0;color:#c8d8df}
+#rotateFrame button{width:100%;min-height:44px;margin-top:20px;color:#111a23;background:#ff804a;border:0;font-weight:bold}

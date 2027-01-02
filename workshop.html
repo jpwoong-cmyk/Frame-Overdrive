@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frame Overdrive v0.12 · HQ 05</title>
+<title>Frame Overdrive v0.12.1 · HQ 05</title>
 <style>html{background:#000;color:white}a{color:inherit}</style>
 <script>
  // Resolve old bookmarks before loading either 3D scene.
@@ -19,7 +19,7 @@
  }
  // Check only at launch. An old copy of this launcher can find newer bundles.
  async function launch(){
-  let build='df12ae06a6eb'
+  let build='406bda5d1be6'
   if(/^https?:$/.test(here.protocol)&&typeof fetch==='function'){
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),3000)
@@ -50,5 +50,5 @@
  launch()
 </script>
 </head>
-<body><a href="login.html?build=df12ae06a6eb">Enter Frame Overdrive</a></body>
+<body><a href="login.html?build=406bda5d1be6">Enter Frame Overdrive</a></body>
 </html>

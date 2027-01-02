@@ -1,4 +1,8 @@
-# Frame Overdrive v0.12 · Convoy intercept and faction armour
+# Frame Overdrive v0.12.1 · Landscape gameplay and armour recovery
+
+Login, registration and the welcome screen work in either orientation. Open Garage, World and Practice require landscape. Rotating to portrait during play pauses the simulation until the viewport is wider than it is tall.
+
+Look for cyan armour beacons and cyan radar dots. Walk within 3 m to collect plates automatically, or use **G** or **Take** within 5 m. Boss drops still go straight to salvage. Choose **Armoury → Frame → Armour → Reinforce** to fit one plate per body part. You can remove a plate to transfer it to a companion.
 
 In **Crew**, name your starter and any companions from older saves. Names can be up to 20 letters, numbers, spaces, periods, underscores or dashes. Existing companions keep their personalities, condition, posts, armour and equipment. Numbered labels remain until you choose names.
 
@@ -46,7 +50,7 @@ The setup SQL in `supabase/frameoverdrive.sql` has already been applied. From `s
 
 New pilots start with a single Striker machine gun on the right forearm and one unarmed Steel companion. All Frames draw from the same inventory. To transfer a weapon, remove it from its current mount in the Armoury, then fit it to another Frame. A paired set or a two-handed Colossus uses one copy. Equip an offensive weapon before leaving HQ.
 
-Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual armour plates. Collect a gold beacon with **G** or **Take**. Recovered equipment goes into the Armoury immediately. Armour plates are stored as spares with their condition until fitted. Early withdrawal keeps collected items and pays no mission coins.
+Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual armour plates. Armour uses cyan beacons and other salvage uses gold. Use **G** or **Take** within 5 m. Recovered equipment goes into the Armoury immediately. Armour plates are stored as spares with their condition until fitted. Early withdrawal keeps collected items and pays no mission coins.
 
 Small gold dots on the radar mark neutral mechanical animals along roads. Lock with **Q** and fire with **F**. Hunting one leaves the faction choice open. The first three become autonomous drones for that mission, including duplicates. Offensive drones wait for you to choose an enemy. They follow you across regions and leave when the mission ends.
 

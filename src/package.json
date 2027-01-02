@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "test": "node --test --test-concurrency=2 validate-arm-arsenal.mjs validate-awakening.mjs validate-combat.mjs validate-commons.mjs validate-dash.mjs validate-deployment.mjs validate-feedback.mjs validate-graphics.mjs validate-hangar.mjs validate-head-arsenal.mjs validate-landscape.mjs validate-lock.mjs validate-mission.mjs validate-movement.mjs validate-posts.mjs validate-range.mjs validate-roster.mjs validate-shoulder-foreleg.mjs validate-side-arsenal.mjs validate-valley.mjs validate-workshop.mjs validate-world.mjs validate.mjs test-flow.mjs validate-entry.mjs validate-core.mjs validate-core-cache.mjs validate-hunt.mjs validate-reset.mjs validate-cloud.mjs validate-operation.mjs validate-strategy.mjs validate-channel.mjs validate-hq.mjs validate-v11.mjs validate-v12.mjs",
+    "test": "node --test --test-concurrency=2 validate-arm-arsenal.mjs validate-awakening.mjs validate-combat.mjs validate-commons.mjs validate-dash.mjs validate-deployment.mjs validate-feedback.mjs validate-graphics.mjs validate-hangar.mjs validate-head-arsenal.mjs validate-landscape.mjs validate-lock.mjs validate-mission.mjs validate-movement.mjs validate-posts.mjs validate-range.mjs validate-roster.mjs validate-shoulder-foreleg.mjs validate-side-arsenal.mjs validate-valley.mjs validate-workshop.mjs validate-world.mjs validate.mjs test-flow.mjs validate-entry.mjs validate-core.mjs validate-core-cache.mjs validate-hunt.mjs validate-reset.mjs validate-cloud.mjs validate-operation.mjs validate-strategy.mjs validate-channel.mjs validate-hq.mjs validate-v11.mjs validate-v12.mjs validate-v121.mjs",
     "build": "node build.cjs",
     "build:offline": "node build.cjs --offline"
   },

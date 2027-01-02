@@ -63,7 +63,21 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  const paint=()=>new T.MeshBasicMaterial({color:0xffb343,transparent:true,opacity:.85,depthWrite:false})
  const ring=new T.RingGeometry(.82,1,32).rotateX(-Math.PI*.5),column=new T.CylinderGeometry(.026,.05,2.4,6)
  const crate=new T.BoxGeometry(.89,.52,.55),shell=new T.MeshStandardMaterial({color:0x687880})
- const gold=paint()
+ const gold=paint(),cyan=paint()
+ cyan.color.set(0x52f4ff)
+ const plateFinish=new T.MeshStandardMaterial({color:0xb4d6e3,metalness:.46,roughness:.35,emissive:0x12333d})
+ // Reuse the actual Steel plate. Centre it around its own pivot for the loot turntable.
+ function loosePlate(id){
+  const index=Number(id.slice(6)),part=player.plates?.[index]
+  if(!part)return new T.Mesh(crate,plateFinish)
+  const piece=new T.Group(),mesh=new T.Mesh(part.geometry,plateFinish)
+  const bounds=mesh.geometry.boundingBox
+  mesh.position.copy(bounds.getCenter(new V())).negate()
+  piece.add(mesh)
+  const size=bounds.getSize(new V())
+  piece.scale.setScalar(1.08/Math.max(size.x,size.y,size.z,.1))
+  return piece
+ }
  function equip(obj,rig){
   obj.rig=rig;obj.protection=rig.gear.protection||0;setMounts(obj,rig.gear)
   if(strategic){
@@ -116,14 +130,18 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const label=drop?drop.label:weapon?profiles[w].name:{ammo:'Ammo pack',parts:'Servo assembly',armour:'Armour plate'}[kind]
   const id=drop?drop.id:weapon?w:kind,condition=drop?drop.condition:kind==='ammo'?100:Math.round(29+random()*57)
   const root=new T.Group()
-  const piece=weapon?item(w):new T.Mesh(crate,shell)
-  piece.rotation.y=.95;piece.scale.setScalar(weapon?1.6:1)
+  const armour=kind==='armour',colour=armour?cyan:gold
+  const piece=weapon?item(w):armour?loosePlate(id):new T.Mesh(crate,shell)
+  piece.rotation.y=.95
+  if(weapon)piece.scale.setScalar(1.6)
   root.add(piece)
-  const halo=new T.Mesh(ring,gold),beam=new T.Mesh(column,gold)
+  const halo=new T.Mesh(ring,colour),beam=new T.Mesh(column,colour)
   halo.position.y=.065;beam.position.y=1.2
   root.add(halo,beam);root.position.copy(p);scene.add(root)
   if(loot.length>=70)erase(0)
-  loot.push({drop,id,condition,label,kind,position:p,root,piece,until:time+100})
+  const pickup={drop,id,condition,label,kind,position:p,root,piece,until:time+100}
+  loot.push(pickup)
+  return pickup
  }
  function erase(i){
   const [v]=loot.splice(i,1);scene.remove(v.root)
@@ -139,7 +157,10 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
  }
  function collect(){
   const t=closest(loot,me.position)
-  if(!t||dist(t.position,me.position)>5.2){notice('Move within 5 m of the gold beacon');return}
+  if(!t||dist(t.position,me.position)>5.2){notice('Move within 5 m of a salvage beacon');return}
+  recoverItem(t)
+ }
+ function recoverItem(t){
   const {id,kind,label,condition}=t
   if(t.hull){
    if(!recoverHull(t.hull)){notice('Save unavailable · Chassis left on ground');return}
@@ -147,8 +168,14 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   }
   if(kind==='ammo')for(const m of me.arms){m.ammo=m.cap;m.reloading=0}
   bag.unshift(t.drop||{id,kind,label,condition})
-  if(saveBag()===false){bag.shift();notice('Storage full · salvage left on ground');return}
-  sound('salvage');notice(label+' recovered  ·  '+condition+'%')
+  if(saveBag()===false){
+   bag.shift()
+   t.retryManually=true
+   notice('Save unavailable · salvage left on ground')
+   return
+  }
+  sound('salvage')
+  notice(kind==='armour'?'Armoury · '+label+' · '+details(t.drop||t):label+' recovered  ·  '+condition+'%')
   erase(loot.indexOf(t))
  }
  function fit(id){
@@ -195,11 +222,12 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    b.rig.model.visible=false;b.rig.cast.obj.visible=false
    if(b.guard){notice(b.guard.name+(!b.guard.slot&&b.status==='Destroyed'?' permanently destroyed':' disabled · Returned to HQ for repairs'));return}
    b.unit.hp=0
-   const outcome=spawnLoot(b),dropped=outcome!==false;sound('burst')
+   const outcome=spawnLoot(b);sound('burst')
    if(s.shooter===me||s.shooter?.guard||source==='drones')mission.credit(b.unit)
    chassis(b.unit,b.position,source==='pilot'&&s.shooter===me)
    if(outcome==='boss')return
-   notice('Frame'+b.side+' '+b.status.toLowerCase()+(dropped?'  ·  Salvage marked':''))
+   const note=outcome.kind==='armour'?' · Armour · '+outcome.label:outcome?'  ·  Salvage marked':''
+   notice('Frame'+b.side+' '+b.status.toLowerCase()+note)
   }else if(s.shooter===me)b.engaged=time+7
  }))
  function flush(){
@@ -490,6 +518,11 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   for(let i=visibleRounds.length-1;i>=0;i--)if(visibleRounds[i].ended)visibleRounds.splice(i,1)
   for(const b of troops)if(b.unit){
    b.unit.hp=b.hp;b.unit.x=b.position.x;b.unit.z=b.position.z
+  }
+  // Collect before crossing a border or settling a last-hit victory.
+  if(me.hp)for(let i=loot.length-1;i>=0;i--){
+   const t=loot[i]
+   if(t.kind==='armour'&&!t.retryManually&&dist(t.position,p)<=3)recoverItem(t)
   }
   const previous=mission.boss
   if(route&&dist(route.gate,p)<6&&(!route.site.objective||!route.left)){

@@ -3,6 +3,7 @@ import {saves,eraseOldPilots} from './save-keys.mjs'
 import {starter} from './hunt.mjs'
 import {core,corePanel} from './core.mjs'
 import {page} from './pages.mjs'
+import {waitForLandscape} from './orientation.mjs'
 import {enterBase,inSession} from './base.mjs'
 import {rigMotion,platePhase,onlineAt} from './awakening.mjs'
 import * as T from 'three'
@@ -356,7 +357,12 @@ function online(){
   catch(e){err(e.message);$('panel').inert=false}
  }).className='link'
 }
-function walk(returning){
+async function walk(returning){
+ if(baseRender||mode!=='hq')return
+ if(!await waitForLandscape(true)){
+  if(returning)history.replaceState(null,'','#hq')
+  return
+ }
  if(baseRender||mode!=='hq')return
  mode='base';cancelAnimationFrame(idleFrame)
  baseRender=enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,contact,pose,renderer,kit,account,reduced,start,returning,wall:west,baseShade,

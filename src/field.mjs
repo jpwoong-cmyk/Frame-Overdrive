@@ -1,3 +1,4 @@
+import {watchLandscape} from './orientation.mjs'
 import {clock,scan,arrows} from './operation.mjs'
 import {applyCopies} from './exchange.mjs'
 import {details} from './rolls.mjs'
@@ -163,7 +164,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   lock=sim.target;orbit.toggle()
  }
  function choose(i){if(squad.key(i))return;if(i<sim.me.selectors.length)sim.me.active=i}
- const active=()=>landed&&!mission.result&&!pause.open&&!visiting
+ const active=()=>landed&&!mission.result&&!pause.open&&!visiting&&!pausedForRotation()
  const input=rangeInput({active,cycle:sim.cycle,choose,toggleLock,escape:()=>{if(squad.cancel())return;if(look.enabled())look.release();else menu()},reset:()=>{reload=true}})
  const look=mouseLook(canvas,$('mouseAim'),input,active,(x,y)=>orbit.turn(x*1.38/h,y*1.38/h))
  canvas.addEventListener('wheel',e=>{if(active()){e.preventDefault();sim.cycle(Math.sign(e.deltaY))}},{passive:false})
@@ -205,7 +206,7 @@ export async function startField({canvas,renderer,load,rig,name}){
   $('wind').dispatchEvent(new Event('change'))
  }
  window.addEventListener('keydown',e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||pause.open)return
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||pause.open||pausedForRotation())return
   if(!lite&&(e.code==='KeyV'||(visiting&&e.code==='Escape'))){
    e.preventDefault();tour(!visiting);return
   }
@@ -270,10 +271,11 @@ export async function startField({canvas,renderer,load,rig,name}){
   atlas.show(landed?sim.me.position:null,sim.route);pause.scrollTop=0
   const list=$('bag');list.replaceChildren()
   $('countBag').textContent=' / '+bag.length
-  if(!bag.length)list.textContent='Walk within 5 m of a gold beacon and collect with G.'
+  if(!bag.length)list.textContent='Cyan armour plates collect automatically within 3 m. Use G or Take within 5 m for any drop.'
   for(const t of bag){
    const row=document.createElement('div')
-   row.textContent=t.label+' · '+details(t)+' · '+t.condition+'%'
+   if(t.kind==='armour')row.className='plateDrop'
+   row.textContent=(t.kind==='armour'?'Armour · ':'')+t.label+' · '+details(t)+' · '+t.condition+'%'
    if(!hunting(pilot)&&t.kind==='weapon'&&recoveryIds.includes(t.id)){
     const btn=document.createElement('button');btn.textContent=load.armR===t.id?'Fitted':load.armR===heavyGun?'Replace Colossus':'Fit right'
     btn.disabled=load.armR===t.id
@@ -302,7 +304,7 @@ export async function startField({canvas,renderer,load,rig,name}){
  $('tips').textContent=lite?'WASD  Move     Shift  Run     F  Auto-aim & fire     G  Collect     P  Map':
   'WASD  Move     Shift  Run     Space  Jump     Q  Lock     F  Fire     G  Collect     P  Map     V  Views'
  $('guide').innerHTML=(lite?'Overhead view · Move with WASD or the stick. Fire auto-targets the nearest eligible target.':'Click to aim and fire. Move the mouse, drag on touch or use IJKL to look around. Press M to release the mouse. Q tracks the nearest eligible target.')+
-  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. Press 1 for all or 2–5 for one companion. Then 1 follows, 2 rushes or focuses repair, 3 defends here and 4 acts autonomously. Esc cancels. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. Repair for 25 OD or add 5 OD for FrameX or FrameZ armour. White parts are intact, red parts are critical and black parts are offline. H returns to HQ. P opens the map.<br>Green markers identify posted companions. Blue marks FrameX and orange marks FrameZ. Patrols walk between regions and fight when they meet. Your first hit on a faction chooses your enemy. Hunt neutral roadside Wildforms for up to three mission-only drones. Duplicates occupy separate slots. Offensive drones engage only your enemy faction. Collect equipment with G to keep it at HQ, even on withdrawal. The cyan radar arrow shows your movement. Red chevrons count nearby enemies by direction. B marks the boss bearing. Boss loot goes straight into salvage.'
+  '<br>WASD or arrows to move. Hold Shift to run, double-tap a direction to dash. Space jumps. Hold F to fire, R reloads. Press 1 for all or 2–5 for one companion. Then 1 follows, 2 rushes or focuses repair, 3 defends here and 4 acts autonomously. Esc cancels. E cycles weapons, 0 links all mounts. Paired guns fire together. Boulder Fist blocks automatically and Technicians repair nearby friendly patrols. G collects. Repair for 25 OD or add 5 OD for FrameX or FrameZ armour. White parts are intact, red parts are critical and black parts are offline. H returns to HQ. P opens the map.<br>Green markers identify posted companions. Blue marks FrameX and orange marks FrameZ. Patrols walk between regions and fight when they meet. Your first hit on a faction chooses your enemy. Hunt neutral roadside Wildforms for up to three mission-only drones. Duplicates occupy separate slots. Offensive drones engage only your enemy faction. Cyan armour plates collect automatically within 3 m. G or Take collects any drop within 5 m. Fit plates in Armoury → Armour. Collected equipment stays with you on withdrawal. The cyan radar arrow shows your movement. Red chevrons count nearby enemies by direction. B marks the boss bearing. Boss loot goes straight into salvage.'
  const ip=new V()
  function move(dt){
   const pad=input.read(),p=sim.me.position
@@ -384,7 +386,7 @@ export async function startField({canvas,renderer,load,rig,name}){
    text('fieldSupport',list.join(' · '))
   }
   $('take').hidden=distLoot>5.2
-  if(distLoot<=5.2)text('take','G  /  Take '+near.label+(near.hull?'':'  ·  '+near.condition+'%'))
+  if(distLoot<=5.2)text('take',(isTouch.matches?'Take ':'G  /  Take ')+(near.kind==='armour'?'armour · ':'')+near.label+(near.hull?'':'  ·  '+near.condition+'%'))
   $('notice').hidden=now>noticeUntil
   if(Math.max(Math.abs(p.x),Math.abs(p.z))>EDGE-4&&now>noticeUntil)notice('Region boundary  /  Turn back')
   const cd=recovery(b)
@@ -447,15 +449,29 @@ export async function startField({canvas,renderer,load,rig,name}){
    if(dist(t.position,p)>106)continue
    const top=t.position.clone();top.y+=2.7;const a=project(top);if(!a)continue
    const [x,y]=a
-   ink.save();ink.translate(x,y-(lite?18:0));ink.rotate(Math.PI*.25);ink.fillStyle='#141b23';ink.fillRect(-6,-6,12,12);ink.fillStyle='#ffbe42';ink.fillRect(-4,-4,8,8);ink.restore()
-   if(t===near&&distLoot>5.2){
+   const plate=t.kind==='armour'
+   ink.save();ink.translate(x,y-(lite?18:0));ink.rotate(Math.PI*.25);ink.fillStyle='#141b23';ink.fillRect(-6,-6,12,12);ink.fillStyle=plate?'#57f5ff':'#ffbe42';ink.fillRect(-4,-4,8,8);ink.restore()
+   if(plate&&(t===near||dist(t.position,p)<30)){
+    const label='Armour · '+t.label+' · '+Math.ceil(dist(t.position,p))+' m'
+    const width=ink.measureText(label).width+12,top=y-30-(lite?18:0)
+    if(!placed.some(v=>Math.abs(x-v.x)<width&&Math.abs(top-v.y)<18)){
+     ink.fillStyle='#091b23ea';ink.fillRect(x-width/2,top,width,18)
+     ink.fillStyle='#72f7ff';ink.fillText(label,x,top+13)
+     placed.push({x,y:top})
+    }
+   }else if(t===near&&distLoot>5.2){
     ink.fillStyle='#141c21e8';ink.fillRect(x-24,y-28-(lite?18:0),48,16);ink.fillStyle='#ffca54'
     ink.fillText(Math.ceil(distLoot)+' m',x,y-16-(lite?18:0))
    }
   }
   if(!lite)nums.update(cam,dt,w,h)
  }
+ menu()
+ const pausedForRotation=watchLandscape(()=>{
+  held.clear();input.release();look.release();reload=false;pace.restart()
+ })
  function render(now){
+  if(pausedForRotation()){requestAnimationFrame(render);return}
   brain.tick(!document.hidden&&!pause.open&&!visiting&&pace.rate>=graphics.fps*.83&&!sim.target?.preAim&&!sim.me.preAim)
   if(squad.pending){input.release();held.clear();pace.restart();requestAnimationFrame(render);return}
   const dt=(!pause.open&&w&&h)?pace.tick(now,graphics):null
@@ -482,6 +498,5 @@ export async function startField({canvas,renderer,load,rig,name}){
   }
   requestAnimationFrame(render)
  }
- menu()
  requestAnimationFrame(render)
 }

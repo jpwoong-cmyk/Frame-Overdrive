@@ -17,6 +17,7 @@ import {colours} from './equipment.mjs'
 const V=T.Vector3,$=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
 import {factions} from './roster.mjs'
+import {watchLandscape} from './orientation.mjs'
 export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,size}){
  const canvas=renderer.domElement,main=document.querySelector('main')
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.09,100)
@@ -161,9 +162,10 @@ export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,s
  }
  const look=mouseLook(canvas,$('mouseAim'),input,()=>opened&&!results.open,turn)
  canvas.addEventListener('wheel',e=>{if(opened&&e.deltaY)cycle(Math.sign(e.deltaY))},{passive:true})
+ const pausedForRotation=watchLandscape(()=>{last=0;look.release();input.release()})
  const bounds=new T.Box3(new V(-31.9,0,-31.9),new V(31.9,22,31.9))
  function render(now,w,h){
-  if(results.open)return
+  if(results.open||pausedForRotation())return
   const dt=last?clamp((now-last)/1000,1e-6,.1):1/60
   last=now
   if(finishAt){

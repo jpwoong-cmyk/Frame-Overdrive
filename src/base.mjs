@@ -17,6 +17,7 @@ import {floor,platform,liftAt,zones as stations} from './layout.mjs'
 import {spot} from './navigation.mjs'
 import {createCrew,profiles} from './crew.mjs'
 import {residents} from './residents.mjs'
+import {watchLandscape} from './orientation.mjs'
 import {crewDesk,status} from './desk.mjs'
 import {stride,cycleLength,dissolve} from './transfer.mjs'
 const {lerp,clamp,smoothstep:step}=T.MathUtils,V=T.Vector3
@@ -293,6 +294,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  }
  function tick(now){
   if(stopped)return
+  if(pausedForRotation()){raf=requestAnimationFrame(tick);return}
   const dt=last?clamp((now-last)/1000,0,.12):0
   if(last&&dt<.023){raf=requestAnimationFrame(tick);return}
   last=now
@@ -368,6 +370,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  on(joystick,'pointermove',drag)
  function release(){pointer=null;stick.set(0,0);joystick.firstChild.style.transform=''}
  on(joystick,'lostpointercapture',release)
+ const pausedForRotation=watchLandscape(()=>{last=0;keys.clear();release()},events.signal)
  on(window,'blur',()=>{keys.clear();release()})
  on(document,'visibilitychange',()=>{last=0;keys.clear();release()})
  on(canvas,'pointerdown',e=>{

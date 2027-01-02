@@ -1,7 +1,7 @@
 const fs=require('node:fs'),read=f=>fs.readFileSync(f,'utf8')
 const result=require('esbuild').buildSync({entryPoints:['main.js'],bundle:true,minify:true,legalComments:'inline',write:false,format:'iife'})
 const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
-const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')+'\n'+read('field.css')+'\n'+read('mission.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->'
+const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('arena.css')+'\n'+read('field.css')+'\n'+read('mission.css')+'\n'+read('orientation.css')).replace('/*SCRIPT*/',()=>script)+'\n<!--\n'+read('THREE-LICENSE.txt')+'\n-->'
 if(process.argv.includes('--offline')){
  const offline=html
  const assets={}
