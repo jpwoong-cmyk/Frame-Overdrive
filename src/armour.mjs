@@ -1,7 +1,8 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {saveKey,readPaint,colour,isHex,paints} from './roster.mjs'
 
-export function companionKit(pilot,id,profile,storage=localStorage){
+export function companionKit(pilot,id,profile,storage=gameStorage()){
  const key=saves.colours(pilot)+'.'+id
  const original=Array.from({length:13},(_,i)=>[2,3,4,8,9,12,13].includes(i+1)?profile.trim:profile.color)
  let slots
@@ -10,7 +11,7 @@ export function companionKit(pilot,id,profile,storage=localStorage){
  return {slots:valid?slots:original.slice(),original,save(next){storage.setItem(key,JSON.stringify(next))}}
 }
 
-export function playerKit(slots,storage=localStorage){
+export function playerKit(slots,storage=gameStorage()){
  let last=readPaint({localStorage:storage}).last
  return {slots,original:Array(13).fill(1),save(next){
   const remembered=next.map((v,i)=>v||last[i])

@@ -1,3 +1,4 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {Group} from 'three'
 import {fitOpponent,readGear,rememberGear,catalogue} from './equipment.mjs'
@@ -15,7 +16,7 @@ export function changeGear(load,zone,id,side=''){
  }
  return next
 }
-export function loadout(pilot,id=null,storage=localStorage){
+export function loadout(pilot,id=null,storage=gameStorage()){
  const key=saves.fittings(pilot)+'.'+id
  let load={}
  if(id===null)load=readGear()

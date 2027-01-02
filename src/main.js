@@ -1,3 +1,4 @@
+import {gameStorage,restore} from './cloud.mjs'
 import {returnToHangar} from './pages.mjs'
 import {colour,mountKit,readPaint,factions,infantrySlots,infantryStart,modelIndex} from './roster.mjs'
 import {createArena} from './arena.mjs'
@@ -12,7 +13,7 @@ import * as T from 'three'
 import setMeta from './set-meta.json'
 import {names,rest,ranges,solve} from './kinematics.mjs'
 const $=id=>document.getElementById(id),canvas=$('view')
-const {outfit}=readPaint(window)
+let outfit
 const transforms=names.map(()=>new T.Matrix4()),body=new T.Group(),pieces=[],library=[],shadows=[]
 const params=new URLSearchParams(globalThis.FRAME_PLAYTEST?(location.hash==='#practice'?'test=1':'mode=valley'):location.search)
 const practice=params.has('test')&&params.get('mode')!=='valley'
@@ -221,7 +222,9 @@ function combatPose(bones,parts,pads,equipment){
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 async function boot(){
  if(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST)eraseOldPilots()
- const pilot=activePilot()
+ await restore()
+ outfit=readPaint({localStorage:gameStorage()}).outfit
+ const pilot=activePilot(gameStorage())
  // Old World and practice bookmarks must pass through the new HQ login.
  if(!pilot&&(!window.FRAME_ASSETS||globalThis.FRAME_PLAYTEST))return returnToHangar()
  if(!practice&&params.get('mode')!=='valley'&&!window.FRAME_ASSETS)return returnToHangar()

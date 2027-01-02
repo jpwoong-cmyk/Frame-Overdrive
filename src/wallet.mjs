@@ -1,11 +1,12 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 const key=saves.wallet
-export function balance(id,storage=localStorage){
+export function balance(id,storage=gameStorage()){
  const n=Number(storage.getItem(key(id)))
  return Number.isSafeInteger(n)&&n>=0?n:0
 }
 // Each visit owns one settlement, even if the results panel is opened again.
-export function payout(id,storage=localStorage){
+export function payout(id,storage=gameStorage()){
  let paid=false
  return result=>{
   if(!paid&&result?.status==='victory'){

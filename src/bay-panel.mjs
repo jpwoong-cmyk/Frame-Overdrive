@@ -1,3 +1,4 @@
+import {cloudMode} from './cloud.mjs'
 import {stock,fits} from './hunt.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
@@ -172,7 +173,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    paintEditor(colours,target.slots,null,{prefix:'bay-',allowBare:true,original:target.original,
     commit(next){
      try{target.save(next);msg.textContent='Armour paint saved.'}
-     catch{msg.textContent='Unable to save paint on this device.'}
+     catch{msg.textContent='Unable to save paint.'}
     }})
   }
   const selectZone=document.createElement('select');selectZone.setAttribute('aria-label','Weapon mount')
@@ -215,7 +216,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   function refresh(){
    for(const b of rows.querySelectorAll('button'))b.sync()
    summary.textContent=describe(gear.value)
-   msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   Saved on this device'
+   msg.textContent=Object.keys(gear.value).length+' / 8 mounts used   ·   '+(cloudMode()?'Cloud autosave':'Saved on this device')
   }
   selectZone.onchange=()=>{zone=selectZone.value;draw()}
   draw();tab(false)

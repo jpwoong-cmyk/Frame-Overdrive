@@ -1,3 +1,4 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {MathUtils} from 'three'
 import {locations} from './world.mjs'
@@ -15,14 +16,14 @@ export const profiles=[
 ]
 export const verbs={dance:'Dancing',slack:'Lounging',read:'Reading',study:'Studying',inspect:'Inspecting gear',watch:'Looking around',repair:'Under repair',train:'Practising',fit:'Fitting weapons'}
 export const crewKey=saves.crew
-export function readCrew(pilot,storage=localStorage){
+export function readCrew(pilot,storage=gameStorage()){
  const key=crewKey(pilot)
  const data=JSON.parse(storage.getItem(key)||'[]')
  if(!Array.isArray(data)||data.some((a,i)=>!Number.isInteger(a.id)||!profiles[a.id]||data.findIndex(b=>a.id===b.id)!==i||!Number.isFinite(a.condition)))throw Error('Roster unreadable')
  return data.map(a=>({id:a.id,condition:clamp(a.condition,1,100),post:locations.some(s=>s.name===a.post)?a.post:null}))
 }
 const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-export function createCrew(pilot,storage=localStorage,random=Math.random,brain=null){
+export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=null){
  const memoryKey=saves.needs(pilot)
  let memory={};try{memory=JSON.parse(storage.getItem(memoryKey)||'{}')||{}}catch{}
  let sinceSave=0

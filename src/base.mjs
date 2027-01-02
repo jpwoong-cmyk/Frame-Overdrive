@@ -1,3 +1,4 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 import {hunting} from './hunt.mjs'
 import {armed} from './field-loadout.mjs'
@@ -43,7 +44,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const hall=buildHangar({scene,grain,tex,shadow})
  const {root,gate,nearWall}=hall
  const brain=core();brain.resume()
- const crew=createCrew(account.id,localStorage,Math.random,brain)
+ const crew=createCrew(account.id,gameStorage(),Math.random,brain)
  const renderCrew=residents(root,body,shadow)
  function crewCount(){
   hall.crewCount(crew.actors.length);$('roster').textContent='Crew  '+crew.actors.length+'/4'

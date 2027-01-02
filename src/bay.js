@@ -1,3 +1,4 @@
+import {cloudMode,hosted,gameStorage,connect,disconnect,chooseMode,request,restore} from './cloud.mjs'
 import {saves,eraseOldPilots} from './save-keys.mjs'
 import {starter} from './hunt.mjs'
 import {core,corePanel} from './core.mjs'
@@ -15,6 +16,8 @@ const library=[],names=Object.keys(skeleton.p),ranges=skeleton.groups
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
 async function init(){
  const resetPilot=eraseOldPilots()
+ const cloud=cloudMode()
+ const returning=await restore()
  // Load model data during the intro. Wait for playback to finish before starting WebGL.
  await Promise.all([ensureSet(1),window.jDeaMouseBoot])
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(41,1,.04,40)
@@ -137,13 +140,13 @@ for(let y of [1.565,3.06])box(-2,y,.66,1.85,.04,.11,lamp)
 print('FRAME',-2,2.5,.25,1.42,.39,'#afbfc3')
 print('CHASSIS   /   01',-2,2.17,.25,1.18,.13,'#ffa658')
 const glow=new T.PointLight(0x98ebff,0,2.2);glow.position.set(-2,1.68,1.09);scene.add(glow)
-const storage=localStorage,slot=saves.pilot,reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const storage=gameStorage(),slot=saves.pilot,reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let account=JSON.parse(storage.getItem(slot)||'null'),mode='',view=0,start=0,busy=false,turn=-.18
 // Registration starts from Steel, independent of previous development saves.
-const previous=readPaint(window)
+const previous=readPaint({localStorage:storage})
 const original=previous.outfit.map((v,i)=>v||previous.last[i]||1)
 const draft=original.slice()
-const saved=()=>readPaint(window).outfit
+const saved=()=>readPaint({localStorage:storage}).outfit
 let kit=saved(),baseRender=null
 function render(){
  if(baseRender)return baseRender()
@@ -224,13 +227,19 @@ async function digest(s,salt){
  return Array.from(new Uint8Array(b)).join('-')
 }
 const err=s=>$('error').textContent=s
+$('pilotMode').textContent=cloud?'HQ 05  /  Cloud pilot':'HQ 05  /  Local pilot'
+$('switchPilot').textContent=cloud?'Use local pilot':'Use cloud pilot'
+$('switchPilot').onclick=chooseMode
+$('pin').minLength=cloud?12:4
 function panel(m,title){
  document.body.classList.toggle("painting",m==="paint");mode=m;err('');$('title').hidden=!title;$('title').textContent=title||'';$('brand').hidden=!!title
  $('access').hidden=!['login','register','reset'].includes(m);$('detail').replaceChildren()
  $('reset').hidden=m!=='reset';$('key').required=m==='reset';$('recover').hidden=m!=='login'
  $('pinLabel').textContent=m==='reset'?'New Frame Code':'Frame Code';$('pin').autocomplete=m==='login'?'current-password':'new-password'
  $('alternate').textContent=m==='login'?'Register':'Back'
- if(m==='login'&&!account&&resetPilot){
+ $('switchPilot').hidden=!hosted||m!=='login'
+ if(m==='login'&&cloud&&!account)err('Cloud pilots start fresh. Use local pilot for your device save.')
+ if(m==='login'&&!cloud&&!account&&resetPilot){
   err('Development reset. Register again to start fresh. You can reuse your Frame ID.')
  }
  $('submit').textContent=m==='register'?'Paint   ↓':m==='reset'?'Reset code':'Activate'
@@ -251,10 +260,10 @@ async function login(){
 async function register(){
  if(account)return err('This garage already has a pilot. Activate it or recover its code.')
  route(true);await anim(1.36,0,2450);panel('register','Register Frame')
- $('pin').value='';err('Choose a local code of at least 4 characters.')
+ $('pin').value='';err(cloud?'Choose a unique Frame Code of 12–80 characters.':'Choose a local code of at least 4 characters.')
 }
 $('alternate').onclick=()=>mode==='login'?register():login()
-$('recover').onclick=()=>{if(!account)return err('No Frame registered in this browser.');panel('reset','Recover Frame Code');$('pin').value=''}
+$('recover').onclick=()=>{if(!account&&!cloud)return err('No Frame registered in this browser.');panel('reset','Recover Frame Code');$('pin').value='';if(cloud)err('Enter your cloud recovery key and a new code of at least 12 characters.')}
 function button(parent,text,fn,primary=false){
  const b=document.createElement('button');b.textContent=text;b.onclick=fn;if(primary)b.className='primary';parent.append(b);return b
 }
@@ -283,6 +292,15 @@ async function create(){
  if(busy||account)return
  $('panel').inert=true
  try{
+  if(cloud){
+   err('Registering cloud pilot…')
+   const result=await request('register',{id:$('pilot').value.trim(),code:$('pin').value,paint:draft.slice()})
+   connect(result);account={id:result.id};kit=saved()
+   $('pin').value='';panel('key','Recovery key')
+   info('Save this key now. You need it to reset your cloud Frame Code on any device.')
+   info(result.key,'code');button(info('','nav'),'Enter HQ',activate,true)
+   return
+  }
   const key=words(9).toUpperCase(),salt=words(16)
   const record={id:$('pilot').value.trim(),salt,verify:await digest($('pin').value,salt),recover:await digest(key,salt+'R')}
   if(storage.getItem(slot))throw Error()
@@ -293,7 +311,7 @@ async function create(){
   $('pin').value='';panel('key','Recovery key')
   info('Keep this key to reset your Frame Code in this browser. It appears only once.')
   info(key,'code');button(info('','nav'),'Enter HQ',activate,true)
- }catch{err('Could not register. Check browser storage or reload.')}
+ }catch(e){err(cloud?e.message:'Could not register. Check browser storage or reload.')}
  finally{$('panel').inert=false}
 }
 async function activate(){
@@ -307,10 +325,15 @@ async function activate(){
 function online(){
  panel('hq','Welcome, '+account.id)
  syncIdle()
- info('FRAME   /   Systems online')
+ info(cloud?'FRAME   /   Cloud pilot · Autosave on':'FRAME   /   Systems online')
  button(info('','nav'),'Open garage',()=>walk(false),true)
  button($('detail'),'Core settings',corePanel).className='link'
- button($('detail'),'Power down',login).className='link'
+ button($('detail'),'Power down',async()=>{
+  if(!cloud)return login()
+  $('panel').inert=true
+  try{await disconnect();location.replace(page('login.html'))}
+  catch(e){err(e.message);$('panel').inert=false}
+ }).className='link'
 }
 function walk(returning){
  if(baseRender||mode!=='hq')return
@@ -321,6 +344,7 @@ function walk(returning){
   }}})
 }
 window.addEventListener('pageshow',e=>{
+ if(e.persisted&&cloud){location.reload();return}
  if(e.persisted&&baseRender){kit.splice(0,13,...saved());resize()}
 })
 $('access').onsubmit=async e=>{
@@ -329,9 +353,23 @@ $('access').onsubmit=async e=>{
  const id=$('pilot').value.trim(),pin=$('pin').value
  if(!id)return err('Enter a Frame ID.')
  if(mode==='register'){await anim(2.2,0,1150);paintsPanel();return}
- if(!account)return err('No pilot on this device yet. Select Register.')
+ if(!cloud&&!account)return err('No pilot on this device yet. Select Register.')
  $('panel').inert=true
  try{
+  if(cloud){
+   if(mode==='reset'){
+    err('Verifying recovery key…')
+    const result=await request('recover',{id,code:pin,key:$('key').value.trim()})
+    $('key').value='';$('pin').value=''
+    panel('key','New recovery key')
+    info('Your Frame Code was reset. Save this replacement key. The previous key has expired.')
+    info(result.key,'code');button(info('','nav'),'Back to login',login,true);return
+   }
+   err('Loading cloud pilot…')
+   const result=await request('login',{id,code:pin})
+   connect(result);account={id:result.id};$('pilot').value=result.id
+   await activate();return
+  }
   if(id!==account.id)return err('Check your Frame ID.')
   if(mode==='reset'){
    if(await digest($('key').value.trim().toUpperCase(),account.salt+'R')!==account.recover)return err('Check your recovery key.')
@@ -339,14 +377,21 @@ $('access').onsubmit=async e=>{
   }
   if(await digest(pin,account.salt)!==account.verify)return err('Check your Frame Code.')
   await activate()
- }catch{err('Use a secure browser context with local storage enabled.')}
+ }catch(e){err(cloud?e.message:'Use a secure browser context with local storage enabled.')}
  finally{$('panel').inert=false}
 }
 resize()
 $('pilot').value=account?.id||''
 if(inSession(account)){start=7;render();online();walk(true)}
+else if(returning&&account){start=7;render();online();core().resume()}
 else if(!account&&(location.hash==='#register'||(location.pathname.endsWith('registerframe.html')&&!location.hash)))await register()
-else panel('login')
+else {
+ panel('login')
+ if(cloud&&sessionStorage.getItem('frame.cloud.interrupted')){
+  err('The last session ended before sync finished. Activate to load the last cloud save.')
+  sessionStorage.removeItem('frame.cloud.interrupted')
+ }
+}
 }
 init().catch(e=>{
  console.error(e)

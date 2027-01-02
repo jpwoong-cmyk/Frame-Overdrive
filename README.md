@@ -1,6 +1,16 @@
-# Frame Overdrive v0.8.1 · Wildforms
+# Frame Overdrive v0.9 · Cloud pilots
 
-This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
+[Play Frame Overdrive](https://jpwoong-cmyk.github.io/Frame-Overdrive/). The hosted game opens in **Cloud pilot** mode. Select **Register**, choose a Frame ID and a unique 12–80 character Frame Code, then save the recovery key somewhere safe. **Recover Frame Code** issues a replacement key and invalidates the old one. No email is collected.
+
+Cloud pilots start fresh. To play a v0.8.1 local save in its original browser, select **Use local pilot** on the login screen. Use **Power down** first if signed in. Switching modes does not migrate or merge saves. Downloaded Cores, Core selection and graphics preferences stay on each device.
+
+Cloud autosave covers armour colours, equipment, collected salvage, OD, companions, condition and deployments. Active battles and temporary drones end with the mission. If you see **Unsynced**, reconnect and retry before closing the tab. Power down before switching devices. A session lasts 12 hours. Activating on another device ends the previous session and loads the latest successful save.
+
+## Cloud backend
+
+The dedicated Supabase Edge Function `frameoverdrive` accepts the game's own credentials and opaque session tokens. It uses the server-provided database connection with fixed, schema-qualified queries. Only `frameoverdrive.pilots` and `frameoverdrive.request_limits` are used. The schema is private and the game does not use shared Supabase Auth. Pilot records contain salted Frame Code verifiers and hashes of recovery keys and session tokens. Attempt counters use hashed identifiers.
+
+The setup SQL in `supabase/frameoverdrive.sql` has already been applied. From `src/`, run `node bundle-cloud.cjs` to emit the Edge Function bundle with shared save validation. The function uses its own authentication with gateway JWT checks disabled for this function only. Keep database credentials server-side. Save revisions prevent stale overwrites. Gameplay and rewards are still calculated by the single-player client.
 
 ## Wildforms and equipment
 
@@ -10,19 +20,17 @@ Patrols can drop Grade 01 weapons, chest equipment, foreleg sets and individual 
 
 Small gold dots on the radar mark neutral mechanical animals along roads. Lock with **Q** and fire with **F**. Hunting one leaves the faction choice open. The first three become autonomous drones for that mission, including duplicates. Offensive drones wait for you to choose an enemy. They follow you across regions and leave when the mission ends.
 
-## Development reset in v0.8.1
+## Local development reset in v0.8.1
 
-Everyone who registered before this reset must choose **Register** again on the updated site. You can reuse your Frame ID. Choose a new code and save the new recovery key. You start with zero OD, empty salvage and no previous deployments. Later visits use your new pilot and progress.
-
-The site stores pilots locally in each browser. The active save keys in `src/save-keys.mjs` use generation `v2`. Opening the updated game permanently removes old pilot records, recovery data and progress from that browser. The game makes no backup. Devices that never load the update keep their local data. Model files, Core preferences and graphics settings are shared across the reset. Do not clear site data. Close older tabs and reopen the normal site link to load the update.
+The earlier reset removed pre-v0.8.1 development pilots. Local saves created since that reset still use generation `v2` in `src/save-keys.mjs`. Keep the original browser data to retain these pilots and downloaded Cores.
 
 ## HQ 05
 
 Open the site root. The jDeaMouse intro plays before the login screen once per browser tab session. It respects reduced motion. Use **Skip intro** to proceed or open [Replay intro](./?boot=replay). Both video orientations are included locally.
 
-Choose **Register** on first use, enter a Frame ID and a unique local Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. The preview starts with Steel on all 13 plates.
+Choose **Register** on first use, enter a Frame ID and a unique Frame Code, and choose **Paint ↓**. Use full-frame paint or edit the 13 Steel plates individually. Drag to rotate and use **Undo** to reverse an edit. The preview starts with Steel on all 13 plates.
 
-Save the recovery key when it appears. **Recover Frame Code** works on the same browser with the original profile data. This is a single local pilot per browser storage area. Clearing browser data can remove the profile. The local code does not secure game files. Use HTTPS or localhost for browser cryptography.
+In **Local pilot** mode, **Recover Frame Code** requires the same browser and original profile data. There is one local pilot per browser storage area. Clearing browser data can remove the profile. The local code does not secure game files. Use HTTPS or localhost for browser cryptography.
 
 FRAME wakes, stands and inspects the plates as they attach. While in HQ, it shifts its weight, scans the bay and occasionally checks its wrists. Reduced motion skips assembly and idling. Steel is the default armour finish.
 
@@ -33,16 +41,16 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 - **Recruit** is a temporary terminal. Recruit up to four companions in total. They roam, rest, study or train according to their personalities.
 - **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
 - **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
-- Each Frame saves paint independently on this device. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
+- Each Frame saves paint independently for the active pilot. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.
 - **Repair** uses the reclining service bed. **Practice** opens the original simulator.
-- **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved locally.
+- **Deploy** posts individual companions to named locations. At the visited post they support your side after you hit a faction. Disabled companions return to HQ at 1% condition. Post assignments and condition are saved with the active pilot.
 - **World** starts your own mission. Companion deployment is independent.
 
 ## World missions
 
 Choose one of the nine regions on the map or in the list, then confirm the landing. Each mission begins with 100 FrameX and 100 FrameZ troops. The first faction you damage becomes the enemy. Destroy all of its troops while keeping your allies alive.
 
-Open the map with **P** or the radar to pause and travel. Choose the same region again to reach another patrol. The regional counts include moving road patrols. A jump preserves damage and casualties. A win awards one OD coin per surviving allied faction troop, excluding your pilot and companions. Your balance is stored locally per pilot. **Return to HQ** or **H** ends the mission and takes an active pilot to the shared hangar. Withdrawing, losing your Frame or losing your allies earns no OD. Reopening World starts fresh.
+Open the map with **P** or the radar to pause and travel. Choose the same region again to reach another patrol. The regional counts include moving road patrols. A jump preserves damage and casualties. A win awards one OD coin per surviving allied faction troop, excluding your pilot and companions. Your balance is stored per pilot. **Return to HQ** or **H** ends the mission and takes an active pilot to the shared hangar. Withdrawing, losing your Frame or losing your allies earns no OD. Reopening World starts fresh.
 
 The map covers a 100 × 100 km square including coastal water. Kestrel Valley retains its central 2 × 2 km road grid and seven named sites, including the original buildings, bridges and hangar. Each of eight outer regions contains four additional installations. Some wilderness and coastlines have long stretches without settlements. Procedural terrain and modular outposts reuse the existing scenery kit. This is a geography and combat playtest. Named story encounters, base building, ownership and online play are future work.
 
@@ -83,7 +91,7 @@ Serve the root over HTTP or build the single-file offline edition below. Use a W
 
 ## Kestrel Valley
 
-Open **World** from HQ or the garage. The garage and valley share player paint and equipment. Press **P** for the map and salvage. Reloading starts a new mission. Fitted parts and collected salvage persist where local storage is available.
+Open **World** from HQ or the garage. The garage and valley share player paint and equipment. Press **P** for the map and salvage. Reloading starts a new mission. Fitted parts and collected salvage persist with your pilot.
 
 - **WASD** or arrow keys move. Hold **Shift** to run, double-tap to dash and press **Space** to jump. Use the mouse or **IJKL** to look. **M** releases the mouse. **Q** tracks the nearest eligible target.
 - **F** or the primary mouse button fires. **R** reloads, **E** cycles mounts and **0** links all weapons. Number keys select individual mount groups. Paired head and temple emitters share a selector and each tracks its own heat and ammunition.

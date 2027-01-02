@@ -1,3 +1,4 @@
+import {gameStorage} from './cloud.mjs'
 import {saves} from './save-keys.mjs'
 // Frame Overdrive — original rigid equipment meshes. Local +Z points out of the emitter.
 import * as T from 'three'
@@ -300,7 +301,7 @@ export function physicalMounts(load){
 // Garage and field use the same catalogue, migration and paired-slot rules.
 export function readGear(){
  const saved=()=>{
-  try{return JSON.parse(localStorage.getItem(gearKey))||{}}catch{return {}}
+  try{return JSON.parse(gameStorage().getItem(gearKey))||{}}catch{return {}}
  }
  const savedLoad=saved()
  let load={}
@@ -315,7 +316,7 @@ export function readGear(){
  return load
 }
 export function rememberGear(load){
- try{localStorage.setItem(gearKey,JSON.stringify(load));return true}catch{return false}
+ try{gameStorage().setItem(gearKey,JSON.stringify(load));return true}catch{return false}
 }
 // Both combatants use the same sockets, with separate meshes and independent poses.
 export function fitOpponent(body,load,outfit,rest){
