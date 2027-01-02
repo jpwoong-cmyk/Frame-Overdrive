@@ -79,6 +79,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   return piece
  }
  function equip(obj,rig){
+  obj.plateFactors=rig.gear.plateFactors
   obj.rig=rig;obj.protection=rig.gear.protection||0;setMounts(obj,rig.gear)
   if(strategic){
    obj.parts=obj.guard?.parts||obj.unit?.parts||full().map(()=>obj.guard?.condition||100)

@@ -20,9 +20,14 @@ export function sync(b){
  b.hp=p[4]&&!disabled?Math.max(1,Math.round(condition(p)*(b.max||222)/100)):0
  return b.hp
 }
+// Save condition as a percentage. Reinforcement increases the HP behind it.
+function partCapacity(b,i){
+ const factor=b.plateFactors?.[i]??b.guard?.tuning?.plateFactors?.[i]??1
+ return (b.max||222)*size[i]*(b.guard?.stats?.durability||100)/100*factor
+}
 export function impactPart(b,i,amount){
  const p=b.parts??=full()
- const capacity=(b.max||222)*size[i]*(b.guard?.stats?.durability||100)/100
+ const capacity=partCapacity(b,i)
  const before=p[i]
  if(!before||!amount)return 0
  p[i]=Math.max(0,before-Math.ceil(100*amount/capacity))
@@ -34,7 +39,7 @@ export function restorePart(b,points){
  const p=b.parts
  if(!p[4])return 0
  const i=p[4]<100?4:p.indexOf(Math.min(...p))
- const cap=(b.max||222)*size[i]*(b.guard?.stats?.durability||100)/100
+ const cap=partCapacity(b,i)
  const used=Math.min(points,Math.ceil(cap*(100-p[i])/100))
  p[i]=Math.min(100,p[i]+100*used/cap)
  sync(b)

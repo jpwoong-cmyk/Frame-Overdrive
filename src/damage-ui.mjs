@@ -34,8 +34,8 @@ export function damageUI(destination='Hangar'){
   $('dealt').textContent=$('received').textContent=''
   health('own',state.hp);health('bot',bot.hp)
  }
- function hit(shot,incoming){
-  const amount=incoming?registerHit(bot,state,shot):registerHit(state,bot,shot)
+ function hit(shot,incoming,zone){
+  const amount=incoming?registerHit(bot,state,shot,zone):registerHit(state,bot,shot)
   if(!amount)return 0
   if(incoming){
    received=state.time+1

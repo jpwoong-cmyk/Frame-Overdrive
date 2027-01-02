@@ -31,7 +31,7 @@ const market=m=>object(m)&&(m.starterLevel===undefined||validLevel(m.starterLeve
  /^(pilot|[0-9]+)\.(arm[LR]|shoulder[LR]|cap|temple|core|shin|plate-([1-9]|1[0-3]))$/.test(k)&&
  (serial(v)||v==='starter'||typeof v==='string'&&/^legacy-\d+$/.test(v)))
 const bag=x=>Array.isArray(x)&&x.every(a=>object(a)&&['weapon','armour'].includes(a.kind)&&typeof a.id==='string'&&/^[a-z0-9-]{1,40}$/.test(a.id)&&typeof a.label==='string'&&a.label.length<=64&&condition(a.condition)&&
- (a.level===undefined||a.kind==='weapon'&&validLevel(a.level))&&
+ (a.level===undefined||validLevel(a.level)&&(a.kind==='weapon'||serial(a.serial)&&/^plate-([1-9]|1[0-3])$/.test(a.id)))&&
  (a.serial===undefined?a.tier===undefined:serial(a.serial)&&[0,1,2].includes(a.tier)))&&
  new Set(x.filter(t=>t.serial).map(t=>t.serial)).size===x.filter(t=>t.serial).length
 

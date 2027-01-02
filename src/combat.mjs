@@ -24,6 +24,8 @@ export function registerHit(attacker,victim,shot,zone){
  let raw=Math.round(damage[shot.id]*(shot.spec?.power||1))
  if(victim.protection)raw=Math.max(1,raw-Math.min(Math.floor(raw*.35),victim.protection))
  const blocked=absorbBoulder(victim,raw);raw-=blocked
+ // Practice has one HP pool, so apply the struck plate's resistance directly.
+ if(!victim.parts&&raw&&victim.plateFactors?.[zone?.part])raw=Math.max(1,Math.round(raw/victim.plateFactors[zone.part]))
  victim.lastBlocked=blocked
  const amount=victim.parts?impactPart(victim,zone?.part??4,raw):Math.min(victim.hp,raw)
  if(!victim.parts)victim.hp-=amount
@@ -54,7 +56,7 @@ export function hitZones(state,model){
   sphere(p['Shin'+side],.36)
   sphere(p['Foot'+side],.35)
  }
- if(state.parts){
+ if(state.parts||state.plateFactors){
   const h=p.Head
   boxes[0].radius=.57*model.scale.x
   for(const s of [1,-1])sphere(h.clone().add(new V(s*.68,.43,0)),.27)

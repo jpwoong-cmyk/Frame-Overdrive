@@ -43,8 +43,8 @@ export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,s
  const marker=new T.Mesh(new T.RingGeometry(1.0,1.08,48),new T.MeshBasicMaterial({color:0x59eab7,side:T.DoubleSide,transparent:true,opacity:.75}));marker.rotation.x=-Math.PI/2;scene.add(marker);marker.visible=false
  function clearLinks(){for(const link of links.values())link.visible=false;marker.visible=false}
  const numbers=floatingDamage($('damageCloud'))
- const incoming=effects(scene,(_,shot)=>{
-  numbers.add(state.boxes[0],ui.hit(shot,true),true)
+ const incoming=effects(scene,(zone,shot)=>{
+  numbers.add(state.boxes[0],ui.hit(shot,true,zone),true)
  })
  const fx=effects(scene,(target,shot)=>{
   if(duel){
@@ -78,7 +78,7 @@ export function createArena({body,renderer,shelf,posePlayer,buildOpponent,draw,s
  }
  lockButton.onclick=toggleLock
  function reset(){
-  state=fighter(0,11);state.mobility=shelf.effects().mobility||1;state.protection=shelf.protection||0
+  state=fighter(0,11);state.mobility=shelf.effects().mobility||1;state.protection=shelf.protection||0;state.plateFactors=shelf.plateFactors
   duel=['duel','still'].includes(practice.value)
   stage.showTargets(practice.value==='targets')
   enemy.model.visible=duel

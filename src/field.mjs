@@ -1,6 +1,6 @@
 import {watchLandscape} from './orientation.mjs'
 import {clock,scan,arrows} from './operation.mjs'
-import {applyCopies} from './exchange.mjs'
+import {applyCopies,tuning} from './exchange.mjs'
 import {details} from './rolls.mjs'
 import {ensureSet} from './model-library.mjs'
 import {factions,zBoss} from './roster.mjs'
@@ -96,12 +96,14 @@ export async function startField({canvas,renderer,load,rig,name}){
  const sound=speaker()
  applyCopies(player.gear,pilot)
  const posts=readPosts(pilot,gameStorage(),true)
+ // A distant post can take hits before its 3D rig is needed.
+ for(const post of posts)post.tuning=tuning(pilot,post.id)
  const brain=core();brain.resume()
  const sim=sortie({scene,player,npc,notice,sound,posts,brain,strategic:true,operations:true,
   createGuard:post=>{
    post.kit.shell=shellFor(post)
    wear(post.kit,readPlates(pilot,post.id))
-   const r=rig(post.kit,post.gear);applyCopies(r.gear,pilot,post.id);return r
+   const r=rig(post.kit,post.gear);applyCopies(r.gear,pilot,post.id,post.tuning);return r
   },
   prepareBoss(unit){
    if(!lite&&unit.side==='X')ensureSet(factions.X.story[unit.skin].set).catch(()=>{})

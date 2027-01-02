@@ -3,8 +3,8 @@ import {market,marketKey,copies,assignments,dealers,showShop} from './exchange.m
 import {balance} from './wallet.mjs'
 import {details} from './rolls.mjs'
 import {level,risks,effect} from './upgrades.mjs'
-import {cloudMode,gameStorage,upgradeWeapon} from './cloud.mjs'
-import {stock,fits,legacyStock,stash} from './hunt.mjs'
+import {cloudMode,gameStorage,upgradeItem} from './cloud.mjs'
+import {stock,fits,legacyStock,stash,armourParts} from './hunt.mjs'
 import {wear,repaint,fittedPlates,loadPlates,donorFinish} from './plate-style.mjs'
 import {paintEditor} from './paint.mjs'
 import {locations,districts} from './world.mjs'
@@ -203,8 +203,12 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   const tabs=document.createElement('div');tabs.className='fitTabs';list.append(tabs)
   const weapons=document.createElement('div'),colours=document.createElement('div')
   const weaponsTab=button(tabs,'Weapons',()=>tab(false))
-  const plateCount=salvage().filter(t=>t.kind==='armour'&&t.serial).length
-  const paintTab=button(tabs,plateCount?'Armour · '+plateCount:'Armour',()=>tab(true))
+  const paintTab=button(tabs,'Armour',()=>tab(true))
+  function plateCount(){
+   const count=salvage().filter(t=>t.kind==='armour'&&t.serial).length
+   paintTab.textContent=count?'Armour · '+count:'Armour'
+  }
+  plateCount()
   list.append(weapons);list.append(colours)
   colours.className='bayPaint'
   const summary=line(weapons,'')
@@ -228,8 +232,15 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
     const rows=line(spares,'','div')
     for(const t of parts){
      const row=line(rows,'','div');row.className='fitRow'
-     const title=line(row,t.label,'div')
-     line(title,details(t)+' · '+t.condition+'%','small')
+     const title=line(row,t.label+' +'+level(t),'div')
+     line(title,refName(t)+' · '+details(t)+' · '+t.condition+'% condition','small')
+     if(level(t))line(title,'+'+level(t)*5+'% part durability','small')
+     let improve
+     if(level(t)===10)line(title,'Maximum upgrade','small')
+     else if(inventory){
+      improve=button(title,'Upgrade',()=>upgrade(t,t.label,parts),'upgrade')
+      improve.ariaLabel='Upgrade '+t.label+' +'+level(t)+' '+refName(t)
+     }
      const slot=owner()+'.'+t.id
      const fitPlate=button(row,'',async()=>{
       const unit=actor
@@ -258,13 +269,14 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
       const on=slots[slot]===t.ref,used=Object.values(slots).includes(t.ref)
       fitPlate.textContent=on?'Remove':used?'In use':'Equip'
       fitPlate.disabled=used&&!on
+      if(improve)improve.disabled=used&&!on
      }
     }
     function syncPlates(){
      const {slots}=bindings()
      const equipped=parts.filter(t=>slots[owner()+'.'+t.id]===t.ref).length
      heading.textContent='Armour plates · '+parts.length+' owned · '+equipped+'/13 fitted'
-     for(const b of spares.querySelectorAll('button'))b.update(slots)
+     for(const b of spares.querySelectorAll('button:not(.upgrade)'))b.update(slots)
     }
     syncPlates()
    }
@@ -299,30 +311,36 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   const rows=document.createElement('div');weapons.append(rows)
   const refName=t=>t.ref==='starter'?'Starter':t.serial?.startsWith('shop-')?'Shop '+t.serial.split('-').slice(1,3).join('/') :t.serial?'#'+t.serial.slice(-6):t.ref
   function upgrade(copy,title,units){
+   const plate=copy.kind==='armour',part=plate?armourParts[Number(copy.id.slice(6))-1]:title
    const from=level(copy),to=from+1,risk=risks[to],starter=copy.ref==='starter'
    const slots=bindings().slots,worn=new Set(Object.values(slots))
-   const spares=units.filter(t=>t.kind==='weapon'&&t.id===copy.id&&t!==copy&&t.ref!=='starter'&&!worn.has(t.ref))
+   const spares=units.filter(t=>t.kind===copy.kind&&t.id===copy.id&&t.ref!==copy.ref&&t.ref!=='starter'&&!worn.has(t.ref))
     .sort((a,b)=>level(a)-level(b)||(a.tier||0)-(b.tier||0)||a.condition-b.condition)
    const dialog=document.createElement('dialog')
-   dialog.id='upgradeWeapon';dialog.setAttribute('aria-labelledby','upgradeTitle')
+   dialog.id='upgradeItem';dialog.setAttribute('aria-labelledby','upgradeTitle')
    document.body.append(dialog)
    dialog.onclose=()=>dialog.remove()
    dialog.onkeydown=e=>e.stopPropagation()
    line(dialog,'ARMOURY   /   '+refName(copy),'b')
    line(dialog,title+' +'+from+' → +'+to,'h2').id='upgradeTitle'
    line(dialog,details(copy)+' · '+copy.condition+'% condition')
-   line(dialog,'On success  ·  '+effect(copy.id)+' bonus +'+from*5+'% → +'+to*5+'%','strong')
+   line(dialog,'On success  ·  '+effect(copy.id)+' +'+from*5+'% → +'+to*5+'%','strong')
    const slot=Object.keys(slots).find(k=>slots[k]===copy.ref)
    if(slot){
     const [who,key]=slot.split('.'),a=crew.actors.find(x=>String(x.id)===who)
-    line(dialog,'Fitted to '+(who==='pilot'?pilot:a?callsign(a):'companion #'+who)+' · '+(copy.id===heavyGun?'Both arms':mounts[key.replace(/[LR]$/,'')]+(key.match(/[LR]$/)?' '+key.at(-1):'')))
+    line(dialog,'Fitted to '+(who==='pilot'?pilot:a?callsign(a):'companion #'+who)+' · '+(plate?part:copy.id===heavyGun?'Both arms':mounts[key.replace(/[LR]$/,'')]+(key.match(/[LR]$/)?' '+key.at(-1):'')))
    }
-   const label=line(dialog,'Cost  ·  1 spare '+title+' on every attempt','label')
+   const label=line(dialog,plate?'Cost  ·  1 spare for this slot, any donor':'Cost  ·  1 spare '+title+' on every attempt','label')
    const select=document.createElement('select')
    if(spares.length){
     label.append(select)
-    for(const t of spares)select.add(new Option(refName(t)+'  +'+level(t)+' · '+details(t)+' · '+t.condition+'% condition',t.ref))
-   }else line(dialog,'No spare available. Find another '+title+' or unequip a duplicate first. The starter is protected.')
+    for(const t of spares){
+     const donor=plate?t.label.split(' · ').slice(1).join(' · '):''
+     const name=refName(t)+' +'+level(t)+(donor?' · '+donor:'')
+     select.add(new Option(name,t.ref))
+    }
+   }else line(dialog,'No spare available. Find another '+part+' or unequip a duplicate first.'+(copy.id==='striker01'?' The starter is protected.':''))
+   const material=line(dialog,'')
    const warning=line(dialog,'')
    warning.className='odds'
    const status=line(dialog,'');status.setAttribute('role','status')
@@ -335,19 +353,30 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
     status.textContent='Upgrading…'
     let result
     try{
-     result=await upgradeWeapon(pilot,{id:copy.id,target:copy.ref,level:from,spare:spare.ref,spareLevel:level(spare)})
+     result=await upgradeItem(pilot,{id:copy.id,target:copy.ref,level:from,spare:spare.ref,spareLevel:level(spare)})
     }catch(e){
      status.textContent=e.message
      cancel.disabled=false;cancel.textContent='Close'
      return
     }
-    if(result.broken&&!starter){
-     player.reload()
-     for(const a of crew.actors)a.gear.reload()
-    }
     inventory=stock(pilot)
-    refreshWall(inventory.counts)
-    draw()
+    if(plate){
+     if(result.broken&&slot){
+      const styles=fittedPlates(inventory.items,market(pilot),owner())
+      if(actor)actor.fitPlates(styles)
+      else studio.fitPlayer(styles)
+     }
+     const scroll=colours.querySelector('.plateLocker>div').scrollTop
+     colours.replaceChildren();painted=false;plateCount();tab(true)
+     colours.querySelector('.plateLocker>div').scrollTop=scroll
+    }else{
+     if(result.broken&&!starter){
+      player.reload()
+      for(const a of crew.actors)a.gear.reload()
+     }
+     refreshWall(inventory.counts)
+     draw()
+    }
     const message=result.broken?(starter?'Starter Striker broke and reset to +0.':title+' +'+from+' was destroyed.'):title+' upgraded to +'+to+'.'
     dialog.replaceChildren()
     line(dialog,message,'h2').id='upgradeTitle'
@@ -358,8 +387,11 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    dialog.oncancel=e=>{if(cancel.disabled)e.preventDefault()}
    function odds(){
     const spare=spares[select.selectedIndex]
-    warning.textContent=(100-risk)+'% success · '+risk+'% break. '+(risk?(starter?'If it breaks, the starter resets to +0.':'If it breaks, this weapon is permanently destroyed.'):'Guaranteed upgrade.')
-    if(spare)warning.textContent+=' '+refName(spare)+' +'+level(spare)+' will be permanently consumed either way.'
+    warning.textContent=(100-risk)+'% success · '+risk+'% break. '+(risk?(starter?'If it breaks, the starter resets to +0.':plate?'Failure permanently destroys this plate.'+(slot?' The underlying armour and paint return.':''):'If it breaks, this weapon is permanently destroyed.'):'Guaranteed upgrade.')
+    if(spare){
+     material.textContent=details(spare)+' · '+spare.condition+'% condition'
+     warning.textContent+=' The spare '+refName(spare)+' is always consumed.'
+    }
    }
    select.onchange=odds;odds()
    dialog.showModal();cancel.focus({preventScroll:true})

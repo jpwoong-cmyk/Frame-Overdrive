@@ -5,7 +5,7 @@ export const risks=[0,0,0,0,0,5,10,15,20,25,30]
 export const validLevel=n=>Number.isInteger(n)&&n>=0&&n<risks.length
 export const level=t=>validLevel(t?.level)?t.level:0
 export const factor=t=>1+level(t)*.05
-export const effect=id=>({speed:'sprint boost',jump:'jump boost',damp:'recoil reduction',boulder01:'guard capacity',technician01:'repair capacity'})[id]||'damage'
+export const effect=id=>id.startsWith('plate-')?'part durability':({speed:'sprint boost',jump:'jump boost',damp:'recoil reduction',boulder01:'guard capacity',technician01:'repair capacity'})[id]||'damage'
 
 // Preserve the order of old, unnumbered items as new salvage is prepended.
 export function copies(items,state={}){
@@ -47,8 +47,10 @@ export function resolveUpgrade(id,data,order,random=Math.random){
  const state=JSON.parse(data[marketKey(id)]||'{"slots":{},"bought":[]}')
  const bag=JSON.parse(data[bagKey(id)]),units=copies(bag,state)
  const target=units.find(t=>t.ref===order.target),spare=units.find(t=>t.ref===order.spare)
- if(!target||!spare||target===spare||spare.ref==='starter'||target.kind!=='weapon'||spare.kind!=='weapon'||
-    target.id!==spare.id||target.id!==order.id||!ids.flat().includes(target.id)||target.id.startsWith('plate-')||
+ if(!target||!spare||target===spare||spare.ref==='starter'||target.kind!==spare.kind||
+    target.kind!==(target.id.startsWith('plate-')?'armour':'weapon')||
+    target.kind==='armour'&&(!target.serial||!spare.serial)||
+    target.id!==spare.id||target.id!==order.id||!ids.flat().includes(target.id)||
     level(target)!==order.level||level(spare)!==order.spareLevel||level(target)>=10)return null
  const owners=['pilot',...JSON.parse(data[saves.crew(id)]||'[]').map(m=>m.id)]
  const loads=Object.fromEntries(owners.map(owner=>[owner,JSON.parse(data[gearKey(id,owner)]||'{}')]))
@@ -56,6 +58,10 @@ export function resolveUpgrade(id,data,order,random=Math.random){
  if(Object.values(slots).includes(spare.ref))return null
  const next=level(target)+1,broken=risks[next]>0&&random()<risks[next]/100
  const patch={},kept=[],refs=new Map([['starter','starter']])
+ if(target.kind==='armour'&&state.platePaint){
+  delete state.platePaint[spare.ref]
+  if(broken)delete state.platePaint[target.ref]
+ }
  if(target.ref==='starter')state.starterLevel=broken?0:next
  // Retain the original fields and re-index pre-serial references after removals.
  for(let i=1;i<units.length;i++){
@@ -67,6 +73,8 @@ export function resolveUpgrade(id,data,order,random=Math.random){
  state.slots={}
  for(const [slot,ref] of Object.entries(slots)){
   if(refs.has(ref)){state.slots[slot]=refs.get(ref);continue}
+  // Plates only occupy market slots. Never clear a weapon when a plate breaks.
+  if(target.kind==='armour')continue
   const [owner,mount]=slot.split('.'),load=loads[owner]
   delete load[mount]
   if(target.id==='colossus01')delete load.armL

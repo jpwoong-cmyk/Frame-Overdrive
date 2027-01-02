@@ -7,7 +7,7 @@ import {resolveUpgrade,copies} from './upgrades.mjs'
 import {applyCopies} from './exchange.mjs'
 import {profiles,magazines} from './range.mjs'
 import {calibrated,bonus} from './rolls.mjs'
-import {upgradeWeapon} from './cloud.mjs'
+import {upgradeItem} from './cloud.mjs'
 
 const id='Test',bag=saves.hunt(id)+'.salvage',key=marketKey(id),cash=saves.wallet(id)
 const weapon=(id,level)=>({id,kind:'weapon',serial:crypto.randomUUID(),label:id,tier:2,condition:53,...(level===undefined?{}:{level})})
@@ -82,10 +82,10 @@ test('all weapon models scale in field loadouts, both sockets and capacities inc
 test('older inventories, local write rollback, forged drops and invalid levels',async()=>{
  const a=weapon('nova01'),b=weapon('nova01'),d=save([a,b]),before=structuredClone(d)
  globalThis.localStorage={...storage(d),setItem(k,v){if(k===key)throw Error('full');d[k]=v}}
- await assert.rejects(upgradeWeapon(id,order(a,b)))
+ await assert.rejects(upgradeItem(id,order(a,b)))
  assert.deepEqual(d,before)
  globalThis.localStorage=storage(d)
- await upgradeWeapon(id,order(a,b))
+ await upgradeItem(id,order(a,b))
  assert.equal(JSON.parse(d[bag])[0].level,1)
  assert(validSave(id,d))
  assert(!verifyEconomy(id,before,{...before,[bag]:JSON.stringify([weapon('nova01',2),a,b])}))
@@ -125,10 +125,89 @@ test('cloud retry reads a committed result without repeating the attempt',async(
  }
  cloud.connect({id,data,token:'test',revision})
  cloud.gameStorage().setItem(cash,'88')
- await cloud.upgradeWeapon(id,order({id:'striker01'},items[0]))
+ await cloud.upgradeItem(id,order({id:'striker01'},items[0]))
  await cloud.flush()
  assert.deepEqual(calls,['save','upgrade','load','save'])
  assert.equal(JSON.parse(snapshot[key]).starterLevel,1)
  assert.equal(snapshot[cash],'89')
  assert.deepEqual(JSON.parse(snapshot[bag]),[items[1]])
+})
+
+import {fittedPlates,wear} from './plate-style.mjs'
+import {full,impactPart,restorePart} from './integrity.mjs'
+import {fighter,registerHit} from './combat.mjs'
+import {tuning} from './exchange.mjs'
+const plate=(part,level,source='X0')=>({...weapon('plate-'+part,level),kind:'armour',source})
+test('all thirteen plates share the weapon risks, consume exactly one matching spare and retain donor paint',()=>{
+ for(let i=1;i<=13;i++){
+  for(const [n,risk] of [0,0,0,0,.05,.10,.15,.20,.25,.30].entries()){
+   const a=plate(i,n),b=plate(i,1,'Z'),c=plate(i,2),gun=weapon('striker01',4)
+   const slot='pilot.'+a.id
+   const d=save([a,b,c,gun],{slots:{[slot]:a.serial,'pilot.armR':gun.serial},
+    platePaint:{[a.serial]:'#ff1199',[b.serial]:5,[c.serial]:2}})
+   const q=order(a,b)
+   for(const roll of [0,risk]){
+    const result=resolveUpgrade(id,d,q,()=>roll),next={...d,...result.patch}
+    const state=JSON.parse(next[key]),items=JSON.parse(next[bag])
+    const broken=roll<risk
+    assert.equal(result.broken,broken)
+    assert(validSave(id,next))
+    assert(!verifyEconomy(id,d,next))
+    assert.equal(state.slots[slot],broken?undefined:a.serial)
+    assert.equal(state.slots['pilot.armR'],gun.serial)
+    assert.equal(state.platePaint[b.serial],undefined)
+    assert.equal(state.platePaint[c.serial],2)
+    assert.deepEqual(items,broken?[c,gun]:[{...a,level:n+1},c,gun])
+    assert.equal(next[saves.gear],d[saves.gear])
+    assert.equal(next[cash],d[cash])
+    const kit=Array(13).fill(7)
+    wear(kit,fittedPlates(items,state))
+    assert.equal(kit[i-1],broken?7:'#ff1199')
+    if(!broken)assert.equal(kit.styles[i-1].serial,a.serial)
+    assert(!resolveUpgrade(id,next,q))
+   }
+  }
+ }
+})
+test('plate upgrades respect side, item kind, max level and all companion fittings',()=>{
+ const a=plate(6,9),b=plate(6,1),wrong=plate(7,1),fake=weapon('plate-6',1)
+ const d=save([a,b,wrong,fake]),owner=JSON.parse(d[saves.crew(id)])[0].id
+ d[key]=JSON.stringify({slots:{[owner+'.plate-6']:a.serial},bought:[]})
+ for(const q of [order(a,a),order(b,a),order(a,wrong),order(a,fake)])assert(!resolveUpgrade(id,d,q))
+ const ok={...d,...resolveUpgrade(id,d,order(a,b),()=>.8).patch}
+ assert.equal(tuning(id,owner,storage(ok)).plateFactors[5],1.5)
+ assert.equal(tuning(id,'pilot',storage(ok)).plateFactors,undefined)
+ const fail={...d,...resolveUpgrade(id,d,order(a,b),()=>0).patch}
+ assert.equal(tuning(id,owner,storage(fail)).plateFactors,undefined)
+ assert.equal(fail[saves.fittings(id)+'.'+owner],d[saves.fittings(id)+'.'+owner])
+ a.level=10
+ assert(!resolveUpgrade(id,save([a,b]),order(a,b)))
+ a.level=11
+ assert(!validSave(id,save([a,b])))
+ assert(!verifyEconomy(id,save([]),save([b])))
+})
+test('part durability in World, distant squad damage, repairs and practice',()=>{
+ const a=plate(5,10),d=save([a],{slots:{'pilot.plate-5':a.serial}})
+ globalThis.localStorage=storage(d)
+ const gear={mounts:()=>[],effects:()=>({})}
+ applyCopies(gear,id)
+ const bot=()=>({max:1000,parts:full(),plateFactors:gear.plateFactors})
+ const ordinary=bot(),armoured=bot(),remote=bot()
+ delete ordinary.plateFactors
+ remote.guard={tuning:{plateFactors:gear.plateFactors}}
+ delete remote.plateFactors
+ for(const target of [ordinary,armoured,remote]){
+  impactPart(target,4,102)
+  impactPart(target,5,22)
+  assert.equal(target.parts[5],90)
+ }
+ assert.equal(ordinary.parts[4],85)
+ assert.equal(armoured.parts[4],90)
+ assert.equal(remote.parts[4],90)
+ restorePart(armoured,102)
+ assert.equal(armoured.parts[4],100)
+ const shooter=fighter(0,1),victim=fighter(0,0)
+ victim.plateFactors=gear.plateFactors
+ assert.equal(registerHit(shooter,victim,{id:'nova01'},{part:4}),44)
+ assert.equal(registerHit(shooter,victim,{id:'nova01'},{part:5}),66)
 })

@@ -163,7 +163,7 @@ if(hosted){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()})
 }
 
-export async function upgradeWeapon(id,order){
+export async function upgradeItem(id,order){
  if(!cloudMode()){
   const storage=gameStorage(),before=readInventory(id,storage)
   const result=resolveUpgrade(id,before,order)

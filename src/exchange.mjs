@@ -34,7 +34,10 @@ export function tuning(id,owner='pilot',s=gameStorage()){
   if(who!==String(owner))continue
   const t=items.find(v=>v.ref===ref)
   if(!t)continue
-  if(t.kind==='armour')result.protection+=bonus(t).protection||0
+  if(t.kind==='armour'){
+   result.protection+=bonus(t).protection||0
+   if(level(t)&&key===t.id)(result.plateFactors??={})[Number(key.slice(6))-1]=factor(t)
+  }
   else result[key]=t
  }
  return result
@@ -65,8 +68,9 @@ export function trade(id,dealer,t,sell,s=gameStorage()){
  catch(e){entries.forEach(([k],i)=>previous[i]==null?s.removeItem(k):s.setItem(k,previous[i]));throw e}
  return bag
 }
-export function applyCopies(gear,id,owner){
- const load=tuning(id,owner),mounts=gear.mounts,effects=gear.effects
+export function applyCopies(gear,id,owner,load=tuning(id,owner)){
+ const mounts=gear.mounts,effects=gear.effects
+ gear.plateFactors=load.plateFactors
  gear.mounts=()=>mounts().map(m=>{
   const key=m.key==='armHeavy'?'armR':m.key.replace(/^(cap|temple)[LR]$/,'$1')
   return {...m,copy:load[key]?.id===m.id?load[key]:null}

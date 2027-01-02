@@ -1,6 +1,12 @@
-# Frame Overdrive v0.14 · Weapon upgrades
+# Frame Overdrive v0.15 · Armour and weapon upgrades
+
+In **HQ → Armoury**, choose your FRAME or a companion. Open **Armour** and select **Upgrade** on a recovered or purchased plate. Each of the 13 slots uses one unequipped spare for that exact part and side. The donor and rarity can differ. The confirmation identifies the copy consumed on every attempt. Each level adds 5% durability to that part, up to 50% at +10. Its protection roll, condition, donor mesh and paint stay intact. If a fitted plate breaks, the previous underlying appearance returns. The built-in shell cannot be consumed or destroyed by upgrading.
+
+## Weapons
 
 In **HQ → Armoury → Weapons**, select **Upgrade** on the copy you want to keep. Choose one unequipped spare of the same model. Any rarity works. The spare is consumed even on failure. Upgrades cost no OD. Each level adds 5% of the original rolled damage, utility capacity or foreleg effect, up to 50% at +10. Rarity, condition and Grade 01 stay separate.
+
+## Break chances for both types of equipment
 
 +1 through +4 are guaranteed. Attempts at +5 through +10 have a 5%, 10%, 15%, 20%, 25% and 30% chance of permanently destroying the target, respectively. The original starter Striker resets to +0 instead and can never be spent as a spare. Other Strikers can break permanently. Cloud attempts resolve in the Frame Overdrive function against the current save revision.
 
