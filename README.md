@@ -1,4 +1,4 @@
-# Frame Overdrive v0.7.1 · Single-player continent
+# Frame Overdrive v0.7.2 · Single-player continent
 
 This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
 
@@ -302,3 +302,12 @@ byte total, including reused files. Size checks and locally stored checksums cat
 truncation and later cache damage. Checksums do not authenticate the original download.
 The build adapter in src/bundle-core.cjs forwards the cache to the pinned WebLLM
 0.2.89 runtime. Recheck the adapter and run the cache tests when upgrading.
+
+### v0.7.2 — automatic release check
+Use the normal project root as the entry point. On each launch the root and legacy
+garage/workshop launchers check release.json with a three-second timeout and fall
+back to the embedded build key on failure. No check interrupts an active mission.
+The HQ, registration, combat and core picker pages carry their compiled release
+key to the worker and subsequent screens. The check does not modify pilot saves,
+core preferences or the IndexedDB model cache. Publish release.json and all
+generated pages together after running npm run build from src.

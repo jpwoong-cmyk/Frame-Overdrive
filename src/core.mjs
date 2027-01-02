@@ -1,6 +1,7 @@
+import {page} from './pages.mjs'
 import {tiers,validChoices,coreFaults,checkCoreGPU} from './core-models.mjs'
 const key='frame.core.preference.v1'
-export function createCore({storage=globalThis.localStorage,workerFactory=()=>{const u=new URL('core-worker.js',location.href);u.search=location.search;return new Worker(u)},now=()=>performance.now(),supported=()=>typeof Worker!=='undefined'&&globalThis.isSecureContext===true&&!!navigator.gpu}={}){
+export function createCore({storage=globalThis.localStorage,workerFactory=()=>new Worker(page('core-worker.js')),now=()=>performance.now(),supported=()=>typeof Worker!=='undefined'&&globalThis.isSecureContext===true&&!!navigator.gpu}={}){
  let stage="checking",retry=0,worker=null,state='standard',progress=0,active=null,seq=0,last=-Infinity,allowed=false,queue=new Map(),listeners=new Set(),tier=null,failure=null
  const pref=()=>{try{return storage?.getItem(key)||null}catch{return null}}
  const update=()=>{for(const f of listeners)f({state,progress,tier,failure})}

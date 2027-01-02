@@ -21,11 +21,21 @@ if(process.argv.includes('--offline')){
  const combat=html.replace('<!--OFFLINE-->','')
  fs.writeFileSync('../combat.html',combat)
  require('./entry.cjs')
- // Give a new HQ or combat bundle a fresh browser cache key.
+ // Stamp each document after bundling to avoid a circular build hash.
  require('./bundle-core.cjs')().then(()=>{
- const build=require('node:crypto').createHash('sha256')
-  .update(read('../login.html')).update(combat).update(read('../core-worker.js')).digest('hex').slice(0,12)
- const launcher=read('launch.html').replaceAll('__BUILD__',build)
- for(const name of ['index','garage','workshop'])fs.writeFileSync('../'+name+'.html',launcher)
+  const documents=['login','registerframe','combat','cores']
+  const hash=require('node:crypto').createHash('sha256')
+  for(const name of documents)hash.update(read('../'+name+'.html'))
+  const build=hash.update(read('../core-worker.js')).update(read('../jDeaMouse-boot/boot.js'))
+   .update(read('launch.html')).digest('hex').slice(0,12)
+  for(const name of documents){
+   const file='../'+name+'.html'
+   const stamped=read(file).replace('<title>',`<meta name="frame-build" content="${build}"><title>`)
+    .replace('src="jDeaMouse-boot/boot.js"',`src="jDeaMouse-boot/boot.js?build=${build}"`)
+   fs.writeFileSync(file,stamped)
+  }
+  const launcher=read('launch.html').replaceAll('__BUILD__',build)
+  for(const name of ['index','garage','workshop'])fs.writeFileSync('../'+name+'.html',launcher)
+  fs.writeFileSync('../release.json',JSON.stringify({build})+'\n')
  }).catch(error=>{console.error(error);process.exitCode=1})
 }

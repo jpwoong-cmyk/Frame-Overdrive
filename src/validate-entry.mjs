@@ -53,3 +53,37 @@ for(const file of ['garage.html','workshop.html','login.html','combat.html']){
  assert.doesNotMatch(read(file),/Open full workshop|Storage shelf|id="launchField"|id="showMotion"/)
 }
 console.log('HQ launcher, legacy bookmarks, pilot session, World, Practice and Armoury routes passed')
+
+const {build}=JSON.parse(read('release.json'))
+assert.equal(start.searchParams.get('build'),build)
+for(const file of ['login','registerframe','cores','combat']){
+ assert(read(file+'.html').includes(`<meta name="frame-build" content="${build}">`))
+}
+const launcher=read('index.html').match(/<script>([\s\S]+?)<\/script>/)[1]
+async function launch(fetch){
+ let next,redirects=0
+ const context={URL,AbortController,fetch,setTimeout,clearTimeout,location:{
+  href:root+'?build=old&boot=replay#armoury',
+  replace:href=>{redirects++;next=new URL(href)}
+ }}
+ await runInNewContext(launcher,context)
+ assert.equal(redirects,1)
+ assert.equal(next.hash,'#armoury')
+ assert.equal(next.searchParams.get('boot'),'replay')
+ return next.searchParams.get('build')
+}
+const future='0123456789ab'
+let request
+assert.equal(await launch((url,options)=>{
+ request={url,options}
+ return Response.json({build:future})
+}),future)
+assert.equal(request.url.pathname,'/Frame-Overdrive/release.json')
+assert.equal(request.options.cache,'no-store')
+assert.equal(await launch(()=>Response.json({build:'../broken'})),build)
+assert.equal(await launch(()=>new Response('missing',{status:404})),build)
+assert.equal(await launch(()=>{throw Error('offline')}),build)
+globalThis.document={querySelector:key=>key==='meta[name="frame-build"]'?{content:build}:null}
+assert.equal(page('core-worker.js',root+'login.html?build=old&mode=valley').href,root+'core-worker.js?build='+build)
+assert.equal(page('core-worker.js',root+'cores.html').searchParams.get('build'),build)
+console.log('Stale launcher upgrades, fallback and consistent worker keys passed')
