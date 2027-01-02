@@ -85,7 +85,7 @@ export function campaign(random=Math.random,brain=null,strategic=false,operation
  function spawn(region){
   const block=pick(regions[region]||pick(regions))
   const {site}=block
-  boss={site,side:enemy,boss:true,id:101,skin:0,x:site.x,z:site.z-6,
+  boss={site,side:enemy,boss:true,id:101,skin:Math.floor(random()*12),x:site.x,z:site.z-6,
    hp:1450,dir:1,speed:1.8,wait:0,cool:0}
  }
  const tally=(group,region)=>{

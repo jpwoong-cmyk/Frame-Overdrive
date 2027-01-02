@@ -1,4 +1,4 @@
-import {plateSource} from './roster.mjs'
+import {traceFor,traceNames,plateSource} from './roster.mjs'
 import {marketKey} from './economy.mjs'
 import {stamp} from './rolls.mjs'
 import {gameStorage} from './cloud.mjs'
@@ -24,7 +24,8 @@ export function rollDrop(random,boss=false,unit=null){
   const donor=plateSource(source)
   if(donor){
    drop.source=source
-   drop.label=label+' · '+(donor.family?'FrameX · '+donor.family:'FrameZ')
+   if(source==='Z')drop.trace=traceFor(unit.skin)
+   drop.label=label+' · '+(donor.family?'FrameX · '+donor.family:'FrameZ · '+traceNames[drop.trace-1])
   }
  }
  return drop

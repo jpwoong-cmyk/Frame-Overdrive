@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Overdrive · Frame viewer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;color:#eaf4fa;background:#0a1118;font:16px Arial,sans-serif;overflow:hidden;--edge:#35424b;--hot:#ff814f}
+header,footer,nav{display:flex;align-items:center;gap:12px}
+header{background:#0d161d;border-bottom:1px solid var(--edge);padding:16px 3vw;justify-content:space-between}
+b,small,.number{font:bold 12px monospace;letter-spacing:.12em;text-transform:uppercase;color:#96adba}
+header b{color:white;border-left:7px solid var(--hot);padding-left:12px}
+button,select{background:#16232d;color:inherit;font:inherit;border:1px solid #425562;border-radius:2px;min-height:42px;padding:9px 14px;cursor:pointer}
+button:hover,select:hover{background:#243744}
+:focus-visible{outline:2px solid #74e6fa;outline-offset:-3px}
+#exit{background:transparent;border:0;font-weight:bold}#exit span{color:var(--hot);margin-left:8px}
+main{display:grid;min-height:0;grid-template-columns:clamp(236px,24vw,348px) 1fr}
+aside{display:flex;flex-direction:column;gap:12px;background:#101b23;border-right:1px solid var(--edge);padding:24px 16px 0;min-height:0}
+label{margin:0 6px}
+#list{overflow:auto;scrollbar-width:thin;scrollbar-color:#435965 transparent;padding-bottom:12px}
+#list button{display:flex;align-items:center;text-align:left;gap:15px;width:100%;background:none;border:none;border-bottom:1px solid #233643;padding:16px 12px}
+#list button:hover{background:#1c2b35}
+#list [aria-pressed=true]{background:#29343c;box-shadow:inset 3px 0 var(--hot);font-weight:bold}
+[aria-pressed=true] .number{color:var(--hot)}
+section{min-width:0;min-height:0;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 45%,#283a49,#101a24 60%,#0a1118 95%)}
+#readout,footer{padding:20px 3vw;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#readout small{color:#90dde8}
+h1{font-size:clamp(22px,3.2vw,44px);margin:5px 0 0;letter-spacing:-.035em}
+#scale{font:bold 13px monospace;letter-spacing:.06em;color:#bdd2da;text-align:right}
+#stage{position:relative;min-height:0;min-width:0}
+canvas{position:absolute;inset:0;display:block;height:100%;width:100%;touch-action:none;cursor:grab}
+canvas[hidden]{display:none}canvas:active{cursor:grabbing}
+#status{position:absolute;top:45%;width:100%;text-align:center;color:#bdeaf5;pointer-events:none}
+footer{border-top:1px solid #ffffff16;font-size:14px;color:#b7cbd6}
+nav{gap:6px}nav button{min-width:44px;color:white}
+@media(max-height:610px){
+ header{padding:3px 15px}#readout,footer{padding:6px 18px}h1{font-size:21px}
+ aside{padding:10px;gap:6px}#list button{padding:10px}#scale{font-size:11px}
+ footer small,label{display:none}main{grid-template-columns:210px 1fr}
+}
+@media(max-width:660px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{padding:8px;gap:5px}label,footer small,#scale{display:none}#list{display:flex;padding:0}#list button{width:auto;white-space:nowrap;padding:10px}header{padding:5px}header b{font-size:10px}#readout,footer{padding:8px}#exit{font-size:13px}}
+</style>
+</head>
+<body>
+<header><b>Frame Overdrive &nbsp; / &nbsp; Viewer</b><button id="exit">Return <span>Esc</span></button></header>
+<main>
+<aside>
+<label for="group"><small>Collection</small></label>
+<select id="group" aria-label="Collection"></select>
+<div id="list" aria-label="Available models"></div>
+</aside>
+<section aria-label="3D model">
+<div id="readout"><div><small id="type"></small><h1 id="name"></h1></div><div id="scale"></div></div>
+<div id="stage"><canvas aria-label="Drag to rotate. Use left and right arrow keys to turn." tabindex="0"></canvas><div id="status" role="status">Loading armour…</div></div>
+<footer><small>Preview only</small><nav aria-label="View controls">
+<button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="reset">Reset</button>
+</nav></footer>
+</section>
+</main>
+<script>/*VIEWER*/</script>
+</body></html>

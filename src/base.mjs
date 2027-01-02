@@ -294,7 +294,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  }
  function tick(now){
   if(stopped)return
-  if(pausedForRotation()){raf=requestAnimationFrame(tick);return}
+  if(document.getElementById('framePreview')?.open||pausedForRotation()){last=0;raf=requestAnimationFrame(tick);return}
   const dt=last?clamp((now-last)/1000,0,.12):0
   if(last&&dt<.023){raf=requestAnimationFrame(tick);return}
   last=now

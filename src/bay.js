@@ -2,6 +2,7 @@ import {cloudMode,hosted,gameStorage,connect,disconnect,chooseMode,request,resto
 import {saves,eraseOldPilots} from './save-keys.mjs'
 import {starter} from './hunt.mjs'
 import {core,corePanel} from './core.mjs'
+import {inspectionDoor} from './inspection-door.mjs'
 import {page} from './pages.mjs'
 import {waitForLandscape} from './orientation.mjs'
 import {enterBase,inSession} from './base.mjs'
@@ -13,7 +14,7 @@ import {geometryAt,ensureSet,release} from './model-library.mjs'
 import {readPlates,wear,plateIndex,applyFinish,loadPlates} from './plate-style.mjs'
 import {readPaint} from './roster.mjs'
 const names=Object.keys(skeleton.p)
-/*MODEL*/
+import {vertexShader,fragmentShader} from './frame-surface.mjs'
 const $=x=>document.getElementById(x),V=T.Vector3,M=T.Matrix4
 async function enterScreen(reason){
  if(!['ended','skipped'].includes(reason))return
@@ -47,7 +48,7 @@ scene.background=new T.Color(0x10171b)
 const body=new T.Group(),bones=names.map(()=>new M()),parts=[],power={value:0}
 scene.add(body)
 for(let i=0;i<14;i++){
- const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{visibility:{value:1},power,coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}}})
+ const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,defines:{HQ:1},uniforms:{zTrace:{value:0},visibility:{value:1},power,coat:{value:new T.Vector4()},optics:{value:new T.Vector4(0,0,0,0)},accent:{value:0},bones:{value:bones},ghost:{value:0}}})
  const obj=new T.Mesh(geometryAt(i),mat);obj.frustumCulled=false;parts.push(obj);body.add(obj)
 }
 const eyes=parts[0].material.uniforms.optics.value
@@ -217,9 +218,10 @@ function resize(){
 window.addEventListener('resize',resize)
 // Keep the login and paint screens event-driven. Only an active pilot idles.
 let idleFrame=0,lastFrame=0
+const viewer=inspectionDoor(()=>!busy&&['login','hq','base'].includes(mode),syncIdle)
 function syncIdle(){
  cancelAnimationFrame(idleFrame);lastFrame=0
- if(mode!=='hq'||busy||document.hidden||reduced.matches)return
+ if(viewer.open||mode!=='hq'||busy||document.hidden||reduced.matches)return
  function tick(now){
   if(!lastFrame)lastFrame=now
   if(now-lastFrame>=1000/31){

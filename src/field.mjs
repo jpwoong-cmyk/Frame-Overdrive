@@ -2,7 +2,8 @@ import {watchLandscape} from './orientation.mjs'
 import {clock,scan,arrows} from './operation.mjs'
 import {applyCopies} from './exchange.mjs'
 import {details} from './rolls.mjs'
-import {factions} from './roster.mjs'
+import {ensureSet} from './model-library.mjs'
+import {factions,zBoss} from './roster.mjs'
 import {gameStorage} from './cloud.mjs'
 import {activePilot} from './save-keys.mjs'
 import {core} from './core.mjs'
@@ -102,7 +103,19 @@ export async function startField({canvas,renderer,load,rig,name}){
    wear(post.kit,readPlates(pilot,post.id))
    const r=rig(post.kit,post.gear);applyCopies(r.gear,pilot,post.id);return r
   },
-  createBoss:side=>rig(side==='X'?factions.X.troops[0]:factions.Z.troops[0],{armR:'striker01',shoulderL:'hail01'}),
+  prepareBoss(unit){
+   if(!lite&&unit.side==='X')ensureSet(factions.X.story[unit.skin].set).catch(()=>{})
+  },
+  createBoss(side,skin){
+   const gear={armR:'striker01',shoulderL:'hail01'}
+   if(side==='Z')return rig(zBoss,gear)
+   // Keep the fight playable even if the selected full suit is slow or unavailable.
+   const vendor=factions.X.story[skin]
+   const boss=rig(factions.X.troops[skin],gear)
+   if(!lite)ensureSet(vendor.set).then(()=>boss.changeTroop(vendor))
+    .catch(e=>console.warn('Using the matching infantry suit for this commander',e))
+   return boss
+  },
   recoverHull(item){if(!pilot)return false;try{recover(pilot,gameStorage(),item);return true}catch{return false}},
   saveGuard(post){try{savePostHealth(pilot,post)}catch{notice('Could not save companion condition')}},
   number:(...args)=>{if(!lite)nums.add(...args)},bag,

@@ -1,7 +1,7 @@
 import {gameStorage} from './cloud.mjs'
 import {marketKey} from './economy.mjs'
 import {stash} from './hunt.mjs'
-import {colour,isHex,paints,modelIndex,plateSource} from './roster.mjs'
+import {colour,isHex,paints,modelIndex,plateSource,zTroops} from './roster.mjs'
 
 // Only the editor and renderer use -1. Absence of a per-copy paint means factory finish.
 export const donorFinish=-1
@@ -10,7 +10,7 @@ export function fittedPlates(items,state,owner='pilot'){
  for(const item of items){
   if(item.kind!=='armour'||typeof item.serial!=='string'||!item.serial||item.serial.startsWith('shop-')||
      state.slots[owner+'.'+item.id]!==item.serial||!/^plate-([1-9]|1[0-3])$/.test(item.id))continue
-  const donor=plateSource(item.source)
+  const donor=item.source==='Z'&&Number.isInteger(item.trace)?zTroops[item.trace-1]||zTroops[0]:plateSource(item.source)
   if(!donor)continue
   const v=state.platePaint?.[item.serial]
   const finish=isHex(v)||Number.isInteger(v)&&v>=0&&v<paints.length?v:donorFinish
@@ -51,6 +51,9 @@ export async function loadPlates(studio,styles,shell){
  await Promise.all([...packs].map(id=>studio.ensureSet(id)))
 }
 export function applyFinish(part,kit,slot){
+ const {zTrace}=part.material.uniforms
+ const shell=kit.styles?.[slot-1]?.donor||kit.shell||kit
+ if(zTrace)zTrace.value=shell.set===2?shell.trace||1:0
  const u=part.material.uniforms.coat.value
  const plate=kit.styles?.[slot-1],v=kit[slot-1]
  let tint=kit.color

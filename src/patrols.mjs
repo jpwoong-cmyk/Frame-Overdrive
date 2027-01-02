@@ -20,14 +20,14 @@ import {startDash,protectedByDash} from './dash.mjs'
 import {EDGE,TILE,sites,safe,biome,obstructed,ground,moveOnLand} from './region.mjs'
 import {effects} from './shots.mjs'
 import {item} from './equipment.mjs'
-import {patrolMember} from './roster.mjs'
+import {patrolMember,zTroops,traceFor} from './roster.mjs'
 import {active,setMounts,recoveryIds} from './field-loadout.mjs'
 import {anticipateBoulder,repairAllies} from './utility.mjs'
 import {boostTrail} from './boost-trail.mjs'
 const V=T.Vector3,up=new V(0,1,0),clamp=T.MathUtils.clamp
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export {bootLoad} from './field-loadout.mjs'
-export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],recoverHull=()=>false,createGuard,saveGuard=()=>{},seed=5709,brain=null,strategic=false,operations=false,createBoss}){
+export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,posts=[],recoverHull=()=>false,createGuard,saveGuard=()=>{},seed=5709,brain=null,strategic=false,operations=false,createBoss,prepareBoss}){
  npc.forEach(addFieldLOD)
  for(const rig of [player,...npc]){
   rig.cast=fieldShadow()
@@ -207,6 +207,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   const value=registerHit(s.shooter,b,s,zone)
   if(value&&b.guard)b.guard.dirty=true
   if(value&&s.shooter===me&&mission.hit(b.side,route?.to??regionNow??regionAt(me.position.x,me.position.z))){
+   if(mission.boss)prepareBoss?.(mission.boss)
    me.side=mission.ally
    for(const g of troops)if(g.guard)g.side=me.side
    notice(operations?'Intercept  /  Open map → '+mission.escort.name:'Allied with Frame'+me.side+'  /  Eliminate Frame'+mission.enemy)
@@ -242,7 +243,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
   if(!unit?.hp||site!==unit.site||troops.some(t=>t.unit===unit))return
   const {x,z,side,hp}=unit
   if(!commander){
-   commander=createBoss?createBoss(side):null
+   commander=createBoss?createBoss(side,unit.skin):null
    if(!commander)return
    commander.model.scale.setScalar(1.55)
    commander.cast=fieldShadow();scene.add(commander.cast.obj)
@@ -283,7 +284,7 @@ export function sortie({scene,player,npc,notice,number,sound,onGear,saveBag,bag,
    if(!unit.hp)continue
    const {side,x,z,hp,skin,id}=unit
    const slot=used[side]++,rig=npc[slot*2+(side==='X'?0:1)]
-   if(side==='X')rig.changeTroop?.(patrolMember(1+Math.floor(skin/2),skin%2))
+   rig.changeTroop?.(side==='X'?patrolMember(1+Math.floor(skin/2),skin%2):zTroops[traceFor(skin)-1])
    const b=Object.assign(fighter(x,z),{unit,index:id,line:slot,side,heading:unit.dir>0?0:Math.PI,hp,max:222,maxHP:222,
     status:'Patrol',pace:random()*6,engaged:0,nextEvade:time+2+slot,shootAt:time+.52+random()*1.2})
    b.position.y=ground(x,z);equip(b,rig);rig.model.visible=true;troops.push(b)

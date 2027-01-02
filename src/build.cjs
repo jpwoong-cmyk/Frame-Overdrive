@@ -5,8 +5,8 @@ const html=read('index.html').replace('/*STYLE*/',read('style.css')+'\n'+read('a
 if(process.argv.includes('--offline')){
  const offline=html
  const assets={}
- // Named NPC armour is archived in the source until story encounters ship.
- for(const {file} of require('./set-meta.json').slice(1,3))assets[file]=fs.readFileSync(file).toString('base64')
+ // Include all possible FrameX commander packs in a standalone World build.
+ for(const {file} of require('./set-meta.json').slice(1))assets[file]=fs.readFileSync(file).toString('base64')
  assets['infantry.gz']=fs.readFileSync('infantry.gz').toString('base64')
  for(const path of require('./valley-packs.json'))assets[path]=fs.readFileSync('../'+path).toString('base64')
  fs.mkdirSync('../offline',{recursive:true})
@@ -23,7 +23,7 @@ if(process.argv.includes('--offline')){
  require('./entry.cjs')
  // Stamp each document after bundling to avoid a circular build hash.
  require('./bundle-core.cjs')().then(()=>{
-  const documents=['login','registerframe','combat','cores']
+  const documents=['login','registerframe','combat','cores','inspection']
   const hash=require('node:crypto').createHash('sha256')
   for(const name of documents)hash.update(read('../'+name+'.html'))
   const build=hash.update(read('../core-worker.js')).update(read('../jDeaMouse-boot/boot.js'))

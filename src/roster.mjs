@@ -20,14 +20,18 @@ export function readPaint(store){
 }
 
 const families=sets.slice(3)
+export const traceNames=['Cyan','Amber','Jade','Crimson','Indigo','Citron']
+export const traceFor=skin=>Number.isInteger(skin)&&skin>=0?1+skin%traceNames.length:1
+export const zTroops=traceNames.map((name,i)=>({role:'infantry',set:2,trace:i+1,name}))
+export const zBoss={role:'commander',set:2,trace:7,boss:true}
 export const factions={
  X:{
   story:families.map(({name},i)=>({name,role:'story',set:i+3})),
   troops:families.map(({name,color},i)=>({family:name,role:'infantry',index:i,color}))
  },
- Z:{story:[],troops:[{role:'infantry',set:2}]}
+ Z:{story:[],troops:zTroops}
 }
-export const shellFor=a=>a.shell==='X'?factions.X.troops[a.id%factions.X.troops.length]:a.shell==='Z'?factions.Z.troops[0]:null
+export const shellFor=a=>a.shell==='X'?factions.X.troops[a.id%factions.X.troops.length]:a.shell==='Z'?zTroops[a.id%zTroops.length]:null
 export function patrolMember(round,slot){
  return slot<2?factions.X.troops[((round-1)*2+slot)%families.length]:factions.Z.troops[0]
 }

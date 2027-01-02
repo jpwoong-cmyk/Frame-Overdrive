@@ -52,6 +52,7 @@ export function residents(root,body,shadow,studio,pilot){
   const rack=sockets(unit,bones,a.armour.slots)
   const kit=a.armour.slots
   kit.shell=shellFor(a)
+  if(plates[0])applyFinish(plates[0],kit,0)
   a.fitPlates=styles=>{
    wear(kit,styles)
    a.factory=parts.map((o,i)=>studio.geometryAt(plateIndex(kit,i)))

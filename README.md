@@ -1,4 +1,8 @@
-# Frame Overdrive v0.12.3 · FrameX infantry armour
+# Frame Overdrive v0.13 · Faction bosses and Frame viewer
+
+Press **F8** at login or in HQ to open the temporary 3D viewer. Switch collections to see the bosses, troops, vendors and starting Steel armour. Drag or use the arrow keys to rotate, scroll to zoom and press **F8** or **Esc** to return. Previewing a suit leaves your inventory and equipment unchanged.
+
+World selects one of the twelve full vendor suits for the FrameX commander. The FrameZ commander has swept spines, violet markings and a black aura around its red eyes. Both commanders retain the existing 1.55× scale and combat stats. Boss salvage uses the corresponding troop family. Full commander and vendor suits stay exclusive.
 
 Login, registration and the welcome screen work in either orientation. Open Garage, World and Practice require landscape. Rotating to portrait during play pauses the simulation until the viewport is wider than it is tall.
 
@@ -128,7 +132,7 @@ Paint and equipment belong to the current save generation. Storage depends on th
 
 - FrameX story NPCs are Sovereign, Breaker, Bastion, Duplex, Carapace, Precision, Equinox, Requiem, Stratos, Dominion, Aether and Mirage. All 12 appear in full armour on remote calls.
 - FrameX patrols wear 12 distinct infantry suits. Each uses a separate set of 13 meshes with the player’s standard attachment points. The named vendors retain their exclusive full suits. The arena support target uses the Sovereign troop.
-- FrameZ uses the existing matte-grey troop. Its named story roster is empty.
+- FrameZ uses six neon patterns on matte grey with red optics. New troop drops retain their line colour. Older FrameZ drops default to cyan.
 - The mouth grille has been removed from every jaw mesh. Troops inherit the clean jaw.
 - The faction definitions live in `src/roster.mjs`. All numbered armour packs remain in the source. The offline game embeds the player and patrol assets it uses.
 
