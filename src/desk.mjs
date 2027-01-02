@@ -1,5 +1,5 @@
 import {profiles,verbs} from './crew.mjs'
-export const status=a=>a.post?'Posted · '+a.post:a.failed?'Save failed':a.goal?.kind==='repair'?'Walking to repairs':a.goal?.kind==='train'?'Going to practice':a.goal?'On the move':a.kind==='repair'?(a.condition>=100?'Ready':'Repairing '+Math.floor(a.service*100)+'%'):verbs[a.kind]
+export const status=a=>a.post?'Posted · '+a.post:a.failed?'Save failed':a.goal?.kind==='repair'?'Walking to repairs':a.goal?.kind==='train'?'Going to practice':a.goal?'On the move':a.chat?'Chatting with '+profiles[a.chat.with].name:a.kind==='repair'?(a.condition>=100?'Ready':'Repairing '+Math.floor(a.service*100)+'%'):verbs[a.kind]
 export function crewDesk(hud,crew,onChange,go,onRepair,observe,deploy){
  const dialog=document.createElement('dialog')
  dialog.id='personnel';dialog.setAttribute('aria-labelledby','deskName')
@@ -11,23 +11,23 @@ export function crewDesk(hud,crew,onChange,go,onRepair,observe,deploy){
  function draw(){
   const hiring=current==='recruit',service=current==='repair'
   const n=crew.actors.length,active=crew.servicing()
-  find('#deskName').textContent=hiring?'Crew terminal · Preview':service?'Companion repairs':'Off duty'
-  find('#blurb').textContent=hiring?n+' / 4 recruited. New arrivals come with wear. Use the repair bay to restore their condition.':service?'Select a companion for a diagnostic scan and repair. One Frame at a time.':'Select a companion to go and see what they’re doing.'
+  find('#deskName').textContent=hiring?'Starter companion':service?'Companion repairs':'Off duty'
+  find('#blurb').textContent=hiring?(n?'Your starter is already assigned. Additional recruitment is closed.':'One Steel companion is ready to join you.'):service?'Select a companion for a diagnostic scan and repair. One Frame at a time.':'Select a companion to go and see what they’re doing.'
   const list=find('#list'),focusId=document.activeElement?.dataset.crew
   list.replaceChildren()
   if(!n&&!hiring){
-   const msg=document.createElement('p');msg.textContent='Your crew is empty. The terminal by the entrance is accepting recruits.'
+   const msg=document.createElement('p');msg.textContent='Your crew is empty. Claim your starter at the Recruit terminal.'
    const b=document.createElement('button');b.textContent='Walk to crew terminal';b.onclick=()=>{dialog.close();go('recruit')}
    list.append(msg,b)
   }
   for(const [id,p] of profiles.entries()){
    const a=crew.actors.find(o=>o.id===id)
-   if(!hiring&&!a)continue
+   if(hiring?id!==crew.starterId:!a)continue
    const row=document.createElement('div')
    row.className='person';row.style.setProperty('--tone',p.color)
-   row.innerHTML='<div><strong>'+p.name+'</strong> <small>'+p.type+'</small><p>'+(hiring?p.intro:status(a))+'</p><span>Condition '+(a?.condition??p.condition)+'%</span></div>'
+   row.innerHTML='<div><strong>'+p.name+'</strong> <small>'+p.type+'</small><p>'+(hiring?p.intro:status(a))+'</p><span>Condition '+(a?.condition??100)+'%</span></div>'
    const btn=document.createElement('button')
-   btn.dataset.crew=id;btn.textContent=hiring?a?'Joined':'Recruit':a.post?'Deploy':service?a.condition===100?'Ready':a===active?'In service':'Repair':'Find'
+   btn.dataset.crew=id;btn.textContent=hiring?a?a.post?'Posted':'Joined':'Claim':a.post?'Deploy':service?a.condition===100?'Ready':a===active?'In service':'Repair':'Find'
    btn.disabled=hiring?!!a:!a.post&&service&&(a.condition===100||!!active||crew.busy(a))
    btn.onclick=()=>{
     if(!hiring&&a.post){dialog.close();deploy();return}

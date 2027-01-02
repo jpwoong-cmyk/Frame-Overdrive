@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {buildHangar} from './hangar.mjs'
 import {residents} from './residents.mjs'
-import {createCrew} from './crew.mjs'
+import {createCrew,crewKey} from './crew.mjs'
 import {bedPose} from './workshop.mjs'
 import {loadout,sockets,sides,changeGear} from './fittings.mjs'
 import {catalogue,physicalMounts} from './equipment.mjs'
@@ -44,8 +44,9 @@ assert.deepEqual(onWall(),[...models].sort())
 hall.fittings({})
 assert.deepEqual(onWall(),[])
 const render=residents(hall.root,body,new T.Texture())
+storage.setItem(crewKey('A'),JSON.stringify([1,0,2,3].map(id=>({id,condition:72}))))
 let n=38;const crew=createCrew('A',storage,()=>((n=n*16807%2147483647)/2147483647))
-const real=crew.recruit(1);crew.recruit(0);crew.recruit(2);crew.recruit(3)
+const real=crew.actors[0]
 const home={position:spot(-9.47,-2.63)}
 let now=0
 function run(test,max=1200){

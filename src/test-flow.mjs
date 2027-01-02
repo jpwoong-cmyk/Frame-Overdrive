@@ -31,8 +31,9 @@ class Element{
  querySelector(k){return get(k.replace(/^#/,''))}
  querySelectorAll(k){return this.children.flatMap(c=>c.tag===k?[c]:c.querySelectorAll(k))}
 }
+const events={}
 let pageHash='',next,now=performance.now()
-Object.assign(globalThis,{document:{body:new Element('body'),addEventListener:noop,createElement:t=>new Element(t),getElementById:get,activeElement:get('roam')},Option:Element,history:{replaceState(a,b,url){pageHash=url}},window:{addEventListener:noop},innerWidth:1440,innerHeight:900,matchMedia:()=>new Element('media'),localStorage:storage,sessionStorage:storage,requestAnimationFrame:cb=>next=cb,cancelAnimationFrame:noop})
+Object.assign(globalThis,{document:{body:new Element('body'),addEventListener:noop,createElement:t=>new Element(t),getElementById:get,activeElement:get('roam')},Option:Element,history:{replaceState(a,b,url){pageHash=url}},window:{addEventListener:(name,fn)=>events[name]=fn},innerWidth:1440,innerHeight:900,matchMedia:()=>new Element('media'),localStorage:storage,sessionStorage:storage,requestAnimationFrame:cb=>next=cb,cancelAnimationFrame:noop})
 const ctx=new Proxy({getImageData(){return {data:new Uint8ClampedArray(300*175*4)}}},{get:(t,k)=>t[k]||(()=>ctx)})
 const tex=(w,h,paint)=>{paint(ctx,w,h);return new T.Texture({getContext:()=>ctx})}
 const scene=new T.Scene(),body=new T.Group(),camera=new T.PerspectiveCamera(46,1.6,.04,160),bones=names.map(()=>new T.Matrix4()),eyes=new T.Vector4(),pose=rigMotion(bones,eyes)
@@ -148,4 +149,29 @@ station('training')
 run(()=>get('p').textContent.includes('laser')||get('p').textContent.includes('machine gun'),2000)
 console.log(get('p').textContent)
 get('endFit').onclick()
-console.log('Hangar fitting, paint, stow, deployment, repair and practice passed')
+station('recruit','View starter')
+assert.equal(get('list').children.length,1)
+const starterButton=get('list').querySelectorAll('button')[0]
+assert.equal(Number(starterButton.dataset.crew),0)
+assert(starterButton.disabled)
+get('closeDesk').onclick()
+function walk(code,until){
+ events.keydown({code,preventDefault:noop})
+ run(until)
+ events.keyup({code})
+}
+walk('KeyD',()=>body.position.x>dock.x+1.35)
+walk('KeyW',()=>body.position.z< -2.32)
+walk('KeyA',()=>body.position.x<dock.x-1.23)
+assert(get('engage').textContent.includes('Watch the lounge'))
+events.keydown({code:'KeyE'})
+pause(20)
+assert.equal(get('fitPanel').dataset.mode,'lounge')
+assert(!body.visible)
+events.keydown({key:'Escape'})
+pause(10)
+assert(body.visible)
+get('plan').onclick();find(el=>el.dataset.zone==='lounge').onclick()
+assert.equal(get('fitPanel').dataset.mode,'lounge')
+get('endFit').onclick()
+console.log('Hangar fitting, paint, stow, deployment, repair, practice, starter and lounge passed')

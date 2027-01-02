@@ -9,12 +9,12 @@ import {spot} from './navigation.mjs'
 import {cycleLength} from './transfer.mjs'
 const {clamp}=MathUtils
 export const profiles=[
- {name:'Pip',type:'Performer',color:'#eba52c',trim:'#974325',speed:2.5,condition:93,likes:{dance:14,train:9,watch:2,inspect:3,slack:2},intro:'Starts a dance wherever there’s room. Often heads over to watch practice.'},
+ {name:'Pip',type:'Performer',color:'#eba52c',trim:'#974325',speed:2.5,condition:93,likes:{dance:14,train:9,watch:2,inspect:3,slack:6},intro:'Starts a dance wherever there’s room. Often heads over to watch practice.'},
  {name:'Moss',type:'Lounger',color:'#46ac91',trim:'#20605b',speed:1.57,condition:72,likes:{slack:14,train:3,read:4,watch:2,inspect:1},intro:'Claims the sofa for a long recharge. Sometimes picks up a manual.'},
  {name:'Quill',type:'Reader',color:'#9c83e6',trim:'#474679',speed:1.9,condition:85,likes:{read:14,train:5,study:4,watch:2,slack:2},intro:'Carries a book between quiet spots and browses manuals in the common room.'},
  {name:'Flux',type:'Researcher',color:'#44a5eb',trim:'#224c87',speed:2.25,condition:64,likes:{study:14,train:11,inspect:7,watch:1,read:2},intro:'Studies schematics on a tablet and checks equipment between experiments.'}
 ]
-export const verbs={dance:'Dancing',slack:'Lounging',read:'Reading',study:'Studying',inspect:'Inspecting gear',watch:'Looking around',repair:'Under repair',train:'Practising',fit:'Fitting weapons'}
+export const verbs={beat:'Keeping time',dance:'Dancing',slack:'Lounging',read:'Reading',study:'Studying',inspect:'Inspecting gear',watch:'Looking around',repair:'Under repair',train:'Practising',fit:'Fitting weapons'}
 export const crewKey=saves.crew
 export function readCrew(pilot,storage=gameStorage()){
  const key=crewKey(pilot)
@@ -27,6 +27,9 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
  const memoryKey=saves.needs(pilot)
  let memory={};try{memory=JSON.parse(storage.getItem(memoryKey)||'{}')||{}}catch{}
  let sinceSave=0
+ const roster=readCrew(pilot,storage)
+ // The first saved member is the original starter, even while posted.
+ const starterId=roster[0]?.id??Math.floor(random()*profiles.length)
  const actors=[],repair=berths.find(b=>b.kind==='repair')
  const range=berths.find(b=>b.kind==='train')
  const training=()=>actors.find(a=>a.goal===range||a.spot===range)
@@ -57,20 +60,59 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
   return true
  }
  function available(b,actor){return actors.every(other=>other===actor||other.spot!==b&&other.goal!==b)}
+ // A cushion is reserved independently of what its occupant decides to do.
+ function settle(a,b){
+  a.spot=b;a.goal=null
+  if(b.seat){
+   a.kind=a.needs.energy<18?'slack':['beat','slack','read','study'][a.id]
+   if(a.id===1&&a.visits&&random()<.24)a.kind='read'
+   a.visits++
+   a.wait=(a.id===1?26:17)+random()*9
+  }else{
+   a.kind=b.kind
+   a.wait=b===platform?Infinity:b===range?16:7+10*random()
+  }
+ }
+ let conversation=null
+ function socialise(dt){
+  const pair=actors.filter(a=>!a.post&&!a.goal&&a.spot?.seat&&a.activity===1)
+  for(const a of actors)a.chat=null
+  if(pair.length!==2){conversation=null;return}
+  const [left,right]=pair.sort((a,b)=>a.position.x-b.position.x)
+  if(!conversation){
+   const lead=left.id===0||right.id===1||left.needs.social>right.needs.social&&right.id!==0
+   conversation={time:0,first:lead?left:right}
+  }
+  conversation.time+=dt
+  const t=conversation.time
+  if(t>12){conversation={time:0,first:conversation.first===left?right:left};return}
+  if(t>6.8)return
+  for(const a of pair){
+   const other=a===left?right:left
+   const time=t-(conversation.first===a?0:1.45)
+   if(time<0||time>5.25)continue
+   a.chat={with:other.id,side:a===left?1:-1,time}
+   a.needs.social=clamp(a.needs.social-dt*4,0,100)
+  }
+ }
  function choose(a,first=false){
   const prefs={...profiles[a.id].likes,slack:profiles[a.id].likes.slack||2}
   const options=berths.filter(b=>prefs[b.kind]&&available(b,a)&&b!==a.spot)
   const needs=a.needs
+  const seat=options.find(b=>b.seat)
+  const neighbour=actors.find(o=>o!==a&&!o.post&&o.spot?.seat&&!o.goal)
+  if(seat&&!a.spot?.seat&&(first||needs.energy<18||a.away>=42)){a.suggestion=null;return seat}
   const weights=options.map(b=>{
    const rest=b.kind==='slack',stim=['dance','train','study','read','inspect'].includes(b.kind)
    const utility=rest?1+(100-needs.energy)/16:stim?.35+needs.energy/75+needs.boredom/45:1+needs.social/60
-   return prefs[b.kind]*utility*(a.kind===b.kind?.16:1)/options.filter(c=>b.kind===c.kind).length
+   const weight=rest&&neighbour?1+needs.social/14:1
+   return prefs[b.kind]*utility*weight*(a.spot?.kind===b.kind?.06:1)/options.filter(c=>b.kind===c.kind).length
   })
   const suggestion=a.suggestion;a.suggestion=null
   if(suggestion&&needs.energy>12){const b=options.find(b=>b.kind===suggestion);if(b)return b}
   const kinds=[...new Set(options.map(b=>b.kind))]
   if(!first&&kinds.length>1)brain?.ask('crew-'+a.id,kinds,{personality:profiles[a.id].type,needs,previous:a.kind,condition:a.condition},choice=>{if(!busy(a))a.suggestion=choice})
-  if(first)return options.find(b=>b.kind===Object.keys(prefs)[0])??options[0]
+  if(first)return options.find(b=>b.kind===Object.keys(prefs)[0])??options.find(b=>b.kind==='read')??options[0]
   let roll=random()*weights.reduce((x,y)=>x+y,0)
   return options.find((b,i)=>(roll-=weights[i])<=0)??options.at(-1)
  }
@@ -81,22 +123,24 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
  function add({id,condition,post=null},arrive){
   const stored=memory[id]||{},needs=Object.fromEntries(['energy','boredom','social'].map((k,i)=>[k,Number.isFinite(stored[k])?clamp(stored[k],0,100):[80,40,40][i]]))
   const a={id,post,needs,armour:companionKit(pilot,id,profiles[id],storage),gear:loadout(pilot,id,storage),condition,position:spot(-4.98,2.92),yaw:0,phase:random()*24,cycle:0,walkWeight:0,activity:0,kind:'watch',
-   goal:null,spot:null,route:[],wait:0,blocked:0,service:0}
-  const b=choose(a,true)
+   visits:0,away:0,chat:null,goal:null,spot:null,route:[],wait:0,blocked:0,service:0}
+  const b=post?null:choose(a,true)
   actors.push(a)
   if(post)return a
   if(arrive){
    const spawn=[[-4.9,2.45],[-4.6,8.88],[-7.35,10.46],[-11.45,1.46]].map(p=>spot(...p))
    a.position.copy(spawn.find(p=>actors.every(o=>o===a||o.post||o.position.distanceTo(p)>2.07))||spawn.at(-1))
    send(a,b)
-  }else{a.position.copy(point(b));a.spot=b;a.kind=b.kind;a.yaw=b.yaw;a.activity=1;a.wait=5+id*2.3}
+  }else{a.position.copy(point(b));settle(a,b);a.yaw=b.yaw;a.activity=1}
   return a
  }
- readCrew(pilot,storage).forEach(r=>add(r,false))
+ roster.forEach(r=>add(r,false))
  function recruit(id){
-  if(!profiles[id]||actors.some(a=>a.id===id)||actors.length>=4)return
-  const r={id,condition:profiles[id].condition}
-  save([...records(),r]);return add(r,true)
+  if(id!==starterId||actors.length||readCrew(pilot,storage).length)return
+  const r={id,condition:100,post:null}
+  companionKit(pilot,id,profiles[id],storage).save(Array(13).fill(1))
+  loadout(pilot,id,storage).save({})
+  save([r]);return add(r,true)
  }
  const servicing=()=>actors.find(a=>a.goal===repair||a.spot===repair&&a.condition<100)
  function request(id){
@@ -111,13 +155,15 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
    if(a.post)continue
    const profile=profiles[a.id]
    a.phase+=dt
-   const n=a.needs,rest=a.kind==='slack'&&!a.goal,active=!a.goal&&['train','dance','study','read','inspect'].includes(a.kind)
+   const seated=a.spot?.seat&&!a.goal
+   a.away=seated?0:a.away+dt
+   const n=a.needs,rest=seated,active=!a.goal&&['train','dance','study','read','inspect','beat'].includes(a.kind)
    n.energy=clamp(n.energy+dt*(rest?1.8:active?-.95:-.35),0,100)
    n.boredom=clamp(n.boredom+dt*(active?-1.8:.8),0,100)
    n.social=clamp(n.social+dt*(a.kind==='dance'||a.kind==='watch'?-.9:.35),0,100)
    const from=a.position.clone()
    if(a.goal){
-    a.activity=squash(a.activity-dt*(a.kind==='repair'?.78:2.6))
+    a.activity=squash(a.activity-dt*(a.kind==='repair'?.78:a.spot?.seat?1.12:2.6))
     if(!a.activity){
      a.spot=null
      const dst=a.route[0]||point(a.goal)
@@ -125,8 +171,8 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
      if(d<=.058){
       a.route.shift();a.delay=0
       if(!a.route.length){
-       a.spot=a.goal;a.goal=null;a.kind=a.spot.kind
-       a.wait=a.kind==='fit'?Infinity:a.kind==='train'?16:(7+10*random())*(a.kind==='slack'?1.45:1)
+       a.position.copy(dst)
+       settle(a,a.goal)
       }
      }else{
       v.normalize()
@@ -165,7 +211,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
     }
    }else if(a.spot){
     const turn=delta(a.yaw,a.spot.yaw);a.yaw+=clamp(turn,-dt*4.9,dt*4.9)
-    if(Math.abs(turn)<.28)a.activity=squash(a.activity+dt*(a.kind==='repair'?.69:2.2))
+    if(Math.abs(turn)<.28)a.activity=squash(a.activity+dt*(a.kind==='repair'?.69:a.spot.seat?.95:2.2))
     if(a.spot===repair&&a.condition<100){
      if(a.activity===1)a.service=squash(a.service+dt/6)
      if(a.service>=1){
@@ -178,6 +224,7 @@ export function createCrew(pilot,storage=gameStorage(),random=Math.random,brain=
    a.cycle+=dist/cycleLength
    a.walkWeight=clamp(a.walkWeight+(dist>.0001?1:-1)*dt*6,0,1)
   }
+  socialise(dt)
  }
- return {actors,assign,advance,recruit,request,servicing,fit,release,training,busy}
+ return {actors,starterId,assign,advance,recruit,request,servicing,fit,release,training,busy}
 }

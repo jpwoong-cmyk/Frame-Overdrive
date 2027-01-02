@@ -48,30 +48,36 @@ export function crewGeometry(source){
  return g
 }
 const up=new V(0,1,0),forward=new V(0,0,1)
-export function routine(kind,t,id){
+// The listener reacts a moment after the speaker. Keep hand props on both wrists.
+export function routine(kind,t,id,seated=kind==='slack',chat=null){
+ const rhythm=kind==='beat',time=chat?.time??0
+ const reply=smoothstep(time,0,.84)*(1-smoothstep(time,3.45,5.25))
+ const look=(chat?.side??0)*reply,nod=reply*sin(time*5.1)
+ const tap=rhythm?sin(6*t):0
  const beat=t*(id===0?5.74:4.88),sw=sin(beat),pulse=cos(2*beat),breath=sin(t*2.17+id)
  const dance=kind==='dance',slack=kind==='slack',book=kind==='read',study=kind==='study',fix=kind==='repair'
  const aim=kind==='train',locked=kind==='fit'||fix
  const kick=aim&&t%2.6<1.28?Math.max(0,1-(t%.32)/.16):0
- const yaw=locked?0:aim?-.08+.056*sin(t*2.3):dance?.23*sw:slack?-.22:book?.12*sin(t*1.7):study?.18*sin(t*1.84):.17*sin(.9*t)
- const tilt=dance?.2*sw:slack?.19:.018*breath
- const spine=turn(slack?-.28:book?.14:study?.11:.03,yaw*.55,tilt*.6)
- const hip=new V(dance?.145*sw:.015*breath,slack?.82:dance?1.235-.08*pulse:1.352+.013*breath,0)
+ const yaw=seated?.97*look+.065*sin(1.34*t):locked?0:aim?-.08+.056*sin(t*2.3):dance?.23*sw:slack?-.22:book?.12*sin(t*1.7):study?.18*sin(t*1.84):.17*sin(.9*t)
+ const tilt=dance?.2*sw:slack?.18*(1-reply):rhythm?.1*tap:.018*breath
+ const spine=turn(slack?-.23+.21*reply:book?.14:study?.11:rhythm?.04*tap:.03,yaw*(seated?.48:.55),tilt*.6)
+ const hip=new V(dance?.145*sw:.015*breath,seated?.897:dance?1.235-.08*pulse:1.352+.013*breath,0)
  const q={},p={},matrices={}
  function put(k,v,r){
   p[k]=v;q[k]=r;matrices[k]=new M().compose(v,r,one).multiply(new M().makeTranslation(...rest[k].clone().negate().toArray()))
  }
  const link=(a,b)=>rest[b].clone().applyMatrix4(matrices[a])
  const align=(a,b,dir)=>new Q().setFromUnitVectors(diff(rest[b],rest[a]).normalize(),dir.clone().normalize())
- put('Hips',hip,turn(0,-yaw*.42))
+ put('Hips',hip,turn(0,seated?0:-yaw*.42))
  put('Spine',link('Hips','Spine'),spine)
- const pitch=aim?-.02+.046*cos(2*t):slack?-.31+.064*breath:book?.48+.04*cos(t*2):study?.28+.09*sin(t*2.3):fix?.17:.045+.06*(dance?pulse:breath)
+ const pitch=seated?lerp(slack?-.21+.12*breath:book?.49+.04*cos(t*2):study?.31+.08*breath:.08+.11*tap,.03,reply)+.14*nod:aim?-.02+.046*cos(2*t):slack?-.31+.064*breath:book?.48+.04*cos(t*2):study?.28+.09*sin(t*2.3):fix?.17:.045+.06*(dance?pulse:breath)
  put('Head',link('Spine','Head'),turn(pitch,yaw,tilt))
  for(const s of [-1,1]){
   const side=s>0?'.L':'.R',th='Thigh'+side,sh='Shin'+side,foot='Foot'+side
   const h=link('Hips',th)
   const lift=dance?.17*Math.max(0,s*sw)**2:0
-  const ankle=new V(s*(slack?.52:dance?.516:.432),.307+lift+(slack?.09:0),slack?.88+s*.048:s*.09+lift)
+  const ankle=seated?new V(s*.5,.307+(slack?.075:rhythm?.053*(1+s*tap):0),slack?.86+s*.045:.65+s*.04)
+   :new V(s*(dance?.516:.432),.307+lift,s*.09+lift)
   const axis=diff(ankle,h),A=rest[th].distanceTo(rest[sh]),B=rest[sh].distanceTo(rest[foot])
   const d=axis.length();axis.normalize()
   const bend=new V(s*.22,.55,1);bend.addScaledVector(axis,-bend.dot(axis)).normalize()
@@ -89,14 +95,18 @@ export function routine(kind,t,id){
    const pump=s*sw
    a.set(s*(.72+.18*pulse),-.26+.92*pump,.39)
    b.set(s*(.32+.65*cos(beat)*s),.58+.63*pump,.62)
+  }else if(rhythm){
+   const wave=chat?.side===s?reply:0
+   a.set(s*(.37+.36*wave),-.94+.51*wave,.26)
+   b.set(-s*.46+s*wave*.55,-.32+.24*tap*s+wave*(1.3+.22*sin(time*9)),.85-.55*wave)
   }else if(book){
-   a.set(.31*s,-.74,.62);b.set(-s*.78,.36+.065*breath,.89)
+   a.set(.31*s,-.74,.62);b.set(-s*.78,.36+.065*breath-.27*reply,.89)
   }else if(study){
    const tap=.5+.5*sin(t*4.1)
    if(s>0){a.set(.19,-.65,.64);b.set(-.86,.21+.28*tap,.98)}
    else{a.set(-.34,-.79,.54);b.set(.86,.1,.93)}
   }else if(slack){
-   a.set(.61*s,-.81,.02);b.set(-.13*s,-.4,.85)
+   a.set(.48*s,-.81,.19);b.set(-.25*s,-.47+.22*nod,.85)
   }else if(fix){a.set(.21*s,-.99,.08);b.set(.05*s,-.97,.2)}
   a.normalize().applyQuaternion(spine);b.normalize().applyQuaternion(spine)
   const elbow=shoulder.clone().addScaledVector(a,rest[arm].distanceTo(rest[fore]))
@@ -105,11 +115,11 @@ export function routine(kind,t,id){
   put(hand,wrist,align(fore,hand,b))
   put('Guard'+side,shoulder,spine.clone().multiply(turn(-.08,0,dance?s*(.35+.35*sw*s):0)))
  }
- return {matrices,p}
+ return {matrices,p,reply,look}
 }
 export function animateCrew(actor,clock){
  const {kind,id,activity,cycle,walkWeight,bones,eyes,hold}=actor
- const base=routine(kind,clock,id)
+ const base=routine(kind,clock,id,actor.spot?.seat,actor.chat)
  const gait=walkWeight>0?solve('walk',cycle,{}, {sprintBlend:0,runWeight:1,time:clock}):null
  const stand=activity<1?solve('idle',clock*.4):null
  const a=new Q(),b=new Q(),v=new V(),src=new V()
@@ -123,11 +133,11 @@ export function animateCrew(actor,clock){
   bones[i].compose(v,a,one)
  }
  const age=(clock+id*1.13)%(3.1+.39*id)
- expression(eyes,.13*sin(clock*1.92),kind==='read'||kind==='study'?-.22:0,kind==='study'?.64:.04,age)
- if(kind==='slack')eyes.w=lerp(eyes.w,.93,activity)
+ expression(eyes,.13*sin(clock*1.92)+.3*base.look,kind==='read'||kind==='study'?-.22*(1-base.reply):0,kind==='study'?.64:.04,age)
+ if(kind==='slack')eyes.w=lerp(eyes.w,.93,activity*(1-base.reply))
  const left=rest['Hand.L'].clone().applyMatrix4(bones[names.indexOf('Hand.L')])
  const right=rest['Hand.R'].clone().applyMatrix4(bones[names.indexOf('Hand.R')])
  hold.position.copy(left).lerp(right,.5);hold.position.y+=.143;hold.position.z+=.11
- hold.rotation.set(-.76,.09*sin(clock*1.53),.018*cos(clock))
+ hold.rotation.set(-.76,.09*sin(clock*1.53)+.53*base.look,.018*cos(clock),'YXZ')
  hold.scale.setScalar(smoothstep(activity,.36,.93))
 }

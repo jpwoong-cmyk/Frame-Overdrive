@@ -33,6 +33,10 @@ export function residents(root,body,shadow){
    for(const y of [-.304,.304])box(leaf,0xe9b35f,.286*s,y,.097,.484,.018,.012)
    if(s>0)for(let j=0;j<4;j++)box(leaf,0xffe5b4,.283,.115-j*.071,.097,j===0?.364:.237,.028,.013)
   }
+  const page=new T.Group()
+  book.add(page)
+  box(page,0xe9cda4,.261,0,0,.521,.77,.012)
+  for(let j=0;j<6;j++)box(page,0x634e3a,.26,.19-j*.079,.008,.355,.012,.004)
   box(book,0xbd7630,0,0,.071,.1,.85,.138)
   box(pad,0x112738,0,0,0,1.02,.774,.123)
   box(pad,0x237483,0,0,.067,.932,.675,.018)
@@ -43,13 +47,13 @@ export function residents(root,body,shadow){
   const ground=new T.Mesh(new T.PlaneGeometry(3.6,2.48),new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.98,depthWrite:false}))
   ground.rotation.x=-Math.PI/2;unit.add(ground)
   const rack=sockets(unit,bones,a.armour.slots)
-  Object.assign(a,{rack,plates,unit,hold,book,pad,bones,eyes,ground,chart})
+  Object.assign(a,{rack,plates,unit,hold,book,pad,bones,eyes,ground,chart,page})
  }
- function update(actors,reduced,selected=null,dissolve=0){
+ function update(actors,reduced,selected=null,dissolve=0,lounge=false){
   for(const a of actors){
-   const fitting=selected===a
+   const fitting=selected===a,close=fitting||lounge&&a.spot?.seat
    // Borrow the original Steel meshes for close inspection only.
-   if(a.plates&&!fitting&&a.inspecting){
+   if(a.plates&&!close&&a.inspecting){
     a.plates.forEach((part,i)=>{part.geometry=shared[i]})
     a.inspecting=false
    }
@@ -58,7 +62,7 @@ export function residents(root,body,shadow){
     continue
    }
    if(!a.unit)add(a)
-   if(fitting&&!a.inspecting){
+   if(close&&!a.inspecting){
     a.plates.forEach((part,i)=>{part.geometry=parts[i].geometry})
     a.inspecting=true
    }
@@ -75,12 +79,17 @@ export function residents(root,body,shadow){
    unit.rotation.set(0,remote?0:a.yaw,0)
    if(tilt){const b=bedPose(tilt);unit.position.y=b.height;unit.rotation.x=b.angle}
    // Keep the crew's feet clear of the practice deck.
-   const lane=T.MathUtils.smoothstep(a.position.x,-7.5,-6.8)*(1-T.MathUtils.smoothstep(a.position.x,-.3,.36))*T.MathUtils.smoothstep(a.position.z,7.45,7.88)*(1-T.MathUtils.smoothstep(a.position.z,11.74,12.2))
+   const lane=T.MathUtils.smoothstep(a.position.x,-13.07,-12.37)*(1-T.MathUtils.smoothstep(a.position.x,-5.87,-5.21))*T.MathUtils.smoothstep(a.position.z,-8.62,-8.19)*(1-T.MathUtils.smoothstep(a.position.z,-4.33,-3.87))
+   // Walk to the front of the cushion, then lower back onto the upholstery.
+   if(!remote&&a.spot?.seat)unit.position.z-=1.08*T.MathUtils.smoothstep(a.activity,0,.9)
    if(!tilt)unit.position.y+=.046*lane
    ground.visible=tilt<.02
    ground.position.y=.015;book.visible=a.kind==='read';pad.visible=a.kind==='study'
    chart.rotation.z=t
-   animateCrew(remote?{...a,kind:'fit',activity:1,walkWeight:0}:a,t)
+   const turn=T.MathUtils.smoothstep(t%6,3.8,5.16)
+   a.page.visible=turn>0&&turn<1
+   a.page.rotation.y=.34+turn*(Math.PI-.68)
+   animateCrew(remote?{...a,kind:'fit',activity:1,walkWeight:0,chat:null}:reduced?{...a,chat:a.chat&&{...a.chat,time:2}}:a,t)
    a.drilling=a.kind==='train'&&a.activity>.94&&!a.goal
    a.shot=a.drilling&&!reduced&&t%2.6<1.28?Math.max(0,1-(t%.32)/.156):0
    a.rack.update(fitting?a.gear.value:a.drilling?(a.id%2?beam:practice):blank,a.shot,fitting?dissolve:0)

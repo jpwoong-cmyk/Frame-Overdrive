@@ -52,7 +52,8 @@ After **Activate** or **Enter HQ**, choose **Open garage**. FRAME walks into the
 
 ## Hangar and companions
 
-- **Recruit** is a temporary terminal. Recruit up to four companions in total. They roam, rest, study or train according to their personalities.
+- **Recruit** faces the entrance and shows only your starter. New pilots receive a single unarmed Steel companion. Older pilots keep everyone they already recruited. Use **Crew** to find them or **Deploy** to manage their posts.
+- **Off Duty** opens a live view of the two sofa seats. Select it on the floor plan, click the sofa or use the station nearby. Exit with × or Esc. Pip keeps time, Moss recharges, Quill reads and Flux studies a tablet. When two companions sit together, they can turn and respond to each other. Posted companions stay in the field.
 - **Armoury** lists your FRAME and each recruit, including deployed companions. Select one to see its saved weapons on the platform. You can edit a deployed companion without recalling it.
 - **Weapons** and **Armour** share the preview. Use the arrows to turn the Frame. **Done**, **×** or **Esc** stows the weapons with a cyan pixel dissolve. Reduced motion stows them immediately. The loadout stays equipped for combat.
 - Each Frame saves paint independently for the active pilot. **Original** restores Steel on your FRAME or a companion’s factory colours. **Undo** reverses up to 50 edits while fitting that Frame.

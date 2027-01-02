@@ -31,7 +31,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const hud=document.createElement('div')
  hud.id='base'
  hud.innerHTML=`<button id="skip">Skip walk &nbsp; ›</button><div id="roam" hidden>
- <div class="ribbon"><div><b>HQ 05 &nbsp; / &nbsp; COMMONS</b><strong></strong></div><div class="actions"><button id="roster">Crew &nbsp; 0/4</button><button id="plan">Floor plan</button><button id="backHQ">HQ</button></div></div>
+ <div class="ribbon"><div><b>HQ 05 &nbsp; / &nbsp; COMMONS</b><strong></strong></div><div class="actions"><button id="roster">Crew</button><button id="plan">Floor plan</button><button id="backHQ">HQ</button></div></div>
  <button id="wallDeploy" aria-label="Deploy companions">Deploy</button><div id="pins" hidden></div><aside id="nearby"></aside><div id="noticeBase" role="status"></div>
  <div class="foot"><span id="guide"></span><button id="engage" hidden></button></div>
  <div id="stick" aria-hidden="true"><div></div></div></div>`
@@ -49,7 +49,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  const crew=createCrew(account.id,gameStorage(),Math.random,brain)
  const renderCrew=residents(root,body,shadow)
  function crewCount(){
-  hall.crewCount(crew.actors.length);$('roster').textContent='Crew  '+crew.actors.length+'/4'
+  hall.starterScreen(profiles[crew.starterId].name)
+  $('roster').textContent='Crew  '+crew.actors.length
  }
  crewCount()
  wall.visible=false
@@ -90,11 +91,12 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   route=floor.path(here,point);target=route.at(-1)||null;selected=dest;dirty=true
  }
  function shortcut(s){
-  if(!['equipment','deployment','training'].includes(s.id)){go(s);return}
+  if(!['equipment','deployment','training','lounge'].includes(s.id)){go(s);return}
   cancel();setPlan(false);keys.clear();release()
   if(s.id==='equipment')bay.select()
   if(s.id==='deployment')bay.deploy()
   if(s.id==='training')bay.training()
+  if(s.id==='lounge')bay.lounge()
  }
  function cancel(){route=[];watch=selected=target=null;dirty=true}
  const startCam=camera.position.clone(),startLook=new V(0,0,-1).applyQuaternion(camera.quaternion).multiplyScalar(Math.hypot(.62,1.13,camera.aspect<.8?8:7.83)).add(startCam)
@@ -112,7 +114,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   near=stations.find(s=>here.distanceTo(position(s))<(s.id==='lounge'?2.25:1.91))
   if(planning){
    const small=innerWidth<880||innerHeight<580
-   const coords={world:[.176,.22],training:[.45,.22],lounge:[.795,.22],repair:[.174,.435],equipment:[.17,.71],recruit:[.69,.56],deployment:[.856,.79]}
+   const coords={world:[.176,.22],training:[.45,.22],lounge:[.725,.255],repair:[.174,.435],equipment:[.17,.71],recruit:[.635,.647],deployment:[.856,.79]}
    for(const [i,s] of stations.entries()){
     const el=tags[i],q=position(s);q.x+=dock.x;q.y=1.8;q.project(camera)
     let x=(1+q.x)*innerWidth/2,y=(1-q.y)*innerHeight/2
@@ -137,8 +139,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
  function open(s){
   if(stopped||walking||!s||near!==s||planning||desk.dialog.open)return
   cancel()
-  if(['recruit','repair','lounge'].includes(s.id)){desk.show(s.id);return}
-  if(['equipment','training','deployment'].includes(s.id)){shortcut(s);return}
+  if(['recruit','repair'].includes(s.id)){desk.show(s.id);return}
+  if(['equipment','training','deployment','lounge'].includes(s.id)){shortcut(s);return}
   navigate(s.id)
  }
  function navigate(id){
@@ -192,12 +194,16 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   const r=walking?approach(t):{position:here.clone().add(spot(dock.x,0)),yaw,phase,weight:move,look:0}
   stride(bones,eyes,r.phase,r.weight,clock,0,r.look)
   const height=.027+liftAt(here)
+  const showPilot=bay.mode!=='lounge'
+  body.visible=showPilot
   body.position.copy(r.position);body.position.y=height;body.rotation.y=r.yaw+(bay.preview&&!bay.actor?bay.spin:0)
 
   for(const [i,k] of ['Foot.R','Foot.L'].entries()){
    const p=new V(...home.skeleton.p[k]).applyMatrix4(bones[home.names.indexOf(k)]).applyEuler(body.rotation).add(body.position)
    contact[i].position.set(p.x,height+.009,p.z+.035)
   }
+  shade.visible=showPilot
+  for(const mark of contact)mark.visible=showPilot
   shade.position.copy(body.position);shade.position.y=height+.006
   const travel=step(t,.18,2.12),reveal=step(t,4.18,duration),ratio=innerWidth/innerHeight,portrait=ratio<.8
   nearWall.visible=t>4.72
@@ -208,7 +214,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   led.visible=!!target
   if(target)led.position.set(target.x+dock.x,.07,target.z)
   mounts.update(bay.preview&&!bay.actor?gear.value:blank,0,bay.dissolve)
-  renderCrew(crew.actors,reduced.matches,bay.preview?bay.actor:null,bay.dissolve)
+  renderCrew(crew.actors,reduced.matches,bay.preview?bay.actor:null,bay.dissolve,!portrait&&bay.mode==='lounge')
   if(bay.preview&&bay.actor)bay.actor.unit.rotation.y+=bay.spin
   hall.update(clock,crew.actors,range)
   const focus=new V(r.position.x-1.02*(portrait?.34:1),1.58,r.position.z)
@@ -239,6 +245,9 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
     focusPoint.set(platform.x,2.21,platform.z);eye.set(platform.x+1.11,3.37,platform.z+7.41)
     // Allow the crown mounts and both forelegs to stay inside the preview.
     fov=45
+   }else if(mode==='lounge'){
+    focusPoint.set(-1.04,1.48,-6.87);eye.set(-1.04,3.05,-.06)
+    fov=Math.max(40,2*Math.atan(.565/ratio)*180/Math.PI)
    }else if(mode==='train'){
     focusPoint.set(-9.47,1.78,-6.2);eye.set(-10.83,4.11,1.38)
     fov=Math.max(42,2*Math.atan(.59/ratio)*180/Math.PI)
@@ -320,8 +329,8 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   mounts.dispose()
   for(const a of crew.actors)a.rack?.dispose()
   hud.remove();document.body.classList.remove('in-base','erasing')
-  wall.visible=room.visible=true;baseShade.material.opacity=1
-  for(const o of contact)room.add(o)
+  body.visible=wall.visible=room.visible=true;baseShade.material.opacity=1
+  for(const o of contact){o.visible=true;room.add(o)}
   for(const o of [root,led,shade]){
    scene.remove(o)
    o.traverse(n=>{
@@ -370,7 +379,7 @@ export function enterBase({scene,room,body,bones,eyes,camera,grain,tex,shadow,co
   if(point){
    point.x-=dock.x
    const close=stations.find(s=>position(s).distanceTo(point)<2.15)
-   if(close&&['equipment','deployment','training'].includes(close.id))shortcut(close)
+   if(close&&['equipment','deployment','training','lounge'].includes(close.id))shortcut(close)
    else if(close&&near===close&&!planning)open(close)
    else go(close||point)
   }

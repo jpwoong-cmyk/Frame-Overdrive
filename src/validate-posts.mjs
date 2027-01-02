@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {createCrew,readCrew} from './crew.mjs'
+import {createCrew,readCrew,crewKey} from './crew.mjs'
 import {locations} from './world.mjs'
 import {readPosts,savePostHealth} from './posts.mjs'
 import {sortie} from './patrols.mjs'
@@ -8,10 +8,12 @@ import {streetCapacity} from './mission.mjs'
 import {npcGear,lightRig} from './field-rig.mjs'
 globalThis.matchMedia=()=>({matches:false})
 const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)}
-const pilot='Tester',crew=createCrew(pilot,storage)
+const pilot='Tester'
+storage.setItem(crewKey(pilot),JSON.stringify([0,1,2,3].map(id=>({id,condition:100}))))
+const crew=createCrew(pilot,storage)
 let next=0
 for(const gear of [{armR:'striker01',cap:'spark01'},{armL:'colossus01',armR:'colossus01'},{armL:'technician01',armR:'boulder01'},{}]){
- const a=crew.recruit(next++)
+ const a=crew.actors[next++]
  a.gear.save(gear)
  assert(crew.assign(a,'West relay'))
  assert(!crew.request(a.id))
@@ -25,8 +27,8 @@ const posted=readPosts(pilot,storage)
 assert.deepEqual(posted[1].kit,colours)
 assert.notDeepEqual(posted[0].kit,colours)
 assert.deepEqual(createCrew(pilot,storage).actors[1].armour.slots,colours)
-const other=createCrew('Another pilot',storage).recruit(1)
-assert.deepEqual(other.armour.slots,other.armour.original)
+const other=createCrew('Another pilot',storage,()=>.3).recruit(1)
+assert.deepEqual(other.armour.slots,Array(13).fill(1))
 assert.equal(posted.length,4)
 const noop=()=>{}
 const sim=sortie({scene:new T.Scene(),player:lightRig({armR:'striker01'}),npc:Array.from({length:streetCapacity*2},(_,i)=>lightRig(npcGear[i%4])),posts:posted,

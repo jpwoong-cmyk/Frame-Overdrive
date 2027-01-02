@@ -28,15 +28,21 @@ const r=new Set()
 for(let seed=1;seed<=16;seed++){
  let n=seed
  const pilot='unit-'+seed
- const sim=createCrew(pilot,memory,()=>((n=n*16807%2147483647)/2147483647))
+ const rng=()=>((n=n*16807%2147483647)/2147483647)
+ let sim=createCrew(pilot,memory,rng)
  assert.equal(sim.actors.length,0)
  assert.equal(original.has(crewKey(pilot)),false)
  const target=seed%4
  assert.equal(sim.request(target),false)
- for(let i=0;i<4;i++){
-  assert(sim.recruit(i));assert(!sim.recruit(i))
-  assert.equal(createCrew(pilot,memory).actors.length,i+1)
- }
+ assert(!sim.recruit((sim.starterId+1)%4))
+ const starter=sim.recruit(sim.starterId)
+ assert(starter&&starter.condition===100&&starter.armour.slots.every(x=>x===1))
+ for(let i=0;i<4;i++)assert(!sim.recruit(i))
+ assert.equal(createCrew(pilot,memory).actors.length,1)
+ // Preserve crews saved before the recruitment preview closed.
+ memory.setItem(crewKey(pilot),JSON.stringify(profiles.map(({condition},id)=>({id,condition}))))
+ sim=createCrew(pilot,memory,rng)
+ assert.equal(sim.actors.length,4)
  const tasks=profiles.map(()=>new Set())
  const player={position:spot(-13.58,2.4)}
  for(let frame=0;frame<3400;frame++){
@@ -71,3 +77,39 @@ for(const action of ['dance','slack','read','study','repair','train','fit']){
  }
 }
 console.log('16 simulated crews passed. Activities:',[...r])
+
+// A starter spends time on the sofa alone. A saved neighbour can respond,
+// while a posted companion must never occupy a cushion or join an exchange.
+for(const [id,kind] of ['beat','slack','read','study'].entries()){
+ const key='starter'+id,other=(id+1)%4
+ const save=rows=>memory.setItem(crewKey(key),JSON.stringify(rows.map(id=>({id,condition:100}))))
+ save([id])
+ const solo=createCrew(key,memory)
+ assert.equal(solo.actors[0].kind,kind)
+ assert(solo.actors[0].spot.seat)
+ for(let i=0;i<280;i++){solo.advance(.05);assert.equal(solo.actors[0].chat,null)}
+ save([id,other])
+ const pair=createCrew(key,memory)
+ assert.equal(pair.starterId,id)
+ const [a,b]=pair.actors
+ assert(a.spot.seat&&b.spot.seat&&a.spot!==b.spot)
+ pair.advance(.05)
+ assert.equal(pair.actors.filter(x=>x.chat).length,1)
+ for(let i=0;i<51;i++)pair.advance(.05)
+ assert.equal(a.chat.with,b.id);assert.equal(b.chat.with,a.id)
+ for(const actor of pair.actors){
+  const seated=routine(actor.kind,actor.phase,actor.id,true,actor.chat)
+  const normal=actor.position.clone().set(0,0,1).transformDirection(seated.matrices.Head)
+  assert(normal.x*actor.chat.side>.6)
+  for(const side of ['.L','.R'])for(const [from,to] of [['Thigh','Shin'],['Shin','Foot']]){
+   const x=from+side,y=to+side
+   assert(Math.abs(seated.p[x].distanceTo(seated.p[y])-rest[x].distanceTo(rest[y]))<.003)
+  }
+ }
+ assert(pair.assign(a,'West relay'))
+ pair.advance(.05)
+ assert(!a.chat&&!b.chat&&!a.spot)
+ assert.equal(createCrew(key,memory).starterId,id)
+ assert(!pair.recruit(id))
+}
+console.log('Single starters, individual sofa poses, staggered turns and deployment passed')

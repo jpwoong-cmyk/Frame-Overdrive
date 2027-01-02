@@ -177,23 +177,21 @@ export function buildHangar({scene,grain,tex,shadow,pilot='FRAME',record={wins:0
  soft(tx,2.49,-.32,3.48,1.96,.34,.11,black)
  const screen=tex(768,384,()=>{})
  mesh(new T.PlaneGeometry(3.23,1.72),new T.MeshBasicMaterial({map:screen}),tx,2.5,-.133)
- function crewCount(n){
-  const g=screen.image.getContext('2d');g.fillStyle='#291d19';g.fillRect(0,0,768,384)
-  g.fillStyle='#ffae61';g.fillRect(0,0,768,9)
-  g.font='700 31px monospace';g.fillText('TEMPORARY   /   '+n+' OF 4',44,70)
-  g.font='900 90px Arial';g.fillStyle='#edfdff';g.fillText('RECRUIT',40,181)
-  for(let i=0;i<4;i++){
-   g.fillStyle=i<n?'#51ddad':'#604030';g.fillRect(45+i*174,222,152,113)
-   g.fillStyle='#d6f5ff';g.font='800 58px Arial';g.fillText(i<n?'✓':'+',103+i*174,301)
-  }
+ function starterScreen(name){
+  const g=screen.image.getContext('2d')
+  g.fillStyle='#211815';g.fillRect(0,0,768,384)
+  g.fillStyle='#ff9049';g.fillRect(0,0,768,10)
+  g.font='bold 40px monospace';g.fillText('01   /   RECRUIT',46,74)
+  g.fillStyle='#fff4e8';g.font='900 136px Arial';g.fillText(name.toUpperCase(),40,230,686)
+  g.fillStyle='#ffb876';g.fillRect(45,269,675,3)
+  g.font='bold 42px monospace';g.fillText('STARTER COMPANION',45,339)
   screen.needsUpdate=true
  }
- crewCount(0)
  for(const s of [-1,1])box(tx+s*1.64,2.52,-.11,.031,1.54,.05,amber)
  ring(tx,1.94,.018,1.17,.052,amber,PI,PI)
  lamp(tx,3.6,1.31,0xff802d,14,6)
- placeRecruit(-2.65,5.82,Math.PI/2)
- text('RECRUIT',-.84,.02,5.81,2.94,.52,'#ffb775',-Math.PI/2,true)
+ placeRecruit(-2.12,5.13)
+ text('RECRUIT',-2.12,.02,6.55,2.5,.45,'#ffb775',0,true)
  const placeRest=stage()
  // Common room. Upholstery, old manuals, reading lamps, a low tool table
  // and a drafting terminal are accessible from the same continuous floor.
@@ -214,13 +212,13 @@ export function buildHangar({scene,grain,tex,shadow,pilot='FRAME',record={wins:0
  }
  box(-16.57,1.48,8.21,7.52,2.97,.44,iron)
  box(-16.57,2.36,8.51,7.36,.78,.21,ink)
- text('OFF   DUTY',-16.57,2.36,8.648,3.27,.56,'#ffdf9a')
+ text('OFF DUTY',-16.57,2.36,8.648,1.94,.394,'#ffdf9a')
  for(let i=0;i<6;i++)box(-19.69+i*.16,2.36,8.628,.066,.45,.072,warm).rotation.z=-.33
- soft(-14.25,.58,12.37,2.83,.18,1.27,.08,0xb18a60)
- for(const x of [-15.4,-13.13])box(x,.27,12.37,.12,.54,.93,black)
- for(let i=0;i<3;i++)box(-14.79,.73+.094*i,12.34,.69,.091,.48,[0x246161,0xf2dcab,orange][i]).rotation.y=i*.15
- cyl(-13.59,.856,12.36,.105,.37,iron);cyl(-13.59,1.04,12.36,.11,.025,warm)
- lamp(-15.2,4.4,10.92,0xffbd73,60,11)
+ soft(-13.16,.58,12.96,2.83,.18,1.27,.08,0xb18a60)
+ for(const x of [-14.31,-12.04])box(x,.27,12.96,.12,.54,.93,black)
+ for(let i=0;i<3;i++)box(-13.7,.73+.094*i,12.93,.69,.091,.48,[0x246161,0xf2dcab,orange][i]).rotation.y=i*.15
+ cyl(-12.5,.856,12.95,.105,.37,iron);cyl(-12.5,1.04,12.95,.11,.025,warm)
+ lamp(-16.5,4.4,12.1,0xffcf91,85,11)
  placeRest(15.5,-17)
  const placeManuals=stage()
  box(-9.06,1.33,8.41,2.98,2.66,.77,black)
@@ -285,8 +283,9 @@ export function buildHangar({scene,grain,tex,shadow,pilot='FRAME',record={wins:0
  const controls=[
   ['equipment',-21.5,.2,2.25,-19.39,5.6,15.08],
   ['world',-21,0,-9.75,-13.1,5.5,-7.36],
+  ['lounge',-4.43,0,-8.2,2.37,3.4,-6.29],
   ['training',-12.9,0,-8.85,-5.13,2.89,-4.09],
-  ['recruit',-3.75,0,4.02,-1.75,3.7,7.57],
+  ['recruit',-3.95,0,4.09,-.29,3.7,6.11],
   ['repair',-20.33,0,-3.24,-15.14,4.6,1.17],
   ['equipment',-18.68,.12,3.25,-16.39,2.69,4.86],
   ['deployment',5.44,0,7.96,7.03,5.31,12.69]
@@ -294,5 +293,5 @@ export function buildHangar({scene,grain,tex,shadow,pilot='FRAME',record={wins:0
  function hitStation(ray){
   return controls.find(([,bounds])=>ray.intersectsBox(bounds))?.[0]
  }
- return {root,gate,nearWall,update,crewCount,hitStation,fittings}
+ return {root,gate,nearWall,update,starterScreen,hitStation,fittings}
 }

@@ -12,7 +12,7 @@ import {heavyGun,armGrade01} from './arm-arsenal.mjs'
 import {headGrade01,crownPair} from './head-arsenal.mjs'
 import {sideGrade01} from './side-arsenal.mjs'
 import {shoulderGrade01} from './shoulder-arsenal.mjs'
-import {profiles} from './crew.mjs'
+import {profiles,verbs} from './crew.mjs'
 const specs={...armGrade01,...headGrade01,...sideGrade01,...shoulderGrade01}
 export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit,reduced,studio,refreshWall){
  let inventory=stock(pilot)
@@ -90,7 +90,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
   panel.dataset.mode=key
   mode=key;elapsed=0;panel.hidden=false
   hud.classList.add('using-bay')
-  hud.classList.toggle('monitoring',['train','medical','walk'].includes(key))
+  hud.classList.toggle('monitoring',['train','medical','walk','lounge'].includes(key))
   hud.querySelector('#roam').inert=true
   pick('#bayCode').textContent=code;pick('h2').textContent=title;list.replaceChildren();msg.textContent=''
   panel.scrollTop=0;close.focus({preventScroll:true})
@@ -324,6 +324,12 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
    msg.textContent=actor.failed?'Could not save repair':actor.condition===100?'Service complete':actor.goal?'Approaching bed':actor.activity<1?'Positioning table':'Diagnostic scan   /   '+Math.round(actor.service*100)+'%'
    if(actor.condition===100&&actor.kind!=='repair')exit()
    else if(actor.condition===100&&actor.activity===0)exit()
+  }else if(mode==='lounge'){
+   const seats=crew.actors.filter(a=>!a.post&&a.spot?.seat&&!a.goal)
+   const pair=seats.length===2&&seats.every(a=>a.chat)
+   const text=pair?seats.map(a=>profiles[a.id].name).join(' and ')+' are chatting.':
+    seats.map(a=>profiles[a.id].name+' · '+verbs[a.kind]).join('   /   ')||'The sofa is free.'
+   if(msg.textContent!==text)msg.textContent=text
   }else if(mode==='train'){
    const a=crew.training()
    msg.textContent=a?profiles[a.id].name+(a.drilling?'   /   '+(a.id%2?'Prism laser':'Striker machine gun'):' is approaching the range'):crew.actors.length?'Idle  /  Companions choose when to train.':'Recruit a companion at the crew terminal.'
@@ -331,6 +337,7 @@ export function bayPanel(hud,crew,player,pilot,walk,leave,paint,practice,recruit
  }
  return {select,deploy,update,exit,get call(){return call},get preview(){return preview},
   get dissolve(){return stowing?elapsed/.64:0},get mode(){return mode},get actor(){return actor},get spin(){return spin},
+  lounge(){page('lounge','OFF DUTY','Lounge')},
   training(){
    page('train','TRAINING','Training area')
    button(list,'Test my loadout',practice,'myPractice')
