@@ -24,6 +24,7 @@ export const coreFaults=Object.freeze({
 })
 export function classifyCoreError(error){
  const message=(String(error?.name??'')+' '+String(error?.message??error??'')).toLowerCase()
+ if(/networkerror|cache\.add\(|network download failed/.test(message))return 'NETWORK'
  if(/out of memory|outofmemory|device.?lost|allocat|gpu.*memory/.test(message))return 'MEMORY'
  if(/quota|indexeddb|cache.?storage|storage.*access|failed to execute .put.|database/.test(message))return 'STORAGE'
  if(/shader-f16|exceeds limit|requiredlimits|maxbuffersize|maxstoragebuff|workgroup|feature.*support/.test(message))return 'LIMIT'

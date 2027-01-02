@@ -1,4 +1,4 @@
-# Frame Overdrive v0.6 · Single-player continent
+# Frame Overdrive v0.7.1 · Single-player continent
 
 This single-player release extends the v0.5 garage, arena and Kestrel Valley from GitHub revision 0562bbf30dae66018013f89a4238887a1470875e. It runs locally. HQ 05 uses a local pilot profile and requires no online account.
 
@@ -291,3 +291,14 @@ The 17-bone motion solver is in `src/kinematics.mjs`. Run `node validate.mjs` fr
 
 ### v0.7 — visual FrameXZ core selection
 The activation panel presents all three core configurations side by side as original 3D-rendered mechanical cores. The compatibility recommendation, download consent, saved preference, and worker safeguards are unchanged. Optional packages retain their existing names and sizes. The dedicated `cores.html` entry opens the very same interactive selector without loading the 3D HQ. It saves the same device-local core preference and returns to HQ. Artwork uses static WebP images (under 100 KB combined), with geometry source in `src/render-cores.py`. The script creates transparent 500×500 PNG renders using Blender; convert them to WebP and place them under `art/cores/` to regenerate the assets.
+
+### v0.7.1 — resumable core installation
+The optional core worker uses a dedicated IndexedDB database (frame-core-files-v1).
+It reuses compatible v0.7 Cache Storage entries by exact pinned URL, moving each
+only after a committed write. Two transfers may run at once. Interrupted files
+restart up to three times with backoff. Completed files survive reloads subject
+to browser eviction. Weight progress counts complete files against the manifest
+byte total, including reused files. Size checks and locally stored checksums catch
+truncation and later cache damage. Checksums do not authenticate the original download.
+The build adapter in src/bundle-core.cjs forwards the cache to the pinned WebLLM
+0.2.89 runtime. Recheck the adapter and run the cache tests when upgrading.

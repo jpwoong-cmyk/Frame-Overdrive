@@ -1,11 +1,11 @@
 import {tiers,validChoices,coreFaults,checkCoreGPU} from './core-models.mjs'
 const key='frame.core.preference.v1'
 export function createCore({storage=globalThis.localStorage,workerFactory=()=>{const u=new URL('core-worker.js',location.href);u.search=location.search;return new Worker(u)},now=()=>performance.now(),supported=()=>typeof Worker!=='undefined'&&globalThis.isSecureContext===true&&!!navigator.gpu}={}){
- let worker=null,state='standard',progress=0,active=null,seq=0,last=-Infinity,allowed=false,queue=new Map(),listeners=new Set(),tier=null,failure=null
+ let stage="checking",retry=0,worker=null,state='standard',progress=0,active=null,seq=0,last=-Infinity,allowed=false,queue=new Map(),listeners=new Set(),tier=null,failure=null
  const pref=()=>{try{return storage?.getItem(key)||null}catch{return null}}
  const update=()=>{for(const f of listeners)f({state,progress,tier,failure})}
  function stop(next='standard',code=null){
-  worker?.terminate();worker=null;active=null;queue.clear();state=next;failure=code;progress=0;allowed=false;update()
+  worker?.terminate();worker=null;active=null;queue.clear();state=next;failure=code;stage="checking";retry=0;progress=0;allowed=false;update()
  }
  function fail(code){
   // Failed cores must not automatically retry on every page transition.
@@ -22,7 +22,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>{c
    const w=worker=workerFactory()
    w.onmessage=({data:m})=>{
     if(w!==worker)return
-    if(m.type==='progress'){progress=Math.max(progress,Math.min(1,Number(m.progress)||0));update()}
+    if(m.type==='progress'){stage=m.stage||'files';retry=m.retry||0;progress=Math.max(0,Math.min(1,Number(m.progress)||0));update()}
     else if(m.type==='ready'){state='ready';progress=1;update()}
     else if(m.type==='error')fail(m.code)
     else if(m.type==='decision'&&active?.id===m.id){
@@ -52,7 +52,7 @@ export function createCore({storage=globalThis.localStorage,workerFactory=()=>{c
    worker.postMessage({type:'decide',id:active.id,choices:job.choices,context:job.context});break
   }
  }
- return {start,stop,ask,tick,pref,resume(){if(!worker&&Object.hasOwn(tiers,pref()))start(pref(),false)},get state(){return state},get progress(){return progress},get failure(){return failure},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},get tier(){return tier}}
+ return {start,stop,ask,tick,pref,resume(){if(!worker&&Object.hasOwn(tiers,pref()))start(pref(),false)},get state(){return state},get stage(){return stage},get retry(){return retry},get progress(){return progress},get failure(){return failure},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},get tier(){return tier}}
 }
 let singleton
 export function core(){return singleton??=createCore()}
@@ -94,8 +94,10 @@ export async function corePanel({onClose}={}){
   const active=c.tier??'standard',state=c.state,progress=c.progress
   const ready=state==='ready'&&active===selected,loading=state==='loading'&&active===selected
   heading.textContent=state==='loading'?'Initialising FrameX/Z Core':'Select your core'
-  status.textContent=state==='ready'?coreOptions.find(o=>o.id===active)?.name+' core online.':state==='loading'?'Preparing '+active+' core locally… '+Math.round(progress*100)+'%':state==='unavailable'?'Core initialization failed · '+(c.failure||'RUNTIME'):'Standard core online.'
-  status.dataset.error=String(state==='unavailable');bar.hidden=state!=='loading';bar.value=progress
+  const percent=Math.round(progress*100)+'%'
+  const activity=c.stage==='retry'?'Retrying download · '+c.retry+'/3':c.stage==='loading'?'Loading '+active+' core · '+percent:c.stage==='files'?'Core files ready · '+percent:'Checking local core files…'
+  status.textContent=state==='ready'?coreOptions.find(o=>o.id===active)?.name+' core online.':state==='loading'?activity:state==='unavailable'?'Core initialization failed · '+(c.failure||'RUNTIME'):'Standard core online.'
+  status.dataset.error=String(state==='unavailable');bar.hidden=state!=='loading';if(c.stage==='checking')bar.removeAttribute('value');else bar.value=progress
   for(const o of coreOptions){
    const r=inputs.get(o.id),tag=labels.get(o.id).querySelector('.core-availability')
    const unavailable=!!rec&&!availableCores(rec.tier).includes(o.id)
@@ -112,7 +114,7 @@ export async function corePanel({onClose}={}){
   load.disabled=loading||inputs.get(selected).disabled
   load.textContent=ready?'Continue':loading?'Initialising…':selected==='standard'?'Activate standard':state==='unavailable'&&active===selected?'Retry '+chosen.name.toLowerCase()+' core':'Prepare '+chosen.name.toLowerCase()+' core'
   standard.hidden=selected==='standard'&&state!=='loading'
-  detail.textContent=state==='unavailable'?(coreFaults[c.failure]||coreFaults.RUNTIME)+' Standard core remains active.':selected==='standard'?'No additional data required.':chosen.size+' optional download. Data is cached on this device; the browser may clear it.'
+  detail.textContent=loading?'Completed files are saved on this device. Interrupted files retry automatically.':state==='unavailable'?(coreFaults[c.failure]||coreFaults.RUNTIME)+' Standard core remains active.':selected==='standard'?'No additional data required.':chosen.size+' optional download. Data is cached on this device; the browser may clear it.'
  }
  const unsubscribe=c.subscribe(sync)
  function useStandard(){c.start('standard');d.close()}
